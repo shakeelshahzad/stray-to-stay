@@ -1,0 +1,260 @@
+# Cat game (Stray to Stay)
+
+Notes for working on `games/cat/`. The shared rules (git, testing in your own browser pane, saves) live in the root `CLAUDE.md`. This file covers only the cat game.
+
+## What it is
+
+A cosy care game for a young child (the user designed it to be easy for a 6-year-old: tap things, no reading-heavy menus). You find a soaked, month-old kitten under a parked car on Elm Street in the rain, name her, and raise her day by day in a 3D room. She grows up, may have a litter, the mother raises the kittens with you, and at 3 months you sell, gift or keep each one. Kept kittens live on in the room as household cats.
+
+- The main cat is always a girl ("she"). Kittens are random boys or girls; text about a boy kitten is turned to he/his by `himify`.
+- Tone: gentle and warm. Bad things are soft (a night vet visit, a sneeze). Events help rather than punish.
+- Journal and story text are British English ("neighbours", "colour").
+
+## Files
+
+- `index.html`: the whole game. CSS, HTML shell, then one IIFE script.
+- `three.min.js`: three.js r128, bundled so the game works offline. `start()` falls back to cdnjs if `window.THREE` is missing.
+
+## Code map
+
+Find anything by grepping the section comments `/* ---------- ` and the names below. Order in the file:
+
+| Section | Key names |
+|---|---|
+| Constants | `DAYS_PER_MONTH` (5), `SAVE_KEY`, `GESTATION` (10), `KITTEN_DECIDE` (15), `FURS` (11 coats), `STAGES`, `KITTEN_NAMES`, `IDLE`, `STAGE_TEXT`, `EVENTS` (nightly journal flavour) |
+| State | `newState`, `migrate`, `fixKitten`, `fixHH`, `newKitStats`, `stageOf`, `ageMonths`, `hhStage`, `chapterOf`, `himify`, `log`, `save`, `load` |
+| drawing | Old 2D SVG art. Still used for portraits in pop-ups (`catSVG`, `meSVG`), walk and playdate scenes. `sceneSVG` and `drawToy` are dead leftovers from the 2.5D version. Also holds the floor maths (`fp`, `toUV`, `onFloor`, `clampFloor`), `SPOTS`, `CATSPOT`, `TOYS`, `nestSlot`, `thoughtOf` |
+| actions | `ACTIONS` (care, outings, work, vet, shop), `doAction`, `act(id)` |
+| day cycle | `endDay` (all nightly maths), `birth`, `openNaming`, `pickNames`, `gameOver` |
+| modals | `openModal(html, handlers, {lock})`, `closeModal`, `openShop`, `openVet`, `kitPrice`, `openAdoption` |
+| laser mini-game | `openLaser`, `finishLaser` |
+| intro | `renderIntro`, `introSVG` |
+| render | `render` (HUD sign, tools, goals, events, journal), `hudChips`, `petChips`, `toggleFull` |
+| sound | `audio`, `tone`, `noise`, `SFX.*` (Web Audio, no files) |
+| cat animation | `mom` (the main cat actor), `anim`, `enqueue`, `pickActivity`, `randomSteps`, `beginStep`, `runStep`, `runActor`, `tick` (the game loop) |
+| room layout | `ROOM_SIZES`, `DEF_LAYOUT`, `MOVABLE`, `USE_AT`, `layOf`, `applyLayout` |
+| 3D room | `R3` (all three.js state), `makeCat`, `dressCat`, `poseCat`, furniture `*Model` builders, `r3Init`, `fitCam`, `applyView`, `zoomAt`, `resetView`, `buildRoom`, `roomKey`, `r3Sync`, `catModel`, `placeCat`, `r3Frame`, `spawnFx`, `spawnOverlay`, `updateTags`, `needsOf`, `updateNeeds` |
+| choosing an animal | `subView`, `subjKit`, `selectActor`, `coach`, `TRICKS`, `ringItems`, `openRing`, `ringDo`, `trick`, `floorTap`, `pick`, scene pointer/wheel/pinch listeners, `startOut` |
+| speech bubbles | `openBubble`, `sceneMenu` (door, phone, lamp, basket) |
+| goals | `bump`, `cnt`, `MISSIONS`, `checkMissions`, `renderGoals` |
+| surprises | `EVENTS3`, `maybeEvent`, `resolveEvent`, `eventNight`, `renderEvent`, `eventFrame` |
+| arranging the room | `setRoomEdit`, `renderEditBar`, `editPointer`, `editMark` |
+| playing in the room | `playBonus`, `petCat`, `sceneCommand`, `itemTap`, `bedTap`, `goToSleep`, `morning`, `openKitchen`, `pottySteps`, `toySteps`, `syncKits`, `updateKits`, `momRound`, `momCare`, `kitAct`, `kitFeedsOnMilk`, `syncHH`, `hhPlan`, `updateHH`, `hhAct`, `cueKit`, `cueFor` |
+| walk | `WEATHER`, `WALK_PLACES`, `openWalk`, `walkTick`, `finishWalk` |
+| wardrobe | `openWardrobeList`, `openWardrobe`, `wardTarget` |
+| ball on a string | `strChance`, `openString`, `strTick`, `finishString` |
+| neighbours | `NEIGHBOURS`, `openNeighbours`, `startPlaydate`, `pdTick`, `finishPlaydate` |
+| save to a file | `saveBlob`, `saveToFile`, `showSaveCode`, `parseSave`, `loadFromText`, `openSaveMenu` |
+| boot | `boot`, `start`, the `window.__stray` test hook |
+
+How the layers fit:
+
+- Game logic works in old iso floor coordinates `(x, y)`. `toUV` turns them into floor units `(U, V)`, and `WX(x, y, h)` turns them into a 3D point at `U/100, h/100, V/100` (`S3 = 100`). Keep new logic in `(x, y)` and let `WX` place it.
+- Saved state is only `state`. Actors (`mom`, `mom.kits`, `mom.hh`) and everything in `R3` are visual and never saved.
+- `tick` runs every frame: the mother's step queue, `updateKits`, `updateHH`, then `r3Frame` (draws, then moves name tags, needs bubble and ring).
+- `render` rebuilds the HTML HUD and calls `r3Sync`, which rebuilds the 3D room only when `roomKey` changes. Set `R3.key=''` to force a rebuild.
+- Actors: `mom` (kid -1, id `mom`), kittens `mom.kits[i]` (kid i, id `k<i>`), household cats `mom.hh[i]` (hid i, kid 100+i, id `h<i>`). `actorList`, `actorId`, `actorById`, `actorScale`, `petRec(a)` (the saved record behind an actor) handle all three.
+- Steps: an actor's `queue` holds `walk`, `wait`, `jump`, `chase`, `catch` and `fn` steps. `withActor(a, fn)` points `anim` at another actor so `enqueue`, `trick` and `sceneCommand` act on it.
+- Outings, the vet, the mini-games and the wardrobe act on the selected animal through `subView()`: a Proxy that makes a kitten or household cat look like `state`. `startOut(a, id)` sets `subj`, and `closeModal` clears it.
+
+## State and saves
+
+- Save key: `stray-to-stay-v1` in localStorage. `save()` runs after almost every action.
+- `newState()` is the full shape. Main parts:
+  - Main cat: `name`, `fur`, `look`, `stats {food, water, fun, clean, bond}`, `health`, `vaccinated`, `sick`, `spayed`, `pregnant {since}`, `litters`, `cooldown`.
+  - Day: `day`, `ap`/`apMax` (energy, 5), `dayBond`, `dayPlay`.
+  - Money and stock: `money`, `pantry` (meals in the kitchen), `inv {milk, food (legacy, moved to pantry), toys (feather wand 0/1), treats}`, `toys` (bought toy ids), `bed` (0-2), `litterLvl` (0-2), `post`, `kittenBed`.
+  - Kittens: `litter {kittens[{name, fur, sex, look, st, decision, vaccinated}], born, clean, social, health, momCare, named, raised}`. Kitten health is shared: `litter.health`.
+  - Household cats: `household[{name, fur, sex, look, born, vaccinated, spayed, st {food, water, fun, clean, bond, health}}]`.
+  - Room: `layout` (id → [U, V, quarter turns]), `roomSize` (index into `ROOM_SIZES`).
+  - Goals and events: `missions` (id → day done), `counts` (bump counters, `streak`, `bestStreak`), `event {kind, who, day}`, `hints {kit}`.
+  - Other: `friends`, `catches`, `giftThanks`, `sound` (false = muted), `log` (journal, max 120), `phase` (`intro`, `home`, `over`), `intro` (intro page 0-2).
+- `migrate(st)` fills every missing top-level field from `newState()`, then repairs kittens (`fixKitten`) and household cats (`fixHH`). It runs on boot and on every loaded file.
+- Rule for new fields: add them to `newState()` (or the `fix*` helper for nested records) with a default, and read them with a fallback. Never rename or remove a field. The user's real save is past day 17 and must keep loading.
+- File format (💾 button, `saveBlob`): `{"game":"stray-to-stay","version":1,"savedAt":"<ISO>","state":{...}}`, named `stray-to-stay-<name>-day<N>.json`. `parseSave` also accepts a bare state object. Load by file picker, paste code, or drag and drop a `.json` file.
+
+## Features: rules, numbers and how to verify
+
+"Verify" steps assume a local server and your own browser pane. Read numbers in the needs bubble (shown above the selected animal) or with `__stray.state` in the console.
+
+### Day, energy, needs and health
+- 5 energy a day (`apMax`). Most actions cost 1. Pet, treat, kitten water and kitchen/shop visits are free. Work costs 2.
+- Ages: 5 days = 1 month (`ageMonths`). Stages: baby under 2 months, kitten 2-5, young 6-11, adult 12+ (`STAGES` scale .52/.7/.88/1).
+- Nightly decay in `endDay`: food -35/-30/-27/-25 by stage (+10 pregnant, +8 nursing), water -28, fun -16 (baby -10, +4 with post, +3/+6 with bed upgrades), clean -12/-8/-4 by litter box level, trust -1 if you bonded today, else -5.
+- Health per night: food or water under 20 is -12 each (under 40 is -4), clean under 25 is -4, fun under 20 is -2, food and water both 50+ is +6, clean and fun both 40+ is +2, sick is -7, bed upgrade +3/+6.
+- Sickness: unvaccinated non-baby has 8% a night. Health 0 is `gameOver` (rescue group rehomes her; "Start over").
+- Verify: note the needs, tap the bed, Sleep now. Next morning the numbers match the formulas and the calendar shows the next day.
+
+### Daily care (main cat)
+- In-room taps (`itemTap`): food bowl (bottle for babies, 1 meal for others, food +45/+40), water bowl (+50), litter house (clean +30), bed (sleep or nap), kitchen.
+- Ring Care tab: pet, feed, water, cuddle (trust +8, or +4 when trust is under 20), brush (clean +25), treat (food +8, trust +5), feather (needs the wand; fun +22).
+- `playBonus`: tricks, pets and floor taps give +2 fun, up to +10 a day.
+- Each care action plays a cue in `cueFor` (pour, kibble, arms hug, brush, scoop).
+- Verify: tap each piece and each Care button. Energy drops by the cost, the number rises, and the cue animation plays.
+
+### Shop and kitchen
+- Shop (`openShop`, the shop sign in the room or the kitchen): milk 5 (1 bottle, babies only), tin 10 (3 meals), bag 30 (10), sack 75 (30), treats 6 (3), feather wand 15, toys 8-20 each (`TOYS`), bed 40 then 90, litter box 35 then 120, scratching post 30, kitten nest basket 45.
+- The kitchen model shows up to 4 sacks and 4 milk bottles, or "empty".
+- Verify: buy each item. Coins drop, the HUD counts change, and bought furniture appears in the room.
+
+### Litter house door
+- `pottySteps`: the cat walks in, `anim.hidden` and `doorClosed` hide her, the leaves slide shut (`r3Frame`), scrape sound, then she comes out. It also runs after you scoop.
+- Verify: wait for an idle potty trip, or scoop. The door closes while she is inside.
+
+### Bed and the day cycle
+- No sleep button. Tapping the bed with energy left asks "Sleep now" or "Just a nap". With 0 energy it sleeps at once (`goToSleep` → `endDay` → `morning`).
+- The window sky and light follow the energy left: blue, then sunset, then night.
+- Verify: tap the bed at 5 energy (the prompt shows) and at 0 energy (sleeps at once). The night overlay fades and "Good morning! Day N." shows.
+
+### Toys
+- Six toys in `TOYS`, each with its own `toySteps` scene (teddy shake, fish flop, giraffe topple, crinkle ball chase, mouse carried to bed, spring boing). Tap a toy to play: +2 fun a tap while `dayPlay` is under 16 (shared with `playBonus`). The cat also picks toys on her own.
+- Verify: buy a toy, tap it. The cat runs over and the toy animates.
+
+### Tricks (commands)
+- Ring Tricks tab (`TRICKS`): come, run, jump, sit and purr, pounce, roll over, stretch, chase tail, meow, throw ball. Run, jump and ball wait for a floor tap (`pend`, hint text). A plain floor tap means "come".
+- Every trick counts toward the "Ask for 5 tricks" goal.
+- Verify: select each animal and try each trick. Run, jump and ball show the hint, then act at the tapped spot.
+
+### Activities and their room objects
+- Front door bubble: walk, neighbours. Phone and calendar bubble: vet, work. Lamp: chase the light. Toy basket: ball on a string. Wardrobe: dress-up list. Shop sign: shop. The ring's Out tab has the same outings for the selected animal.
+- Work: 2 energy, +25 coins.
+- Verify: tap each object. The bubble names the selected animal and opens the activity.
+
+### Mini-games
+- Chase the light (`openLaser`): 10 s, tap the red dot. The dot moves every 1.3 s (baby), .95 s (kitten) or .8 s. Fun +12 +4 per catch, max 45 (stop early: 2 per catch, max 10).
+- Ball on a string (`openString`): 30 s, move the pointer to swing the ball. Catch chance `min(.85, .25 + trust/400 + .02*catches)`. Fun +10 +5 per catch, max 45. `catches` feeds the "10 catches" goal.
+- Verify: play both to the end and once with stop early. The result pop-up shows catches and fun, and energy drops by 1.
+
+### Walk
+- `openWalk`: a random place from 8 `WALK_PLACES` and random weather from 7 `WEATHER` types, with random traffic and passers-by. Lasts 6.5-10 s. Babies ride in the jacket.
+- Result: fun +25 and trust +5. Rain is fun +15 and clean -8. Snow is fun +22 and clean -5.
+- Verify: walk several times. The place and weather change, and the caption and journal entry match them.
+
+### Neighbours
+- Three `NEIGHBOURS` (Duchess, Rocket, Noodle). A playdate runs 7.6 s: race, jump the flowerpot, then a harmless tumble (55%) or a pounce game, then purring side by side.
+- Result: fun +20, trust +3, friendship +3.
+- Verify: visit each neighbour. The neighbour's coat differs from your cat's (`nbFur`).
+
+### Vet
+- `openVet` acts on the selected animal and costs 1 energy. Check-up 40 (health +30, cures sickness). Vaccine 30 (from 2 months). Spay/Neuter 80 (from 6 months; not while pregnant or nursing; health +10, no more litters).
+- Verify: open the vet for the mother, a kitten and a household cat. Prices and greyed-out rows follow the rules, and a boy shows "Neuter".
+
+### Wardrobe
+- Free. Collar colour (`WEAR_COLORS`), neck tag (`TAG_SHAPES` with a colour), outfit (`OUTFITS` with a colour), saved as `look` on each animal and drawn in 3D by `dressCat`.
+- Verify: dress the mother, a kitten and a household cat. The 3D model updates at the right size, and the choice survives a reload.
+
+### Pregnancy, birth, naming, gender and coats
+- Pregnancy check each night: adult, not spayed, no litter or pregnancy, `cooldown` 0, trust 50+, then 25%. `GESTATION` is 10 days. The journal warns at 5 days and 1 day left.
+- `birth`: 2-5 kittens, random sex (50/50), coats from a shuffled `FURS` list so no two match, names from `KITTEN_NAMES` avoiding names in use. The naming pop-up is locked until every kitten has a name (14 letters max).
+- Verify: set `pregnant={since: day-10}` on an adult (see Test saves), then sleep. The naming pop-up shows each kitten's sex and coat.
+
+### Mother's care and kitten growth
+- `momRound` (about every 40 s): nurse (kitten food +8), groom, play, teach (kittens follow her in a line). Each round adds litter health or social +2, up to 4 a day (`momCare`).
+- Kittens sleep in the nest for the first month, then wander. They feed on milk until 2 months (`kitFeedsOnMilk`), then on kitchen meals. Treats from 1 month. "Hold all" (handle the kittens) from day 2.
+- Kitten care (`kitAct`): pet is free (+2 trust, 5 times a day). Water is free. Milk is food +45 and water +20. Food is +40. Play is fun +25. Cuddle is trust +8. Brush is clean +30. Treat is food +8 and trust +5.
+- Nightly: kitten food -22 (+15 back while nursing a fed mother), water -10 (-22 after 2 months), fun -15, clean -10, trust -2. The nest gets dirty (-22, or -12 with the basket). Litter health drops if the mother is hungry or the nest is dirty. At litter health 15 or below, a night vet visit costs 40 and resets it to 60.
+- Kitten size grows from .16 to .46 over 15 days (`updateKits`).
+- Verify: with a litter, watch a mother round, then care for one kitten through the ring and check only its numbers change.
+
+### The 3-month choice and household cats
+- At 15 days (`KITTEN_DECIDE`) `openAdoption` asks per kitten: sell (price `kitPrice`: 20-60 from litter health and social, plus trust/10), gift (friendship +15, and a thank-you parcel later at 50% a night: 3 treats and +2 friendship), or keep (up to 3 household cats in total). Then `cooldown` is 12 days.
+- Kept kittens become household cats with their own needs and health. They walk the room, nap, eat, drink, play with toys and visit the windowsill (`hhPlan`). They get the full ring (`hhAct`: pet, feed, water, play, cuddle, brush, treat) plus tricks and outings.
+- Nightly for each: food -14, water -18, fun -12, clean -8, trust -1. Health +4 when food and water are both 40+, -5 when either is under 20, never below 25. Upkeep is 3 coins a night each.
+- Verify: load a day-15 litter save and sleep. Keep two kittens. They appear in the room, get chips on the sign, and their numbers change only through their own ring.
+
+### Name tags, chips and selection
+- Every animal has a name tag above its head (`updateTags`), pushed apart when they overlap. The selected one is highlighted and stands on a glowing ring. Hover shows a pointer and lightens the tag.
+- With 2 or more animals, the status sign shows a chip per animal (`petChips`). Clicking a chip selects that animal and opens its ring.
+- `pick` prefers a kitten over a bigger cat when both are under the pointer. Each cat has an invisible hit sphere (kitten-sized cats .78 of their size, grown cats .5) so taps land easily.
+- A one-time hint ("Tap a kitten, or its name on the sign…") shows while there are kittens, until the first kitten is selected (`state.hints.kit`).
+- Verify: with kittens, tap a chip and tap a kitten. The hint goes away for good, and the ring opens on the right animal.
+
+### Build mode and room sizes
+- 🛠️ tool: tap a piece or toy, then tap the floor to move it; ↻ turns a quarter. "Default places" resets. Sizes in `ROOM_SIZES`: 340, 420 (150 coins), 500 (300), 600 (500).
+- Verify: move and turn the bed, grow the room, reload. The layout and size persist and the camera refits.
+
+### Missions
+- 16 `MISSIONS`, easy to hard, with rewards in coins, treats or a toy. The first 5 open goals show in a collapsible list (open by default above 640 px wide). Done goals log, toast and play a sparkle.
+- Verify: feed once. "Fill a food bowl" completes and pays 10 coins.
+
+### Surprises (random events)
+- 45% each morning (`maybeEvent`): storm, cold, fleas, mouse, parcel (mouse and parcel twice as likely), plus "stuck" when a kitten is 1 month or older. The banner has one clear help button. Storm, cold and fleas cost 1 energy.
+- Ignored events fade at night with a small cost (`eventNight`). A parcel left unopened still gives 1 treat.
+- Verify: set `state.event={kind:'mouse',who:-1,day:state.day}`, call `__stray.render()`, then tap the banner button. The cat chases the mouse out of the door.
+
+### Sounds
+- All made in code with Web Audio (`SFX`): meows by age (`mew`, `meow`, `meowAdult` through `SFX.voice`), purr, kitten squeaks, and effect sounds. Random voices every 20-60 s. The 🔊 tool mutes (`state.sound=false`).
+- Verify: by ear in a real browser (tap the cat, then mute with 🔊 and tap again). In the pane you can only check that no errors appear.
+
+### Journal and chapters
+- 📖 tool opens the journal drawer (hidden by default, last 60 entries, colour by kind). The header shows the chapter from `chapterOf`.
+- Verify: open and close the journal after an action. The newest entry is on top.
+
+### Camera and zoom
+- `fitCam` frames the whole room inside the HUD gaps. On screens narrower than 600 px it measures the status sign and goals list.
+- Zoom and pan move only the camera (`R3.zoom` clamped .4-1.15, `R3.pan` limited). Wheel zooms toward the cursor; two-finger pinch zooms on touch. 🔍 resets and shows only when the view has moved. Ctrl+wheel and Safari gesture events are blocked so the page and pop-ups never scale.
+- Verify: wheel in and out to both limits, open a pop-up while zoomed (normal size), then press 🔍.
+
+### Phone layout
+- Media queries at 640 px: tools on a top row, status sign below it, goals and event banner at the bottom, edit bar full width, goals hidden while editing. The stage is `clamp(540px, 100vh - 96px, 700px)` high.
+- Verify at 375x812: nothing overlaps the sign, the room fits between the HUD pieces, and the ring and needs bubble stay on screen.
+
+### No-WebGL fallback
+- `r3Init` shows `#no3d` with a friendly message if three.js fails to load or WebGL is missing. The save is untouched.
+- Verify: block `three.min.js` and `cdnjs.cloudflare.com` (or use a browser with WebGL off) and reload. The message shows and no errors loop.
+
+## Test saves and the `__stray` hook
+
+On localhost only, `start()` exposes `window.__stray` (state getter, `R3`, `mom`, `withActor`, `trick`, `openRing`, `actorList`, `selectActor`, `fitCam`, `render`, `kick`). It is gated by hostname, so it stays in the committed file. Keep any other test code out of commits.
+
+Make a test save from the console:
+
+```js
+const s = __stray.state;        // edit fields, e.g.
+s.day = 61; s.stats.bond = 60;  // adult, ready for kittens
+s.pregnant = {since: s.day - 10};
+localStorage.setItem('stray-to-stay-v1', JSON.stringify(s)); location.reload();
+```
+
+For the 3-month choice, take a save with a litter, set `s.litter.born = s.day - 15` and sleep. For an old-save check, delete newer fields (`household[].st`, `layout`, `missions`, `counts`, `hints`) before saving and reloading; `migrate` must refill them.
+
+If the browser pane is hidden, it never fires `requestAnimationFrame`, so nothing moves or redraws. Replace it before testing: `window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 16)`, then `__stray.kick()`.
+
+## End-to-end check
+
+Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (port 8770) and open http://localhost:8770/games/cat/. Run each block at desktop size, then again at 375x812. Done means every line passes with no console errors.
+
+1. Fresh game: clear the save key, reload, go through the 3 intro pages, name the cat. The room shows with her name tag and 5 energy.
+2. Old save: load a day-17 save without the newer fields. It migrates and plays.
+3. Care: every room object and every Care button for the mother (see the features above).
+4. Shop, kitchen, toys, tricks, all outings, both mini-games, walk, neighbours, vet, wardrobe.
+5. Sleep with and without energy. The next morning's numbers follow the formulas.
+6. Pregnancy → birth → naming → kitten care, mother rounds → 3-month choice with one sell, one gift, one keep.
+7. Household cat: ring care, vet, a mini-game, windowsill visit, and a night of decay with 3 coins of upkeep.
+8. Each surprise kind, build mode and room growth, missions paying out.
+9. Zoom limits, pinch, reset view, a pop-up while zoomed.
+10. Save to a file and load it back. Then mute, journal, full screen.
+
+## Decisions the user made
+
+- Game time: 5 days = 1 month. The kitten choice comes at 3 months of game time (15 days).
+- Gifting a kitten gives friendship points and a later thank-you, not a price. Selling shows a price.
+- Play-fighting with neighbours' cats is harmless; nobody gets hurt.
+- Sounds are made in code (Web Audio), with no audio files.
+- The bed replaces the sleep button. The "sleep now?" prompt appears only when energy is left.
+- Food is bought in bulk at the shop and stored in the kitchen; feeding uses kitchen stock.
+- Wardrobe is free.
+- The game is full 3D (three.js r128, bundled) with needs, status, goals, journal and activities inside the room. The needs show numbers, not bars.
+- Furniture moves by tap-then-tap, not by dragging.
+- Kept cats live in the room with the full ring. Their needs drop gently each night, health never goes below 25, and each costs 3 coins a night.
+- Zoom changes only the camera; the page and pop-ups never scale.
+- Within one litter, no two kittens share a coat. Old saves with repeats stay as they are.
+- Old saves must always load: same key, additive fields only.
+
+## Known gaps and ideas
+
+- Not tested yet: a real phone pinch, trackpad pinch, audible sound, the no-WebGL message, game over, loading through the file picker.
+- Household cats never have litters and share the mother's pantry and treats.
+- Kittens have no own health; they share `litter.health`.
+- The 2D drawing section holds dead code from the 2.5D version (`sceneSVG`, `drawToy`, the `hh:` branch in `itemTap`). Remove it only with a full test pass.
+- The needs bubble can still overlap another animal's name tag in a crowded room.
