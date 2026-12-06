@@ -1,0 +1,244 @@
+# Stray to Stay: Rabbit
+
+Everything lives in one file: `index.html` (CSS, HTML, then one script in an IIFE). The shared rules for git, testing, saves and publishing are in the root `CLAUDE.md`. This file covers only this game.
+
+## The game
+
+- **Story.** After a storm, the player finds a stray doe kit, about one month old, in a field on a small farm. The player names her and raises her in a fenced farmyard. She grows up, has litters with the neighbour's buck (unless she is spayed), and the household grows.
+- **Cast.** The main rabbit is always a doe ("she"). Kits come 3 to 6 per litter, each with a random sex and its own coat. Up to 4 grown rabbits can stay ("household"). The neighbours are Mr. Abara (Jasper), Lina at the old mill (Biscuit) and the Okoro twins (Pepper). The vet is Dr. Adeyemi. The shop is the Hollow Lane feed store.
+- **Tone.** Gentle, warm, a little funny, with real rabbit facts (binkies, thumping, the nest visited twice a day). Events never hurt anyone. The player is a child, so keep it kind and readable.
+- **Chapters.** `chapterOf` names the stage shown under the title, from "After the storm" up to "The warren she built".
+
+## Code map
+
+Find code by grepping the section banners `/* ---------- <name> ---------- */` and the names below.
+
+| Banner | What lives there |
+|---|---|
+| (top of script) | Constants `SAVE_KEY`, `DAYS_PER_MONTH`, `GESTATION`, `WEANING`, `MAX_WARREN`, `KIT_DECIDE`. Tables `FURS`, `STAGES`, `KIT_NAMES`, `IDLE`, `STAGE_TEXT`, `EVENTS` (overnight news). `newState`, `stageOf`, `ageMonths`, `log`, `save`, `load`, `toast` |
+| drawing | Flat SVG art: `rabbitSVG` (poses), `rabbitHead`, `wearBody` / `wearHead` (outfits), `kitSVG`, `moodOf` |
+| the farm seen from above | Flat isometric yard for the no-WebGL view: `P` / `UV` (tile to SVG coords), `TOYS`, `SPOTS`, `RSPOT`, `sceneSVG`, `thoughtOf` |
+| actions | `ACTIONS` (every care action for the main rabbit), `doAction`, `pickCarrot` |
+| day cycle | `endDay` (overnight changes, births, illness, conception, the 3-month choice), `gameOver` |
+| modals | `openModal` / `closeModal`, `openShop`, `openShed`, `openVet`, `NEIGHBOURS`, `birth`, `suggestNames`, `ensureKitNames`, `openKitDecision`, `kitPrice`, `giftTarget` |
+| visiting the neighbours | `openVisit`, `playVisit`, `finishVisit` |
+| ball on a string | `catchChance`, `openString`, `stringTick`, `finishString`. Then `fixState` (save migration) |
+| clover mini-game | `openClover`, `finishClover` |
+| intro / render | `renderIntro`, `render`, `toggleFull`, the Escape key handler |
+| sound | `audio`, `tone`, `noise`, `SFX` |
+| rabbit animation | Agents: `mkAgent`, `anim` (main), `kitAg`, `houseAg`, `syncAgents`, step queue (`enqueueA`, `runStep`), `pickActivity`, `randomSteps`, `toySteps`, `privySteps`, `motherSteps`, `LESSONS`, `kitSteps`, `houseSteps`, `tick` (the game loop) |
+| playing in the yard | `playBonus`, `sceneCommand`, `goToBed`, `itemTap`, `HOUSE_DEF`, `houseRec`, `houseCare`, `openHouseVet`, `openWardrobe`, `kitCare`, `kitCue`, `cueFor` |
+| exploring the farm | The walk: `WEATHER`, `FARM_PLACES`, `MOVER`, `openExplore`, `exploreTick`, `finishExplore` |
+| the farm in 3D | `THREE_URL`, `T`, `V3`, `sel`, mesh helpers (`ell`, `bx`, `cyl`, ...) |
+| rabbits | `makeRabbit`, `makeBean`, `POSES`, `poseRabbit`, `dressRabbit` |
+| the yard layout | `FURN`, `place`, `foot`, `applyLayout`, `YARD_SIZES`, `YARD_COST`, `setYard` |
+| building the 3D yard | `buildGround`, the `*Mesh` makers, `buildItems`, `syncWorld` |
+| starting the 3D view | `webglOK`, `start3D`, `no3D`, `note3d`, `init3D`, `fitCamera`, `setZoom` |
+| rabbits in 3D / each frame | `ag3Scale`, `updateAgent3`, `agObj`, `frame3D`, `lights3D` |
+| tapping the 3D yard | `tap3D`, `agentAt`, `hover3D` |
+| labels, name tags, needs | `overlay3D`, `fitTag`, `buildLabelEls`, `tagEl`, `fx3`, `overlaySvg`, `prop3D` |
+| who is selected | `PLAY`, `actor`, `asKit`, `endPlay`, `forA`, `gainA` |
+| the in-scene HUD | `renderHUD`, `renderNeeds`, `renderRoster`, `renderCoach` |
+| tapping animals | `CMDS`, `tapAgent`, `cmdSteps`, `runCmd`, `groundTap`, `careItems`, `openCare` |
+| the stations | `tapItem`, `laneHtml`, `stationAction`, `openKitVet` |
+| all activities | `openActivities` |
+| missions | `MISSIONS`, `track`, `TRACK_ALIAS`, `checkMissions`, `nightMissions`, `renderTodo` |
+| random farm events | `FEVENTS`, `maybeEvent`, `resolveEvent`, `nightEvent`, `renderEvent`, `event3D` |
+| building the yard | `buildMode`, `renderBuild`, `buildTap`, `fits`, `tryPlace` |
+| save to a file | `saveBlob`, `parseSave`, `loadFromText`, `openSaveMenu` |
+| boot | `boot`: load or new state, `fixState`, button wiring, `start3D`, the 90-second event timer |
+
+**Two views, one set of rules.** Rabbits move in the old flat-yard SVG coordinates (x, y). `UV()` turns them into tiles; in 3D, x = u, z = v, y is up. The 3D layer only draws what the rules decide. When `V3` is null (no WebGL), `render()` draws the flat SVG yard in `#scene` and `tick()` animates it. Keep both views working when you change a rule.
+
+**Animation is visual only.** Agent positions and poses are never saved. `syncAgents` rebuilds them from state.
+
+**HUD overlay.** HTML sits on top of the canvas inside `#stage`: status sign `#statusSign`, tool buttons `#tools`, to-do `#todo`, event card `#eventBar`, needs pill `#needs`, command ring `#ring`, care bubble `#petMenu`, picture row `#roster`, coach hint `#coach`, labels and name tags in `#labels3d`.
+
+## State and saves
+
+- **Key.** `localStorage['stray-to-stay-rabbit-v1']` (`SAVE_KEY`). `save()` runs after every action.
+- **Shape.** See `newState()`. The main fields:
+  - Main rabbit: `name`, `fur`, `stats {food, water, fun, clean, bond}` (bond shows as "Trust"), `health`, `teeth`, `vaccinated`, `sick`, `spayed`, `outfit`.
+  - Day: `day`, `ap` / `apMax` (energy, 5 a day), `dayBond`, `dayPlay`, `picked` (day the carrot was picked).
+  - Shed and money: `money`, `inv {milk, food, toys, treats}`, `toys {teddy: true, ...}`.
+  - Yard upgrades: `bed` (0 to 2), `litterLvl` (0 to 2), `post`, `kittenBed`, `layout {key: {cu, cv, rot}}`, `yardLvl` (0 to 3).
+  - Breeding: `pregnant {since, count, nest, scanned}` or null; `litter {kittens: [...], born, clean, social, health, runt, runtStr, runtFed, checked}` or null; `litters`, `cooldown`.
+  - Each kit: `fur`, `name`, `sex` ('doe' or 'buck'), `decision`, `food`, `water`, `fun`, `clean`, `bond`, `health`, optional `sniffle`, `outfit`, `petDay`, `cmdDay`, `cmdN`.
+  - `household: [{name, fur, sex, born, ...HOUSE_DEF stats, outfit}]`.
+  - Other: `friends {abara, lina, okoro}`, `stringExp`, `mis {c: {counter: n}, done: {id: day}}`, `event`, `seenKitHint`, `todoOpen`, `sound` (false means muted), `log`.
+- **Migration.** On boot, missing top-level keys are filled from `newState()`, then `fixState(state)` fills the nested defaults. `houseRec(i)` fills household stats from `HOUSE_DEF`. To add a field: give it a default in `newState()` and, if it is nested (per kit, per household rabbit), in `fixState`. Then load an old save and check that the field appears.
+- **Save file.** `saveBlob()` writes `{game: 'stray-to-stay-rabbit', version: 1, savedAt, state}` to `stray-to-stay-rabbit-<name>-day<N>.json`. `parseSave` accepts that wrapper or a bare state with numeric `day`, `stats` and `inv`, and runs `fixState`. Load it from the Save tool, by drag and drop, by pasting the code, or from the intro screen.
+
+## Features: rules and how to verify
+
+Each entry gives where the code lives, the rules, and a check. In the checks, "the test save" means the one in the checklist below. Numbers that sit in one table in the code (shop prices, vet prices, mission rewards) are left to that table.
+
+### Daily care, needs and energy
+- `ACTIONS`, `doAction`. Most actions cost 1 energy; treat, shed and shop cost 0; farm chores cost 2 and pay 25 coins. A kit-stage main rabbit drinks kit milk; from 2 months she eats hay from `inv.food`.
+- The needs pill shows health, food, water, fun, clean and trust for the selected rabbit. A number under 30 turns red, and the picture chip gets a red dot.
+- Verify: tap the main rabbit, then Feed. Food goes up, one energy pip empties, and the shed count drops by one.
+
+### Feed shed and shop
+- `openShed` shows stock and quick feed buttons. `openShop` (from the "Feed store" sign by the gate) sells milk, hay, treats (single and bulk), toys, and yard upgrades: hutch levels, privy upgrades, willow tunnel, nest box.
+- Verify: buy a 12-serving hay sack. Coins drop by its price, the toast says "Stacked in the feed shed", and the shed shows 12 more.
+
+### Privy door
+- `privySteps`, `setPrivy`; in 3D, `V3.privyDoor`. The rabbit walks in, the door shuts, the caption says "Some things are private.", and it opens when she comes out.
+- Verify: tap the privy (or Clean the privy). Watch the door close and reopen.
+
+### Hutch, bedtime and the day cycle
+- `goToBed`: tap the hutch. With energy left, it asks first. Night falls, then `endDay` runs.
+- Overnight, the main rabbit loses food (more for younger rabbits, pregnant does and nursing mothers), water 28, fun, clean (less with a better privy) and trust (less if you cared for her that day). Health moves with how well her needs were met. Hutch upgrades add fun and health each night.
+- Teeth grow each night (slower with the willow tunnel), and hay wears them down. At 80 or more they cost health. The vet trims them.
+- Unvaccinated rabbits past the kit stage have an 8% chance each night of falling sick.
+- Verify: note the needs, tap the hutch and confirm. The screen goes dark, the day number goes up, energy refills, the needs drop, and the rooster crows.
+
+### Toys
+- `TOYS`: teddy, fish, giraffe, giant carrot, jingle ball, cardboard castle, plus the willow ball (`inv.toys`). Each owned toy adds up to 5 fun a night in total. The rabbits play with them on their own (`toySteps`); in the castle she dives in and pops out of the tower.
+- Verify: buy the teddy. It appears in the yard. Tap it to watch her play with it.
+
+### Commands
+- `CMDS`: come, hop, binky, jump, sit up, dig, flop, wash, zoom, spin. Every rabbit out of the nest gets the same ring. The first commands of the day give a small fun and trust bonus: `playBonus` for the main rabbit, the first 5 for each kit or household rabbit.
+- Tapping the grass sends the selected rabbit there.
+- Verify: tap a rabbit and press Binky. She jumps with a twist, and the to-do "Give 5 commands" goes up.
+
+### Stations
+- `tapItem`. The lane gate offers "Take a walk" and "Visit a neighbour". The farm phone offers "Call the vet" and "Work shift: farm chores". There are also the wardrobe, the ball on a string, the clover patch and the feed store sign.
+- The station acts for whichever rabbit is selected (`stationAction`).
+- Verify: select a kit at least 10 days old, tap the gate, then Take a walk. The walk shows that kit.
+
+### Mini-games
+- **Clover hunt** (replaces "chase the light"): 10 seconds of tapping a jumping clover; the jumps get faster as the rabbit ages. Fun gain is 12 + 4 per hit, up to 45. `openClover`.
+- **Ball on a string**: drag the ball; she crouches, wiggles and pounces 8 times within 45 seconds. `catchChance` = 20% + up to 40% from trust + up to 20% from practice (`stringExp`), capped at 85%.
+- **Walk** (`openExplore`): a random farm corner and random weather, with animals passing. Rain and snow make her muddy. 30% chance of bringing home a dandelion treat. A kit-stage main rabbit rides in the basket.
+- Verify: play each one to the end. The result card shows, fun goes up and one energy is used.
+
+### Neighbours
+- `NEIGHBOURS`, `playVisit`. A scripted play date with hopping, a race, and sometimes harmless boxing. Each visit gives fun and 10 friendship. Passing 40 and 80 friendship brings a gift (hay or treats). "Real friends" means 40 or more.
+- Allowed from 2 months, and not while the kits are under 6 days old.
+- Verify: visit Mr. Abara. The play date runs, and his hearts go up next time.
+
+### Vet
+- `openVet` (main rabbit), `openKitVet`, `openHouseVet`. Every service also costs 1 energy. Check-up (cures sickness), vaccine, teeth trim, pregnancy scan (shows the litter size), litter check (from day 3), and spay (from 4 months; no more litters).
+- Verify: an unvaccinated rabbit gets the vaccine. The chip changes to vaccinated and the "vax" to-do is done.
+
+### Wardrobe
+- `openWardrobe`, `dressRabbit` (3D), `wearBody` / `wearHead` (flat). Free. Collar colour, a neck tag (heart, star, bone or carrot) with a colour, and one outfit (dress, bandana, sweater, bow or party hat). Saved per rabbit in `.outfit`. Newborn kits show it only once they leave the nest.
+- Verify: dress a kit. Its 3D model wears the outfit at kit size, and it is still there after a reload.
+
+### Pregnancy, births, naming, sex and coats
+- Conception needs a grown doe, not spayed, no litter or pregnancy, `cooldown` at 0, and trust 40 or more; then 30% a night. Pregnancy lasts `GESTATION` days. "Bring nesting hay" fills the nest (0 to 3), and a better nest means healthier kits.
+- `birth()`: 3 to 6 kits, each with a 50/50 sex and coats drawn from a shuffled `FUR_KEYS`, so no two kits in a litter share a coat while coats last. A naming card shows each kit, its sex and a suggested name.
+- Verify: use the pregnancy test save and sleep. The naming card lists the kits with "girl (doe)" or "boy (buck)" and different coats. Leave a name empty and the suggestion is used.
+
+### Parent care and kit growth
+- `motherSteps`, `LESSONS`, `kitSteps`. Kits are pink beans that cannot be tapped for commands until day 3. The mother visits the nest only to nurse (true to rabbits). From day 3 she grooms the kits; from day 6 she chases with them and teaches dig, stand, binky and wash.
+- Kit care (`kitCare`, `careItems`): everything needs day 2 or later. Play from day 4. String and clover from day 6. After weaning (`WEANING`, day 10): hay instead of milk, treats, walks and visits.
+- The smallest kit (`litter.runt`) needs bottle top-ups (`runtStr`). Each kit has its own needs that drop overnight; nursing offsets part of the drop before weaning.
+- Verify: with the test save, the mother nurses and grooms kits. Tap a kit, press Feed (bottle), and its food goes up and milk drops by one.
+
+### The 3-month choice and household rabbits
+- At `KIT_DECIDE` (15 days, 3 months of game time), `openKitDecision` asks for each kit: sell (shows `kitPrice`), gift to a friend, or keep.
+  - A gift goes to the neighbour with the lowest friendship. It gives 25 friendship plus that neighbour's gift, never coins.
+  - Keep is allowed while the household has fewer than 4 rabbits.
+  - Afterwards the litter ends and `cooldown` is set to 6 nights.
+- Household rabbits live in the yard (`houseSteps`), get the full ring and care list (`houseCare`), cost 2 coins a night each, and lose needs overnight.
+- Verify: use the 3-month test save and sleep. The choice card appears and Done stays disabled until every kit has a choice. Keep one, and it then hops around the yard with its own chip in the picture row.
+
+### Name tags and label layout
+- `overlay3D` places every name tag (`.tag3`), station label (`.lbl3`) and the needs pill with `fitTag`, so none of them overlap.
+  - Order: the selected tag together with the needs pill first, then the station labels, then the other tags sorted by height.
+  - A tag pushed more than about 3 tag-heights from its rabbit tries below instead, then hides. Selected and hovered tags always show, and the picture row still lists every name.
+- Verify: run the overlap check in the checklist on desktop, zoomed in, zoomed out, and at 375x812. It must return an empty list.
+
+### Picture row and selection
+- `renderRoster` shows one chip per rabbit once there are at least 2. Tapping a chip selects that rabbit and opens its ring. `sel` holds the selected agent; an orange ring sits under it in 3D. Kits are tapped by screen distance (at least 40 px reach) before the raycast, so tiny kits are easy to hit.
+- `renderCoach` shows a one-time hint, "tap a kit, or its picture below", once kits are 2 days old (`seenKitHint`).
+- Verify: tap each chip. The ring opens on that rabbit and the needs pill shows its numbers.
+
+### Build mode and yard sizes
+- `buildMode`, `fits`. Tap a piece, then tap the grass to move it (snaps to half tiles), press Turn to rotate it, or press Put back. Pieces cannot overlap or block the gate. The gate and the shop sign stay fixed.
+- Yard sizes are 12, 14, 16 and 18 tiles, each costing more (`YARD_COST`). Build mode needs the 3D view.
+- Verify: move the hen, turn the hutch, and buy the 14x14 yard. The fence grows, and the layout is still there after a reload.
+
+### Missions
+- `MISSIONS`: 16 to-dos from easy to hard, with rewards in coins or treats. Three take several days: needs above 50 for 3 days, kits fed above 50 for 3 days, and raising a litter to 3 months. Streaks are checked at night by `nightMissions`, before the needs drop. Progress is counted by `track(counter)`.
+- Verify: fill the water bowl. The to-do "Fill the water bowl" completes with a jingle and 10 coins.
+
+### Random events
+- `FEVENTS`: storm, fox, kit stuck in the tunnel, sniffles, crow stealing carrots, hen got out. At most one a day: 40% chance in the morning, 25% after an action or on the 90-second timer.
+  - Each has a button on `#eventBar` and a tap target in the yard. Handling it gives a small reward.
+  - An event left open until night applies a small penalty (`nightEvent`).
+- Verify: set `event` in a save (see checklist). The card shows and the visitor appears. Press the button, the card clears, and the to-do "Handle 3 farm surprises" goes up.
+
+### Sounds
+- `SFX`, all made in code with Web Audio. There are rabbit honks (pitch by age), kit squeaks, thumps, munching and farm animals. `tick` plays a random ambient sound every 9 to 23 seconds. The mute flag is `state.sound`, toggled by the Sound tool.
+- Verify: the browser pane cannot play sound. Check that the right `SFX` method runs, for example by wrapping it with a temporary hook.
+
+### Journal
+- `#journalBtn` opens the drawer `#journalDrawer`, which shows the latest 60 `log` entries.
+- Verify: after an action, the journal's top line describes it.
+
+### Camera and zoom
+- `fitCamera`, `setZoom`. The yard fills the view from a fixed corner angle. Wheel and pinch zoom only the 3D camera, between `ZOOM_MIN` 0.5 and `ZOOM_MAX` 1.35. The page itself never zooms, and ctrl+wheel and Safari gestures are blocked. Dragging pans when zoomed in, or always on portrait screens. "Reset view" (`#viewBtn`) restores zoom 1.
+- Verify: zoom in with the wheel, then open the shop. The pop-up is normal size and centred. Reset view brings the yard back.
+
+### Phone layout
+- CSS `@media (max-width:720px)`: smaller sign, tools in an icon column, to-do moved to the bottom right, picture row on one scrolling line, and the care bubble as a bottom panel that hides the to-do while it is open.
+- Verify: at 375x812, open a kit's care list. Every button is reachable, and the ring and the kit stay visible above the panel.
+
+### No-WebGL fallback
+- `start3D` falls back to `no3D(msg)` when WebGL is missing, `init3D` fails, or the three.js import fails. The flat SVG yard is drawn and `#note3d` explains why. Everything except build mode still works, and "All activities" (`openActivities`) lists every action.
+- Verify: temporarily make `webglOK` return false. The flat yard shows with the note, and feeding works.
+
+## Verification checklist
+
+1. Start the server from the repo root with the `stray-to-stay` entry in `.claude/launch.json` (port 8770), or with the same command in a background shell. Open `http://127.0.0.1:8770/games/rabbit/` in your own browser pane, and check the address: a preview started from another folder can serve a different copy.
+2. **Fresh game.** Play through the intro, name her and start. She is a kit, with 2 kit milk and 60 coins.
+3. **Test save.** Run this in the page, then it reloads. It gives an adult with 3 kits aged 8 days and one household rabbit. Missing keys are filled on boot.
+   ```js
+   localStorage.setItem('stray-to-stay-rabbit-v1',JSON.stringify({phase:'home',name:'Tester',day:31,ap:5,apMax:5,fur:'agouti',money:500,
+    stats:{food:60,water:60,fun:60,clean:60,bond:50},health:80,inv:{milk:6,food:12,toys:1,treats:10},
+    litter:{kittens:[{fur:'white',name:'Pip',sex:'doe',decision:''},{fur:'dutch',name:'Acorn',sex:'buck',decision:''},{fur:'sandy',name:'Fern',sex:'doe',decision:''}],
+     born:23,clean:60,social:20,health:70,runt:2,runtStr:45,runtFed:false,checked:false},
+    household:[{name:'Bramble',fur:'lop',sex:'buck',born:1}],log:[]}));location.reload();
+   ```
+   Variants:
+   - **3-month choice:** `born:17`, then sleep.
+   - **Births:** remove `litter` and add `pregnant:{since:25,count:4,nest:3,scanned:false}`, then sleep.
+   - **An event:** add `event:{id:'fox',day:31,done:false}` (or storm, tunnel, sniffle, thief, hen).
+4. **Hooks.** For anything the page does not expose (`V3`, `state`, `endDay`), add a temporary line `window.__rabbit={...}; /*TESTHOOK*/` just before `/* ---------- boot ---------- */`. Before committing, `grep -n TESTHOOK games/rabbit/index.html` must print nothing.
+5. Run the "Verify" step of every feature you touched, and of every feature that shares its code.
+6. **Overlap check.** Run this a few times with kits on screen; it must return `[]`:
+   ```js
+   (()=>{const r=[...document.querySelectorAll('.tag3,.lbl3,#needs')].filter(e=>e.offsetParent&&getComputedStyle(e).visibility!=='hidden'&&e.style.display!=='none').map(e=>[e.textContent.trim().slice(0,14),e.getBoundingClientRect()]);const o=[];for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const a=r[i][1],b=r[j][1];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)o.push(r[i][0]+' / '+r[j][0]);}return o;})()
+   ```
+7. **Phone.** Repeat the main checks at 375x812. Then set the viewport back to desktop.
+8. **Syntax and console.** Extract the `<script>` block to a scratch file, run `node --check` on it, and confirm the console shows zero errors.
+
+## Decisions the user made
+
+- **Real 3D.** The 3D view uses three.js 0.170.0 as an ES module from jsdelivr, which loads inside artifacts. It replaced the earlier 2.5D isometric view, which now serves only as the no-WebGL fallback.
+- **Clover hunt.** The clover hunt replaces "chase the light", and the user is happy with it.
+- **Gifts.** A kit given to a friend earns friendship and the neighbour's gift, never a price.
+- **Game time.** "3 months" means game time: 1 month = 5 days.
+- **Sounds.** Sounds are made in code. Recorded CC0 files are welcome if bundled, with the code sounds kept as the fallback.
+- **Gentle play.** Neighbour play-fighting is harmless boxing. Events are gentle and always have a clear way to help.
+- **Babies.** Kits have their own needs, which drop overnight. Every kit and household rabbit can do every action that suits its age.
+- **Zoom.** Zoom moves only the camera. Pop-ups always show at normal size.
+- **No debt.** Money penalties stop at 0.
+- **Nose gotcha.** The 3D nose is a unit sphere scaled to 0.026. Its twitch must multiply that base: `rig.nose.scale.x=.026*(1+...)`. Setting `scale.x` to `1+...` stretched every nose into a long pink rod. Apply the same care to any scaled `ell` part you animate.
+
+## Known gaps and ideas
+
+- **Not tested:** real phones and touch, and multi-day missions over many real days.
+- **Clover end:** `finishClover` takes energy with `s.ap-=1` without flooring it at 0, unlike the other mini-games. It also never calls `track`. It saves when its result card closes.
+- **Decision night:** on the night the 3-month choice opens, `endDay` returns early, so that night has no overnight news, conception check or morning animation.
+- **Dead code:** `openPetMenu`, `openKitMenu` and `openHouseMenu` hand off to `tapAgent` at once. The old bodies after the `return` are dead code.
+- **Ideas not done:** recorded rabbit sounds, GLB models, more events, and seasons.
+
+## The artifact
+
+"Stray to Stay: Rabbit", https://claude.ai/artifact/7hkbYUzvwVttVAMbbkJ8kr (slug `36477311-3dc9-4a3b-a587-e29385cb7f03`). It is shared with the organization, so pass `shared_live: 'org'`.
+
+To republish after a commit: get the live version with `get_artifact`, then call `publish_files` with `games/rabbit/index.html` as `index.html` and that version as `base_version`. Then confirm the new version is live by loading the link, without playing.
