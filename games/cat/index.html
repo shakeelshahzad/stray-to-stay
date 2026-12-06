@@ -422,7 +422,7 @@ function newState(){
     vaccinated:false,sick:false,pregnant:null,litter:null,household:[],
     spayed:false,litters:0,cooldown:0,dayBond:0,log:[],
     pantry:0,toys:[],friends:0,catches:0,giftThanks:0,
-    layout:{},roomSize:0,missions:{},counts:{},event:null
+    layout:{},roomSize:0,missions:{},counts:{},event:null,music:false
   };
 }
 /* Fill in anything an older save does not have. Old food tins move into the new kitchen. */
@@ -1038,6 +1038,7 @@ function render(){
   $('#hudTools').innerHTML='<button class="iconbtn'+(jOpen?' on':'')+'" data-tool="journal" title="Journal" aria-label="Journal">\ud83d\udcd6</button>'
     +'<button class="iconbtn'+(roomEdit?' on':'')+'" data-tool="build" title="Arrange the room" aria-label="Arrange the room">\ud83d\udee0\ufe0f</button>'
     +'<button class="iconbtn" data-tool="sound" title="'+(s.sound===false?'Sound is off':'Sound is on')+'" aria-label="Sound">'+(s.sound===false?'🔇':'🔊')+'</button>'
+    +'<button class="iconbtn" data-tool="music" title="'+(s.music?'Music is on':'Music is off')+'" aria-label="Music" aria-pressed="'+!!s.music+'"'+(s.music?'':' style="opacity:.5"')+'>🎵</button>'
     +'<button class="iconbtn" data-tool="full" title="Full screen" aria-label="Full screen">⛶</button>'
     +'<button class="iconbtn" data-tool="save" title="Save and load" aria-label="Save and load">💾</button>'
     +'<button class="iconbtn" data-tool="new" title="New game" aria-label="New game">↺</button>'
@@ -1058,6 +1059,7 @@ $('#hudTools').addEventListener('click',e=>{
   if(t==='journal'){toggleJournal();SFX.pop();}
   else if(t==='build'){setRoomEdit(!roomEdit);SFX.pop();}
   else if(t==='sound'){s.sound=s.sound===false?true:false;save();render();if(s.sound!==false)SFX.chirp();}
+  else if(t==='music'){s.music=!s.music;save();render();SFX.chirp();}
   else if(t==='full')toggleFull();
   else if(t==='save')openSaveMenu();
   else if(t==='new')openModal('<h2>Start over?</h2><p>This erases '+esc(s.name)+'\'s story and starts a new rainy night.</p><div class="row"><button class="btn primary" data-do="yes">Start over</button><button class="btn" data-do="close">Keep playing</button></div>',{yes:()=>{state=newState();closeModal();save();render();}});
@@ -1074,7 +1076,7 @@ function onFsChange(){document.body.classList.toggle('big',!!(document.fullscree
 document.addEventListener('fullscreenchange',onFsChange);document.addEventListener('webkitfullscreenchange',onFsChange);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeRing();closeBubble();if(pend){pend=null;setHint('');}if($('#journalBox').classList.contains('open'))toggleJournal(false);}if(e.key==='Escape'&&$('#modal').classList.contains('open')&&!laser&&!walk&&!strGame&&!playdate&&!lockModal&&state.phase!=='over'){closeModal();render();}});
 
-/* ---------- sound: small synthesized effects, no audio files ---------- */
+/* ---------- sound: recorded files when they load (see below), small synthesized effects as the fallback ---------- */
 let actx=null;
 function audio(){
   if(state&&state.sound===false)return null;
@@ -1122,6 +1124,47 @@ const SFX={
   door(){const c=audio();if(!c)return;tone(c,{f0:190,f1:120,dur:.09,vol:.12});noise(c,{dur:.05,vol:.05,f:500,type:'lowpass'});},
   voice(){const st=state?stageOf(state):'kitten';if(st==='baby')SFX.mew();else if(st==='kitten')SFX.meow();else SFX.meowAdult();}
 };
+SFX.trill=()=>SFX.chirp();
+{const codePurr=SFX.purr;SFX.purrSleepy=ms=>codePurr(ms);}
+/* Recorded sounds (assets/sounds, CC0, listed in assets/CREDITS.md). An effect plays one of its files once they have
+   loaded, and its code-made sound above until then, or if a file is missing or the browser cannot read OGG. */
+const SAMP={meowAdult:['meow-1','meow-2','meow-3'],meow:['meow-2','meow-1'],mew:['mew-1','mew-2'],trill:['trill'],purr:['purr'],purrSleepy:['purr-sleepy'],
+  crunch:['crunch-1','crunch-2'],scrape:['scrape-1','scrape-2'],chirp:['click'],pop:['pop'],sparkle:['sparkle'],jingle:['jingle'],door:['door'],land:['land']};
+const SVOL={chirp:.35,pop:.4,sparkle:.4,jingle:.45,land:.35,door:.45,purr:.5,purrSleepy:.45};
+const BUF={};let bufTried=false;
+function loadSounds(c){
+  if(bufTried||!window.fetch)return;bufTried=true;const names={};for(const k in SAMP)SAMP[k].forEach(n=>{names[n]=1;});
+  Object.keys(names).forEach(n=>fetch('assets/sounds/'+n+'.ogg').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,no)=>c.decodeAudioData(b,ok,no))).then(b=>{BUF[n]=b;}).catch(()=>{}));
+}
+function playBuf(key,o){
+  o=o||{};const c=audio();if(!c)return false;loadSounds(c);const l=(SAMP[key]||[]).filter(n=>BUF[n]);if(!l.length)return false;
+  const src=c.createBufferSource(),g=c.createGain(),s=c.currentTime,v=o.vol||.6;src.buffer=BUF[l[Math.floor(Math.random()*l.length)]];src.playbackRate.value=o.rate||1;
+  src.connect(g).connect(c.destination);g.gain.value=v;
+  if(o.ms){const d=o.ms/1000;src.loop=true;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.4);g.gain.setValueAtTime(v,s+Math.max(.5,d-.6));g.gain.linearRampToValueAtTime(0,s+d);src.start(s);src.stop(s+d+.05);}
+  else src.start(s);
+  return true;
+}
+Object.keys(SAMP).forEach(k=>{const code=SFX[k];SFX[k]=function(ms){
+  const loop=k==='purr'||k==='purrSleepy',key=k==='purr'&&(sleeping||anim!==mom)?'purrSleepy':k;
+  const rate=k==='meowAdult'||k==='meow'||k==='mew'?.93+Math.random()*.15:1;
+  if(playBuf(key,{ms:loop?(ms||3000):0,vol:SVOL[key],rate:rate}))return;
+  return code.apply(SFX,arguments);};});
+{const codeKits=SFX.kits;SFX.kits=()=>{if(!playBuf('mew',{vol:.45,rate:1.12}))return codeKits();setTimeout(()=>playBuf('mew',{vol:.4,rate:1.22}),280);setTimeout(()=>playBuf('mew',{vol:.35,rate:1.05}),620);};}
+
+/* Music (assets/music, CC0): "Apple Cider" by day, "Happy Lullaby" when energy runs low or she sleeps. Off until the
+   player turns it on with the music button, and quiet when on. It fades between the two. */
+const MUS={el:{},vol:{day:0,night:0}};
+function musicTick(dt){
+  const s=state,on=!!(s&&s.music&&s.sound!==false),night=sleeping||!!(s&&s.apMax&&s.ap/s.apMax<=.33);
+  ['day','night'].forEach(k=>{
+    const want=on&&(k==='night')===night?.16:0;let a=MUS.el[k];
+    if(!a){if(!want||!window.Audio)return;a=MUS.el[k]=new Audio('assets/music/'+k+'.ogg');a.loop=true;a.volume=0;a.onerror=()=>{a.dead=true;};}
+    if(a.dead)return;const d=want-MUS.vol[k];MUS.vol[k]+=Math.sign(d)*Math.min(Math.abs(d),(dt||0)*.12);a.volume=Math.max(0,Math.min(1,MUS.vol[k]));
+    if(MUS.vol[k]>0&&a.paused&&!a.blocked){const p=a.play();if(p&&p.catch)p.catch(()=>{a.blocked=true;});}
+    if(MUS.vol[k]<=0&&!a.paused)a.pause();
+  });
+}
+document.addEventListener('pointerdown',()=>{for(const k in MUS.el)MUS.el[k].blocked=false;},true);
 
 /* ---------- cat animation (visual only, never touches saved state) ---------- */
 const mom={x:400,y:380,dir:1,pose:'sit',leg:0,hop:0,sx:1,sy:1,key:'',queue:[],step:null,idleAt:0,ball:null,propY:-1,kits:[],lastMom:-25000,nextVoice:0,hidden:false,doorClosed:false,carry:false,kid:-1,spin:0,faceAt:null};
@@ -1223,7 +1266,7 @@ function tick(now){
     if(!sleeping&&!$('#modal').classList.contains('open')&&a.pose!=='sleep'&&!a.hidden){
       if(state.litter&&chance(.5)){SFX.kits();spawnFx('note',SPOTS.nest.x,SPOTS.nest.y-30,2);}
       else{SFX.voice();spawnFx('note',a.x,catTop(),1);}}}
-  r3Frame(now,dt);
+  musicTick(dt);r3Frame(now,dt);
 }
 
 /* ---------- room layout: every piece of furniture has a spot (U,V) and a quarter turn ---------- */
@@ -1262,7 +1305,7 @@ function cone(r,h,m,x,y,z,seg){return mk(new T3.ConeGeometry(r,h,seg||16),m,x,y,
 function tor(r,t,m,x,y,z){return mk(new T3.TorusGeometry(r,t,10,28),m,x,y,z);}
 function grp(x,y,z){const g=new T3.Group();g.position.set(x||0,y||0,z||0);return g;}
 function ctex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T3.CanvasTexture(c);if(rep){t.wrapS=t.wrapT=T3.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}return t;}
-function dispose(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();[].concat(n.material||[]).forEach(m=>{if(m.userData&&m.userData.own){if(m.map)m.map.dispose();m.dispose();}});});}
+function dispose(o){o.traverse(n=>{if(n.geometry&&!n.geometry.userData.keep)n.geometry.dispose();[].concat(n.material||[]).forEach(m=>{if(m.userData&&m.userData.own){if(m.map)m.map.dispose();m.dispose();}});});}
 function own(m){m.userData.own=true;return m;}
 function texMat(t){return own(new T3.MeshLambertMaterial({map:t}));}
 
@@ -1329,11 +1372,13 @@ function makeCat(furKey,look,o){
 }
 function dressCat(c,l){
   if(!l)return;
-  const hw=grp(),bw=grp();c.head.add(hw);c.body.add(bw);
+  let hw=grp();const bw=grp();c.head.add(hw);c.body.add(bw);
   if(l.outfit&&l.outfit.kind==='bandana'){const b=cone(.2,.3,l.outfit.color,.02,-.36,0,3);b.rotation.z=Math.PI;b.rotation.y=Math.PI/2;b.scale.set(1,1,.4);hw.add(b);}
-  if(l.collar){const t=tor(.19,.035,l.collar,-.1,-.24,0);t.rotation.y=Math.PI/2;t.rotation.x=.35;hw.add(t);}
-  if(l.tag){const g=mk(tagGeo(l.tag.shape),l.tag.color,.04,-.42,0);g.scale.setScalar(.085);g.rotation.y=Math.PI/2;hw.add(g);}
+  const nk=c.glb?[-.34,-.2,1.15,-.18,-.42]:[-.1,-.24,1,.04,-.42];/* the model cat's neck sits further back */
+  if(l.collar){const t=tor(.19,.035,l.collar,nk[0],nk[1],0);t.scale.setScalar(nk[2]);t.rotation.y=Math.PI/2;t.rotation.x=.35;hw.add(t);}
+  if(l.tag){const g=mk(tagGeo(l.tag.shape),l.tag.color,nk[3],nk[4],0);g.scale.setScalar(.085);g.rotation.y=Math.PI/2;hw.add(g);}
   const o=l.outfit;if(!o)return;
+  if(c.glb&&(o.kind==='bow'||o.kind==='hat')){const top=grp(0,-.26,0);hw.add(top);hw=top;}/* the model's head box includes the ears */
   if(o.kind==='bow'){[-1,1].forEach(s=>{const k=cone(.08,.14,o.color,-.04,.32,.12+s*.08,4);k.rotation.x=s*Math.PI/2;hw.add(k);});hw.add(sp(.04,mat(shade(o.color,.8)),-.04,.32,.12,8));}
   if(o.kind==='hat'){const h=cone(.13,.34,o.color,-.03,.46,0);h.rotation.z=.15;hw.add(h);hw.add(sp(.05,'#ffffff',-.06,.64,0,10));const br=tor(.12,.025,'#ffffff',-.02,.3,0);br.rotation.x=Math.PI/2;hw.add(br);}
   const band=(t0,t1,tex)=>{const m=mk(new T3.SphereGeometry(.53,28,12,0,Math.PI*2,t0*Math.PI,(t1-t0)*Math.PI),own(new T3.MeshLambertMaterial({map:tex,side:T3.DoubleSide})),0,0,0);m.rotation.z=Math.PI/2;c.torso.add(m);return m;};
@@ -1358,9 +1403,154 @@ function poseCat(c,pose,ph,k,walking,t){
   const e=c.blink>0?.1:L.eye;c.eyes.forEach(m=>{m.scale.y=e;});
 }
 
+/* --- the real cat: Quaternius "Cat" (CC0, assets/models/cat.glb). Coats are painted on it in code, kittens get a
+   bigger head, and the poses the file does not have (sit, sleep, groom, pounce, stretch, roll over) are added on
+   top of its bones. Until the file loads, or if it never does, the round cat above is used. --- */
+const GLB={cat:null,clips:{},mats:{},furn:{},tried:false};
+const CAT_GS=.74;
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
+function loadModels(){
+  if(GLB.tried||!T3)return;GLB.tried=true;
+  (T3.GLTFLoader?Promise.resolve():loadScript('GLTFLoader.js')).then(()=>{
+    if(!T3.GLTFLoader)return;const L=new T3.GLTFLoader();
+    L.load('assets/models/cat.glb',g=>{try{prepCat(g);}catch(e){GLB.cat=null;}},undefined,()=>{});
+    loadFurniture(L);
+  },()=>{});
+}
+/* Sort every vertex by the colour it has in the file: 0 fur, 1 muzzle and paws, 2 nose, 3 eyes. */
+function prepCat(g){
+  let mesh=null;g.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o;});
+  const geo=mesh.geometry,img=mesh.material.map.image,cv=document.createElement('canvas'),w=cv.width=img.width,h=cv.height=img.height,x=cv.getContext('2d');
+  x.drawImage(img,0,0);const px=x.getImageData(0,0,w,h).data,uv=geo.attributes.uv,role=new Float32Array(uv.count);
+  const ref=[[104,111,109],[159,159,159],[207,130,130],[52,52,52]];
+  for(let i=0;i<uv.count;i++){const k=(Math.min(h-1,Math.floor(uv.getY(i)*h))*w+Math.min(w-1,Math.floor(uv.getX(i)*w)))*4;let best=0,bd=1e9;
+    ref.forEach((c,j)=>{const d=(c[0]-px[k])**2+(c[1]-px[k+1])**2+(c[2]-px[k+2])**2;if(d<bd){bd=d;best=j;}});role[i]=best;}
+  geo.setAttribute('role',new T3.BufferAttribute(role,1));geo.userData.keep=true;
+  if(mesh.material.map)mesh.material.map.dispose();mesh.material.dispose();
+  g.animations.forEach(a=>{GLB.clips[a.name.split('|').pop()]=a;});
+  GLB.cat=g;
+}
+/* Coat colours from FURS: stripes for tabbies, patches for calico and tortie, a white chest for the tuxedo. */
+const COAT_GLSL='uniform vec3 cBase,cStripe,cBelly,cP1,cP2,cFlags;\nvarying float vRole;\nvarying vec3 vCat;\n'+
+  'vec3 catCoat(){\n if(vRole>2.5)return vec3(.11,.1,.15);\n if(vRole>1.5)return vec3(.94,.62,.69);\n if(vRole>.5)return cBelly;\n vec3 c=cBase,p=vCat;\n'+
+  ' if(cFlags.z>.5&&p.z>.62&&p.y<1.0&&p.y>.3)c=cBelly;\n'+
+  ' if(cFlags.x>.5){float s=sin(p.z*12.0+sin(p.x*5.0)*.8+p.y*2.0);c=mix(c,cStripe,smoothstep(.3,.5,s)*step(.5,p.y));}\n'+
+  ' if(cFlags.y>.5){float a=sin(p.x*4.3+1.3)*sin(p.z*3.6+.4)+.5*sin(p.y*5.2+p.z*1.7),b=sin(p.x*3.1-2.0)*sin(p.z*4.9+1.1)+.5*sin(p.y*3.9-p.x*2.6);c=mix(c,cP1,step(.5,a));c=mix(c,cP2,step(.6,b)*(1.0-step(.5,a)));}\n'+
+  ' return c;\n}\n';
+function coatMat(fk){
+  if(GLB.mats[fk])return GLB.mats[fk];
+  const f=FURS[fk]||FURS.grey,p=f.patches||[f.base,f.base];
+  const U={cBase:{value:new T3.Color(f.base)},cStripe:{value:new T3.Color(f.stripe||f.base)},cBelly:{value:new T3.Color(f.belly)},cP1:{value:new T3.Color(p[0])},cP2:{value:new T3.Color(p[1]||p[0])},cFlags:{value:new T3.Vector3(f.stripe?1:0,f.patches?1:0,f.tux?1:0)}};
+  const m=new T3.MeshLambertMaterial({skinning:true});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+    sh.vertexShader='attribute float role;\nvarying float vRole;\nvarying vec3 vCat;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvRole=role;vCat=vec3(position.x,position.z,-position.y)*100.0;');
+    sh.fragmentShader=COAT_GLSL+sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );','vec4 diffuseColor = vec4( catCoat(), opacity );');};
+  return GLB.mats[fk]=m;
+}
+/* A copy of the model with its own skeleton (three.js SkeletonUtils.clone, in short). */
+function cloneSkinned(src){
+  const cl=src.clone(true),a=[],b=[];src.traverse(n=>a.push(n));cl.traverse(n=>b.push(n));
+  b.forEach((n,i)=>{if(!n.isSkinnedMesh)return;const s=a[i];n.skeleton=s.skeleton.clone();n.skeleton.bones=s.skeleton.bones.map(x=>b[a.indexOf(x)]);n.bind(n.skeleton,s.bindMatrix);});
+  return cl;
+}
+/* The box around the vertices that follow one bone, in the model's own space. */
+function boneBox(mesh,bone){
+  const g=mesh.geometry,P=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,bi=mesh.skeleton.bones.indexOf(bone),box=new T3.Box3(),v=new T3.Vector3();
+  const G=['getX','getY','getZ','getW'];
+  for(let i=0;i<P.count;i++){let w=0;for(let j=0;j<4;j++)if(si[G[j]](i)===bi)w+=sw[G[j]](i);if(w>.5)box.expandByPoint(v.set(P.getX(i),P.getZ(i),-P.getY(i)).multiplyScalar(100));}
+  return box;
+}
+/* A group on a bone, lined up with the cat's own frame (x forward, y up), at a point of that frame. */
+function anchorOn(bone,ref,pos,k){
+  const want=new T3.Matrix4().compose(pos,new T3.Quaternion(),new T3.Vector3(k,k,k)).premultiply(ref.matrixWorld);
+  const loc=new T3.Matrix4().copy(bone.matrixWorld).invert().multiply(want),a=new T3.Group();loc.decompose(a.position,a.quaternion,a.scale);bone.add(a);return a;
+}
+function makeCatGLB(fk,look,o){
+  o=o||{};
+  const root=grp(),rollG=grp(0,.3,0),inner=grp(0,-.3,0),hip=grp(),mdl=grp(),sc=cloneSkinned(GLB.cat.scene),B={};let mesh=null;
+  root.add(rollG);rollG.add(inner);inner.add(hip);hip.add(mdl);mdl.add(sc);mdl.rotation.y=Math.PI/2;mdl.scale.setScalar(CAT_GS);
+  sc.traverse(n=>{if(n.isSkinnedMesh)mesh=n;if(n.isBone)B[n.name]=n;});
+  mesh.material=coatMat(fk);mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
+  const inIn=(v)=>inner.worldToLocal(sc.localToWorld(v.clone()));
+  root.updateMatrixWorld(true);
+  const bodyB=boneBox(mesh,B.Body),headB=boneBox(mesh,B.Head);
+  const ctr=inIn(bodyB.getCenter(new T3.Vector3()));mdl.position.x=-ctr.x;
+  root.updateMatrixWorld(true);
+  /* sit and stretch turn the body around the top of the back legs */
+  const hp=inIn(new T3.Vector3(0,bodyB.min.y,bodyB.min.z+.12));
+  hip.position.set(hp.x,hp.y,0);mdl.position.x-=hp.x;mdl.position.y-=hp.y;
+  root.updateMatrixWorld(true);
+  const hc=inIn(headB.getCenter(new T3.Vector3())),hsz=headB.getSize(new T3.Vector3());
+  const head=anchorOn(B.Head,inner,hc,hsz.x*CAT_GS/2/.36);
+  const bc=inIn(bodyB.getCenter(new T3.Vector3())),bsz=bodyB.getSize(new T3.Vector3());
+  const body=anchorOn(B.Body,inner,bc,1),torso=grp();body.add(torso);torso.scale.set(bsz.z*CAT_GS/1.06,bsz.y*CAT_GS/.66,bsz.x*CAT_GS/.64);
+  if(o.kid)B.Head.scale.multiplyScalar(1.3);
+  const bones=Object.keys(B).map(k=>B[k]);bones.forEach(b=>{b.userData.q0=b.quaternion.clone();b.userData.p0=b.position.clone();b.userData.s0=b.scale.clone();});
+  const mixer=new T3.AnimationMixer(sc),acts={};
+  ['Idle','Walk','Run','Idle_Eating','Jump_Loop'].forEach(n=>{const cl=GLB.clips[n];if(!cl)return;const a=mixer.clipAction(cl);a.play();a.setEffectiveWeight(0);a.time=Math.random()*cl.duration;acts[n]={a:a,w:0};});
+  const hit=new T3.Mesh(new T3.SphereGeometry(.75,8,6),new T3.MeshBasicMaterial({visible:false}));hit.position.y=.5;root.add(hit);
+  const c={glb:true,root:root,rollG:rollG,inner:inner,hip:hip,hipY:hp.y,body:body,torso:torso,head:head,eyes:[],legs:[],tail:[],B:B,bones:bones,mixer:mixer,acts:acts,
+    cur:Object.assign({},GPOSE.sit),yaw:-Math.PI/4,yawT:-Math.PI/4,blink:0,hit:hit};
+  dressCat(c,look);poseGLB(c,'sit',{},0,0,false);
+  return c;
+}
+/* Bone poses, in the cat's own frame: pitch lifts the nose (turning on the back hips), fl/bl swing the front and back
+   legs forward, head nods up, tail swings back, roll turns her belly up. */
+const GPOSE_BASE={pitch:0,lift:0,fl:0,fls:1,bl:0,bls:1,head:0,hyaw:0,tail:0,tyaw:0,roll:0,curl:0};
+const GPOSE={stand:{},eat:{},leap:{},
+  sit:{pitch:.62,lift:-.02,fl:-.62,fls:1.25,bl:1.15,bls:.8,head:-.45,tail:1.5,tyaw:.9},
+  groom:{pitch:.62,lift:-.02,fl:-.62,fls:1.25,bl:1.15,bls:.8,head:-.7,hyaw:.5,tail:1.5,tyaw:.9},
+  sleep:{lift:-.25,fl:1.45,bl:-1.45,head:-.35,hyaw:.35,tail:1.5,tyaw:1.4,curl:1},
+  lie:{lift:-.25,fl:1.45,bl:-1.45,head:.05,tail:1.5,tyaw:1.2},
+  reach:{pitch:1.05,lift:.04,fl:-.2,bl:.9,head:-.7,tail:1.4},
+  pounce:{lift:-.1,fl:.75,bl:-.35,head:-.1,tail:.9},
+  stretch:{pitch:-.32,fl:1.25,fls:1.1,bl:-.15,head:.35,tail:-.2},
+  roll:{lift:.12,fl:.4,bl:-.4,head:.2,tail:1.3,roll:1}};
+for(const k in GPOSE)GPOSE[k]=Object.assign({},GPOSE_BASE,GPOSE[k]);
+const AX={x:null,y:null,z:null},_q1=[],_qv=[];
+function rotB(c,b,ax,ang){
+  if(!b||!ang)return;if(!AX.x){AX.x=new T3.Vector3(1,0,0);AX.y=new T3.Vector3(0,1,0);AX.z=new T3.Vector3(0,0,1);_q1[0]=new T3.Quaternion();_q1[1]=new T3.Quaternion();_qv[0]=new T3.Vector3();}
+  const qi=_q1[0],qp=_q1[1],v=_qv[0];c.inner.getWorldQuaternion(qi);b.parent.getWorldQuaternion(qp);
+  v.copy(AX[ax]).applyQuaternion(qi).applyQuaternion(qp.invert()).normalize();b.quaternion.premultiply(qi.setFromAxisAngle(v,ang));
+}
+function poseGLB(c,pose,a,dt,t,walking){
+  c.bones.forEach(b=>{b.quaternion.copy(b.userData.q0);b.position.copy(b.userData.p0);b.scale.copy(b.userData.s0);});
+  const spd=a.step&&a.step.speed||1,spin=!!(a.step&&a.step.spin),run=spin||walking&&spd>=1.6;
+  const clip=walking||spin?(run?'Run':'Walk'):pose==='leap'?'Jump_Loop':pose==='eat'?'Idle_Eating':pose==='stand'?'Idle':'';
+  const k=Math.min(1,dt*8);
+  for(const n in c.acts){const e=c.acts[n];e.w+=((n===clip?1:0)-e.w)*(dt?k:1);e.a.setEffectiveWeight(e.w);}
+  if(c.acts.Walk)c.acts.Walk.a.timeScale=Math.max(.7,Math.min(1.6,spd*1.15));
+  c.mixer.update(dt);
+  const P=GPOSE[walking||spin?'stand':pose]||GPOSE.stand,L=c.cur,kk=dt?Math.min(1,dt*10):1;for(const key in P)L[key]+=(P[key]-L[key])*kk;
+  c.hip.rotation.set(0,pose==='pounce'?Math.sin(t*13)*.1:0,L.pitch);c.hip.position.y=c.hipY+L.lift;
+  c.hip.scale.y=1+L.curl*.03*Math.sin(t*2.2);c.rollG.rotation.x=L.roll*Math.PI;
+  const B=c.B,pad=pose==='roll'?Math.sin(t*9)*.5:0,lick=pose==='groom'?.25+.2*Math.sin(t*6):0;
+  rotB(c,B.FrontLegL,'z',L.fl-pad+(pose==='groom'?1.5:0));rotB(c,B.FrontLegR,'z',L.fl+pad);rotB(c,B.BackLegL,'z',L.bl+pad);rotB(c,B.BackLegR,'z',L.bl-pad);
+  if(L.fls!==1){B.FrontLegL.scale.y*=L.fls;B.FrontLegR.scale.y*=L.fls;}if(L.bls!==1){B.BackLegL.scale.y*=L.bls;B.BackLegR.scale.y*=L.bls;}
+  rotB(c,B.Head,'y',L.hyaw);rotB(c,B.Head,'z',L.head-lick+(pose==='sit'||pose==='stand'?Math.sin(t*.7)*.06:0));
+  rotB(c,B.Tail,'z',L.tail);rotB(c,B.Tail,'y',L.tyaw+Math.sin(t*1.6)*(pose==='sleep'?.05:.25));
+}
+
 /* --- furniture --- */
+/* Kenney furniture, food and holiday kits (CC0). Each entry: file, which side to fit (x, y or z), its size, and a
+   turn so the front faces into the room. Until a file loads, or if it fails, the coded piece is used. */
+const FURN={lamp:['furniture/lampRoundFloor','y',1.4,0],wardrobe:['furniture/bookcaseClosedDoors','y',1.3,Math.PI/2],
+  basket:['furniture/cardboardBoxOpen','x',.56,0],kitchen:['furniture/kitchenCabinetDrawer','y',.67,Math.PI/2],
+  rug:['furniture/rugRound','x',2.12,0],plant:['furniture/pottedPlant','y',.44,0],
+  bowl:['food/bowl','x',.44,0],milk:['food/carton','y',.2,Math.PI/2],sack:['food/bag','y',.27,Math.PI/2],parcel:['holiday/present-a-cube','x',.34,0]};
+function loadFurniture(L){
+  let left=0;const done=()=>{if(--left)return;if(Object.keys(GLB.furn).length&&typeof R3!=='undefined'){R3.key='';try{render();}catch(e){}}};
+  Object.keys(FURN).forEach(k=>{left++;L.load('assets/models/'+FURN[k][0]+'.glb',g=>{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;n.geometry.userData.keep=true;}});GLB.furn[k]=g.scene;done();},undefined,done);});
+}
+/* A sized copy of a loaded piece, standing on the floor and centred, or null if it is not loaded. */
+function furn(k){
+  const src=GLB.furn[k];if(!src)return null;const f=FURN[k],m=src.clone(true),g=grp(),w=grp();
+  m.rotation.y=f[3];w.add(m);w.updateMatrixWorld(true);
+  const bb=new T3.Box3().setFromObject(w),sz=bb.getSize(new T3.Vector3()),c=bb.getCenter(new T3.Vector3()),k2=f[2]/sz[f[1]];
+  m.position.set(-c.x,-bb.min.y,-c.z);w.scale.setScalar(k2);g.add(w);g.userData.h=sz.y*k2;return g;
+}
 function itemGroup(id,U,V,r){const g=grp(U/S3,0,V/S3);g.rotation.y=-(r||0)*Math.PI/2;g.userData.item=id;return g;}
-function lampModel(){const g=grp();g.add(cy(.22,.24,.05,'#4a3a2e',0,0,0));g.add(cy(.03,.03,1.25,'#5b4a3c',0,.05,0,8));
+function lampModel(){const f=furn('lamp');if(f)return f;const g=grp();g.add(cy(.22,.24,.05,'#4a3a2e',0,0,0));g.add(cy(.03,.03,1.25,'#5b4a3c',0,.05,0,8));
   const sh=cy(.2,.34,.34,mat('#f3c06a',{emissive:'#a0661a',side:T3.DoubleSide}),0,1.18,0,24,true);sh.castShadow=false;g.add(sh);g.add(sp(.07,mat('#fff2c4',{emissive:'#fff0b0'}),0,1.24,0,10));return g;}
 function postModel(){const g=grp();g.add(cy(.34,.36,.06,'#6f5238',0,0,0));
   const t=ctex(32,64,(c,w,h)=>{c.fillStyle='#c9a579';c.fillRect(0,0,w,h);c.fillStyle='#a37a4f';for(let y=0;y<h;y+=6)c.fillRect(0,y,w,2);});
@@ -1386,28 +1576,30 @@ function litterModel(lvl){
   return g;}
 function kitchenModel(s){
   const g=grp(),a=.52,b=1.24,h=.62;
-  g.add(bx(a,h,b,'#9c7458',0,0,0));g.add(bx(a+.06,.05,b+.06,'#e3d6c3',0,h,0));
-  [-.4,0,.4].forEach(z=>{g.add(bx(.02,.42,.36,'#b08766',a/2+.01,.08,z));g.add(sp(.022,'#f3e3b1',a/2+.04,.32,z+.12,8));});
+  if(GLB.furn.kitchen)[-.31,.31].forEach(z=>{const f=furn('kitchen');f.position.z=z;f.scale.set(a/.52,1,1);g.add(f);});
+  else{g.add(bx(a,h,b,'#9c7458',0,0,0));g.add(bx(a+.06,.05,b+.06,'#e3d6c3',0,h,0));
+  [-.4,0,.4].forEach(z=>{g.add(bx(.02,.42,.36,'#b08766',a/2+.01,.08,z));g.add(sp(.022,'#f3e3b1',a/2+.04,.32,z+.12,8));});}
   const sacks=Math.min(4,Math.ceil((s.pantry||0)/10));
-  for(let i=0;i<sacks;i++){const k=grp(0,h+.05,-.46+i*.22);const bag=bx(.16,.22,.12,'#c98b4e',0,0,0);k.add(bag);k.add(bx(.16,.03,.12,'#8a5a3a',0,.22,0));g.add(k);}
+  for(let i=0;i<sacks;i++){const k=grp(0,h+.05,-.46+i*.22),f=furn('sack');if(f)k.add(f);else{const bag=bx(.16,.22,.12,'#c98b4e',0,0,0);k.add(bag);k.add(bx(.16,.03,.12,'#8a5a3a',0,.22,0));}g.add(k);}
   const milk=Math.min(4,s.inv.milk||0);
-  for(let i=0;i<milk;i++){g.add(bx(.07,.15,.07,'#fbf7ef',-.1,h+.05,.38+i*.1));g.add(bx(.05,.04,.05,'#e9a3ad',-.1,h+.2,.38+i*.1));}
+  for(let i=0;i<milk;i++){const f=furn('milk');if(f){f.position.set(-.1,h+.05,.38+i*.1);g.add(f);continue;}g.add(bx(.07,.15,.07,'#fbf7ef',-.1,h+.05,.38+i*.1));g.add(bx(.05,.04,.05,'#e9a3ad',-.1,h+.2,.38+i*.1));}
   if(!sacks){const t=ctex(128,48,(c,w,hh)=>{c.fillStyle='#fff7e6';c.fillRect(0,0,w,hh);c.fillStyle='#d9534f';c.font='bold 28px sans-serif';c.textAlign='center';c.fillText('empty',w/2,34);});const p=mk(new T3.PlaneGeometry(.3,.11),texMat(t),a/2+.02,h-.1,0);p.rotation.y=Math.PI/2;g.add(p);}
   return g;}
 function bowlModel(kind,full){const g=grp();const rim=kind==='food'?'#d9c8b3':'#cfd8e3';
-  g.add(cy(.2,.15,.1,rim,0,0,0,24));const rr=tor(.19,.025,rim,0,.1,0);rr.rotation.x=Math.PI/2;g.add(rr);
+  const f=furn('bowl');if(f)g.add(f);else{g.add(cy(.2,.15,.1,rim,0,0,0,24));const rr=tor(.19,.025,rim,0,.1,0);rr.rotation.x=Math.PI/2;g.add(rr);}
   const fill=cy(.17,.17,.02,kind==='food'?(full?'#9c6b40':'#efe6d8'):(full?'#7fb0e6':'#efe6d8'),0,.07,0,20);g.add(fill);
   if(kind==='food'&&full)for(let i=0;i<7;i++)g.add(sp(.03,'#6b4426',Math.cos(i)*.09,.1,Math.sin(i*1.7)*.09,8));
   return g;}
 function nestModel(l){const g=grp();const t=tor(.48,.12,l?'#b8905f':'#9a7b8c',0,.1,0);t.rotation.x=Math.PI/2;t.scale.set(1.15,1,1);g.add(t);g.add(cy(.5,.52,.06,l?'#8a6a46':'#7c5f6e',0,0,0,32));const cu=cy(.44,.44,.05,l?'#e9d6bf':'#c4a0b3',0,.05,0,32);cu.scale.x=1.12;g.add(cu);return g;}
-function wardrobeModel(){const g=grp();g.add(bx(.4,1.24,.66,'#8a6a8e',0,0,0));g.add(bx(.44,.05,.7,'#6e5172',0,1.24,0));
-  [-1,1].forEach(s=>{g.add(bx(.02,1.04,.3,'#a382a6',.21,.1,s*.16));g.add(sp(.025,'#f3e3b1',.24,.62,s*.04,8));});
-  const hat=cone(.08,.18,'#ec8f9f',0,1.38,.12);g.add(hat);g.add(sp(.03,'#fff',0,1.48,.12,8));
+function wardrobeModel(){const g=grp(),f=furn('wardrobe'),top=f?f.userData.h:1.29;
+  if(f)g.add(f);else{g.add(bx(.4,1.24,.66,'#8a6a8e',0,0,0));g.add(bx(.44,.05,.7,'#6e5172',0,1.24,0));
+  [-1,1].forEach(s=>{g.add(bx(.02,1.04,.3,'#a382a6',.21,.1,s*.16));g.add(sp(.025,'#f3e3b1',.24,.62,s*.04,8));});}
+  const hat=cone(.08,.18,'#ec8f9f',0,top+.09,.12);g.add(hat);g.add(sp(.03,'#fff',0,top+.19,.12,8));if(f)return g;
   const bow=grp(.21,.98,-.16);[-1,1].forEach(s=>{const k=cone(.05,.09,'#f3b354',0,0,s*.05,4);k.rotation.x=s*Math.PI/2;bow.add(k);});g.add(bow);
   return g;}
 function basketModel(){const g=grp();
   const t=ctex(64,32,(c,w,h)=>{c.fillStyle='#c9a06a';c.fillRect(0,0,w,h);c.strokeStyle='#9c7448';c.lineWidth=2;for(let x=0;x<w;x+=8){c.beginPath();c.moveTo(x,0);c.lineTo(x+8,h);c.stroke();c.beginPath();c.moveTo(x+8,0);c.lineTo(x,h);c.stroke();}});
-  g.add(mk(new T3.CylinderGeometry(.26,.2,.26,20,1,true),own(new T3.MeshLambertMaterial({map:t,side:T3.DoubleSide})),0,.13,0));g.add(cy(.2,.2,.02,'#9c7448',0,0,0));
+  const f=furn('basket');if(f)g.add(f);else{g.add(mk(new T3.CylinderGeometry(.26,.2,.26,20,1,true),own(new T3.MeshLambertMaterial({map:t,side:T3.DoubleSide})),0,.13,0));g.add(cy(.2,.2,.02,'#9c7448',0,0,0));}
   g.add(sp(.1,'#e86a8a',-.06,.24,.04,14));g.add(sp(.08,'#7fb0e6',.08,.22,-.06,14));
   const stick=cy(.012,.012,.7,'#8a6353',0,.15,0,6);stick.rotation.z=-.5;stick.position.set(.12,.45,.05);g.add(stick);
   const yarn=sp(.06,'#f3b354',.3,.38,.05,12);g.add(yarn);g.add(cy(.003,.003,.3,'#f3e3b1',.3,.45,.05,4));return g;}
@@ -1452,7 +1644,7 @@ function r3Init(){
   const selRing=new T3.Mesh(new T3.RingGeometry(.55,.68,40),new T3.MeshBasicMaterial({color:'#f3b354',transparent:true,opacity:.85,side:T3.DoubleSide,depthWrite:false}));selRing.rotation.x=-Math.PI/2;selRing.raycast=()=>{};sc.add(selRing);
   Object.assign(R3,{zoom:1,pan:new T3.Vector3(),ok:true,rd:rd,sc:sc,cam:cam,hemi:hemi,sun:sun,fill:fill,lamp:lamp,selRing:selRing,ray:new T3.Raycaster(),w:1,h:1});
   const ro=window.ResizeObserver?new ResizeObserver(r3Resize):null;if(ro)ro.observe($('#scene'));else window.addEventListener('resize',r3Resize);
-  r3Resize();return true;
+  r3Resize();loadModels();return true;
 }
 function r3Resize(){
   if(!R3.ok)return;const el=$('#scene'),w=Math.max(200,el.clientWidth),h=Math.max(200,el.clientHeight);
@@ -1513,7 +1705,8 @@ function buildRoom(s){
   const wr=mk(new T3.BoxGeometry(F,H,.1),texMat(wall([F/1.28,1.2])),F/2,H/2,-.05);wr.castShadow=false;g.add(wr);
   [bx(.03,.1,F,'#5b4a52',.015,0,F/2),bx(F,.1,.03,'#5b4a52',F/2,0,.015),bx(.12,.06,F+.1,'#3a355f',-.04,H-.06,F/2-.05),bx(F+.02,.06,.12,'#3a355f',F/2,H-.06,-.04)].forEach(m=>{m.castShadow=false;g.add(m);});
   const ru=new T3.Vector3(FL*.59/S3,0,FL*.53/S3);
-  const rug=cy(1.06,1.06,.012,'#7a4e64',ru.x,0,ru.z,48);rug.castShadow=false;g.add(rug);const rr=tor(.86,.03,'#9a6a84',ru.x,.014,ru.z);rr.rotation.x=Math.PI/2;rr.castShadow=false;g.add(rr);
+  const fr=furn('rug');if(fr){fr.position.copy(ru);fr.traverse(n=>{n.castShadow=false;});g.add(fr);}else{
+  const rug=cy(1.06,1.06,.012,'#7a4e64',ru.x,0,ru.z,48);rug.castShadow=false;g.add(rug);const rr=tor(.86,.03,'#9a6a84',ru.x,.014,ru.z);rr.rotation.x=Math.PI/2;rr.castShadow=false;g.add(rr);}
   /* window on the back-right wall */
   const t=s.apMax?s.ap/s.apMax:1,sky=t>.66?'#8fc0ea':t>.33?'#e2a16f':'#1c2550';
   const win=grp(1.9,0,0);g.add(win);
@@ -1523,7 +1716,7 @@ function buildRoom(s){
   [[0,.52,1.3,.05],[0,1.28,1.3,.05]].forEach(q=>win.add(bx(q[2],q[3],.06,'#6e5a62',q[0],q[1]-q[3]/2,.03)));
   [[-.63],[.63],[0]].forEach(q=>win.add(bx(.05,.76,.06,'#6e5a62',q[0],.52,.03)));win.add(bx(1.2,.04,.05,'#6e5a62',0,.88,.03));
   win.add(bx(1.42,.05,.2,'#7a6670',0,.47,.1));
-  win.add(cy(.07,.055,.14,'#b86a4b',-.5,.52,.1,14));win.add(sp(.11,'#5f9a6a',-.5,.74,.1,12));
+  {const fp=furn('plant');if(fp){fp.position.set(-.5,.52,.12);win.add(fp);}else{win.add(cy(.07,.055,.14,'#b86a4b',-.5,.52,.1,14));win.add(sp(.11,'#5f9a6a',-.5,.74,.1,12));}}
 
   /* picture, calendar and phone on the back-left wall */
   const pic=ctex(96,96,(c,w,h)=>{c.fillStyle='#8fc0ea';c.fillRect(0,0,w,h);c.fillStyle='#f3b354';c.beginPath();c.ellipse(46,50,26,14,0,0,7);c.fill();c.beginPath();c.moveTo(70,50);c.lineTo(88,38);c.lineTo(88,62);c.fill();c.fillStyle='#1d1a26';c.beginPath();c.arc(32,46,3,0,7);c.fill();c.strokeStyle='#5a4653';c.lineWidth=10;c.strokeRect(0,0,w,h);});
@@ -1546,7 +1739,7 @@ function buildRoom(s){
   (s.toys||[]).forEach(id=>{if(!TOYS[id])return;const L=layOf('toy:'+id),it=itemGroup('toy:'+id,L[0],L[1],L[2]);it.add(toyModel(id));g.add(it);R3.toys[id]=it;});
   const lp=R3.items.lamp.position;R3.lamp.position.set(lp.x,1.2,lp.z);
   R3.sun.position.set(F*.55,5,-3.2);R3.sun.target.position.set(F*.5,0,F*.6);
-  if(s.event&&s.event.kind==='parcel'){const pc=grp(2.45,0,.42);pc.userData.item='ev:parcel';pc.add(bx(.3,.22,.26,'#c9a06a',0,0,0));pc.add(bx(.31,.03,.06,'#d9534f',0,.2,0));pc.add(bx(.06,.23,.27,'#d9534f',0,0,0));g.add(pc);}
+  if(s.event&&s.event.kind==='parcel'){const pc=grp(2.45,0,.42);pc.userData.item='ev:parcel';const fp=furn('parcel');if(fp)pc.add(fp);else{pc.add(bx(.3,.22,.26,'#c9a06a',0,0,0));pc.add(bx(.31,.03,.06,'#d9534f',0,.2,0));pc.add(bx(.06,.23,.27,'#d9534f',0,0,0));}g.add(pc);}
   if(s.event&&s.event.kind==='storm'){skyM.material.color.set('#3a4152');}
   R3.baseHemi=.55+.25*t;R3.hemi.intensity=.55+.25*t;R3.sun.intensity=.2+.5*t;R3.lamp.intensity=1.1-.3*t;
   R3.sc.add(g);
@@ -1559,14 +1752,14 @@ function r3Sync(s){
 
 /* --- every frame: put the cats, balls, props and toys where the game says they are --- */
 function catModel(id,fur,look,kid,preg){
-  const key=fur+'|'+lookKey(look)+'|'+kid+'|'+preg;let e=R3.cats[id];
+  const key=fur+'|'+lookKey(look)+'|'+kid+'|'+preg+(GLB.cat?'|glb':'');let e=R3.cats[id];
   if(e&&e.key===key)return e.c;
   const old=e&&e.c;if(old){R3.sc.remove(old.root);dispose(old.root);}
-  const c=makeCat(fur,look,{kid:kid,preg:preg});c.root.userData.actor=id;
+  let c=null;if(GLB.cat){try{c=makeCatGLB(fur,look,{kid:kid,preg:preg});}catch(err){GLB.cat=null;}}if(!c)c=makeCat(fur,look,{kid:kid,preg:preg});c.root.userData.actor=id;
   {const bb=new T3.Box3().setFromObject(c.root),sz=bb.getSize(new T3.Vector3()),ctr=bb.getCenter(new T3.Vector3());const R=Math.max(sz.x,sz.y,sz.z)*(kid?.78:.5);
    const hit=new T3.Mesh(new T3.SphereGeometry(R,12,8),new T3.MeshBasicMaterial({visible:false}));hit.position.copy(ctr);hit.castShadow=false;c.root.add(hit);}
   R3.sc.add(c.root);
-  if(old){c.yaw=old.yaw;c.yawT=old.yawT;c.cur=old.cur;}
+  if(old){c.yaw=old.yaw;c.yawT=old.yawT;if(!old.glb===!c.glb)c.cur=old.cur;}
   R3.cats[id]={c:c,key:key};return c;
 }
 function liftAt(a){
@@ -1587,7 +1780,8 @@ function placeCat(c,a,scale,dt,t){
   c.root.position.copy(p);c.root.rotation.y=c.yaw+(a.spin||0);
   c.root.scale.set(scale*(a.sx||1),scale*(a.sy||1),scale);c.root.visible=!a.hidden;
   const pose=a.step&&a.step.t==='jump'&&!a.step.pose&&a.hop>2?'leap':a.pose==='walk'?'stand':a.pose;
-  poseCat(c,pose,(a.leg||0)*Math.PI/2,Math.min(1,dt*10),moving,t);
+  if(c.glb)poseGLB(c,a.step&&a.step.t==='wait'&&(a.step.bob||a.step.scratch)?(a.step.scratch?'reach':'eat'):pose,a,dt,t,moving);
+  else poseCat(c,pose,(a.leg||0)*Math.PI/2,Math.min(1,dt*10),moving,t);
 }
 function ballMesh(id,crinkle){
   let b=R3.balls[id];const want=crinkle?'c':'r';
@@ -1732,7 +1926,7 @@ function openRing(a){
   items.forEach((it,i)=>{const ang=-Math.PI/2+i*2*Math.PI/n;h+='<button class="rbtn" data-r="'+it[0]+'"'+(it[4]?'':' disabled')+' style="left:'+(Math.cos(ang)*R).toFixed(0)+'px;top:'+(Math.sin(ang)*R).toFixed(0)+'px" title="'+esc(it[2])+'"><i>'+it[1]+'</i><span>'+esc(it[2])+'</span>'+(it[3]?'<small>'+esc(it[3])+'</small>':'')+'</button>';});
   r.innerHTML=h;r.setAttribute('data-r',R);r.classList.add('open');placeRing();
   clearTimeout(openRing.t);openRing.t=setTimeout(closeRing,12000);
-  if(a===mom)SFX.chirp();else SFX.mew();
+  if(a===mom)SFX.trill();else SFX.mew();
 }
 function closeRing(){ringFor=null;const r=$('#ring');if(r)r.classList.remove('open');}
 function placeRing(){
@@ -2634,7 +2828,7 @@ function boot(hot){
 function start(hot){
   if(!window.THREE&&!start.tried){start.tried=true;const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';sc.onload=sc.onerror=()=>start(hot);document.head.appendChild(sc);return;}
   T3=window.THREE;boot(hot);
-  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__stray={R3:R3,mom:mom,get state(){return state;},withActor:withActor,trick:trick,openRing:openRing,actorList:actorList,selectActor:selectActor,fitCam:fitCam,makeCat:makeCat,poseCat:poseCat,T3:T3,kick:()=>requestAnimationFrame(tick),render:()=>render()};
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__stray={R3:R3,mom:mom,get state(){return state;},withActor:withActor,trick:trick,openRing:openRing,actorList:actorList,selectActor:selectActor,fitCam:fitCam,makeCat:makeCat,poseCat:poseCat,GLB:GLB,BUF:BUF,MUS:MUS,SFX:SFX,T3:T3,kick:()=>requestAnimationFrame(tick),render:()=>render()};
 }
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);else start((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 })();
