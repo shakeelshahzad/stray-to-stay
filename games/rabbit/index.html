@@ -276,6 +276,7 @@ body.building #view3d canvas{cursor:crosshair}
 .lbl3{position:absolute;left:0;top:0;background:rgba(255,250,240,.9);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font:700 12px var(--font-body);color:var(--carrot-ink);white-space:nowrap;box-shadow:0 1px 3px rgba(60,40,10,.18)}
 .tag3{position:absolute;left:0;top:0;font:800 14px var(--font-body);color:#3a2a1c;white-space:nowrap;text-shadow:0 0 3px #fffaf0,0 0 3px #fffaf0,0 0 4px #fffaf0,0 0 2px #fffaf0;padding:1px 6px;border-radius:999px}
 .tag3.kitn{color:#a8334f}
+body.evt .coach{display:none}
 .tag3.sel{background:var(--carrot);color:#2b1503;text-shadow:none;box-shadow:0 1px 4px rgba(60,40,10,.3)}
 .fx3{position:absolute;transform:translate(-50%,-50%);font:700 22px var(--font-display);animation:floatUp3 1.5s ease-out forwards;opacity:0;text-shadow:0 0 3px #fff}
 .fx3.heart{color:#e0456a}.fx3.note{color:#e07a2f}.fx3.spark{color:#f6c531;font-size:18px}.fx3.bang{color:#c0392b;font-size:28px}.fx3.dirt{color:#7a5a3c;font-size:16px;text-shadow:none}.fx3.leaf{color:#3f9a3a;font-size:18px}.fx3.zz{color:#fff;font-size:22px;text-shadow:0 0 3px #3a2a1c}
@@ -2282,7 +2283,7 @@ function poseRabbit(rig,pose,frame,now,dt,o){
   /* blink, nose */
   let cl=c[10];if(now>rig.blinkAt){if(now>rig.blinkAt+130)rig.blinkAt=now+2500+Math.random()*3500;else cl=1;}
   rig.eyes.forEach(e=>{e.scale.y=Math.max(.08,1-cl);});
-  rig.nose.scale.x=1+.35*Math.max(0,Math.sin(now/60))*(pose==='sleep'?0:1);
+  rig.nose.scale.x=.026*(1+.35*Math.max(0,Math.sin(now/60))*(pose==='sleep'?0:1));
   rig.tail.position.y=.07+(now%2600<300?Math.sin(now/30)*.02:0);
 }
 /* clothes in 3D: the same outfit data as the flat view */
@@ -2640,14 +2641,25 @@ function tap3D(cx,cy){
 function buildLabelEls(){const L=$('#labels3d');if(!L)return;V3.lblEls.forEach(e=>e.remove());V3.lblEls=V3.labels.map(l=>{const e=document.createElement('div');e.className='lbl3';e.textContent=l.text;L.appendChild(e);return e;});}
 function tagEl(a){const id=a.main?'m':a.kit!==undefined?'k'+a.kit:'h'+a.h;let e=V3.tags[id];if(!e){e=document.createElement('div');e.className='tag3'+(a.kit!==undefined?' kitn':'');$('#labels3d').appendChild(e);V3.tags[id]=e;}e.dataset.live='1';return e;}
 function agName(a){if(a.main)return state.name;if(a.kit!==undefined){const k=state.litter&&state.litter.kittens[a.kit];return k?k.name:'';}const h=state.household[a.h];return h?h.name:'';}
+/* boxes are bottom-anchored at y and h tall; step a new box up until it clears every placed one */
+function fitTag(placed,x,y,w,h,down){for(let g=0;g<24;g++){const P=placed.find(P=>Math.abs(P.x-x)<(P.w+w)/2+2&&y-h<P.y+2&&P.y-P.h<y+2);if(!P)break;y=down?P.y+h+2:P.y-P.h-2;}return y;}
 function overlay3D(now){
-  V3.labels.forEach((l,i)=>{const e=V3.lblEls[i];if(!e)return;const p=proj(l.obj.position.x+(l.dx||0),l.h,l.obj.position.z);e.style.transform='translate('+p.x.toFixed(0)+'px,'+p.y.toFixed(0)+'px) translate(-50%,-100%)';e.style.display=p.ok&&!V3.build?'':'none';});
   for(const id in V3.tags)V3.tags[id].dataset.live='';
-  const placed=[],list=[];
-  agList().forEach(a=>{const e=tagEl(a),nm=agName(a);if(e.textContent!==nm)e.textContent=nm;if(a.hidden||!nm){e.style.display='none';return;}e.style.display='';const p=agHead(a);list.push({a:a,e:e,x:p.x,y:p.y-4,w:e.offsetWidth||nm.length*8});});
-  list.sort((p,q)=>q.y-p.y);
-  list.forEach(L=>{let y=L.y,g=0;while(g++<14&&placed.some(P=>Math.abs(P.x-L.x)<(P.w+L.w)/2+2&&Math.abs(P.y-y)<20))y-=20;placed.push({x:L.x,y:y,w:L.w});
-    L.e.style.transform='translate('+L.x.toFixed(0)+'px,'+y.toFixed(0)+'px) translate(-50%,-100%)';L.e.classList.toggle('sel',L.a===sel);L.e.classList.toggle('hov',L.a===V3.hover&&L.a!==sel);if(L.a===sel)V3.selTagY=y;});
+  const lbls=[],list=[];
+  agList().forEach(a=>{const e=tagEl(a),nm=agName(a);if(e.textContent!==nm)e.textContent=nm;if(a.hidden||!nm){e.style.display='none';return;}e.style.display='';const p=agHead(a);list.push({a:a,e:e,x:p.x,y:p.y-4,w:e.offsetWidth||nm.length*8,h:e.offsetHeight||20});});
+  /* the needs pill sits 22px above the selected tag: count it as part of that tag */
+  const nd0=$('#needs'),pill=nd0&&sel&&!V3.build&&!$('#ring').classList.contains('open');
+  /* layout order: the selected tag with its needs pill keeps its place, then station labels, then the other tags step up out of the way */
+  list.sort((p,q)=>(q.a===sel)-(p.a===sel)||q.y-p.y);
+  const placed=lbls,nFirst=list[0]&&list[0].a===sel?1:0;
+  const place=L=>{let w=L.w,h=L.h;if(pill&&L.a===sel){w=Math.max(w,nd0.offsetWidth||200);h=22+(nd0.offsetHeight||24);}let y=fitTag(placed,L.x,L.y,w,h);
+    /* a name pushed far above its rabbit tries below it instead; if that is far too, it is hidden (the picture row still has it). The selected or hovered one always shows */
+    if(L.a!==sel&&L.y-y>3*h+8){const yd=fitTag(placed,L.x,L.y,w,h,true);if(yd-L.y<=3*h+8)y=yd;else if(L.a!==V3.hover){L.e.style.display='none';return;}}
+    placed.push({x:L.x,y:y,w:w,h:h});
+    L.e.style.transform='translate('+L.x.toFixed(0)+'px,'+y.toFixed(0)+'px) translate(-50%,-100%)';L.e.classList.toggle('sel',L.a===sel);L.e.classList.toggle('hov',L.a===V3.hover&&L.a!==sel);if(L.a===sel)V3.selTagY=y;};
+  list.slice(0,nFirst).forEach(place);
+  V3.labels.forEach((l,i)=>{const e=V3.lblEls[i];if(!e)return;const p=proj(l.obj.position.x+(l.dx||0),l.h,l.obj.position.z);const show=p.ok&&!V3.build;e.style.display=show?'':'none';if(!show)return;const w=e.offsetWidth||l.text.length*8,h=e.offsetHeight||20,y=fitTag(lbls,p.x,p.y,w,h);e.style.transform='translate('+p.x.toFixed(0)+'px,'+y.toFixed(0)+'px) translate(-50%,-100%)';lbls.push({x:p.x,y:y,w:w,h:h});});
+  list.slice(nFirst).forEach(place);
   for(const id in V3.tags)if(!V3.tags[id].dataset.live){V3.tags[id].remove();delete V3.tags[id];}
   const nd=$('#needs');
   if(nd){const so=list.find(L=>L.a===sel);if(so&&!V3.build&&!$('#ring').classList.contains('open')){nd.style.display='';nd.style.transform='translate('+so.x.toFixed(0)+'px,'+(V3.selTagY-22).toFixed(0)+'px) translate(-50%,-100%)';}else nd.style.display='none';}
