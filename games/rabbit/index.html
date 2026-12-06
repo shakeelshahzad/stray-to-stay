@@ -143,6 +143,7 @@ input[type=text]{font:inherit;background:#fff;border:1px solid var(--line);color
 :focus-visible{outline:2px solid var(--carrot-ink);outline-offset:2px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff6e3;padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
+body.v3 .toast{bottom:auto;top:150px}
 .pup-card{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
 .pup-card svg{width:72px;height:72px}
 .pup-card .choice{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -330,6 +331,11 @@ body.building .hud-bottom,body.building #needs,body.building .todo{display:none!
   .todo{top:auto;bottom:70px;right:8px;width:min(240px,70%)}
   .hud-bottom .thought{display:none}
   body.evt .todo{display:none}
+  /* phones: care options sit in a panel along the bottom so the rabbit and the command ring stay in view */
+  body.v3 .petmenu.open{position:fixed;left:8px!important;right:8px;top:auto!important;bottom:8px;transform:none;max-width:none;max-height:42vh;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:6px}
+  body.v3 .petmenu .kmhead{grid-column:1/-1}
+  body.v3 .petmenu button{padding:5px 4px;font-size:13px}
+  body.v3:has(#petMenu.open) .todo,body.v3:has(#petMenu.open) .hud-bottom{display:none}
   .lbl3{font-size:10px;padding:1px 6px}
 }
 .hidden{display:none!important}
@@ -900,7 +906,7 @@ function pickCarrot(){
 /* ---------- day cycle ---------- */
 function endDay(){
   const s=state,st=stageOf(s),n=s.name;
-  nightMissions();nightEvent();
+  nightMissions();checkMissions();nightEvent();
   const preg=!!s.pregnant;
   const foodDecay=({kit:35,junior:30,young:27,adult:25})[st]+(preg?10:0)+(s.litter?8:0);
   s.stats.food=clamp(s.stats.food-foodDecay);
@@ -1062,7 +1068,7 @@ function birth(){
   const count=p.count||(3+Math.floor(Math.random()*4)),nest=p.nest||0;
   const sug=suggestNames(count),kits=[];
   const coats=FUR_KEYS.slice().sort(()=>Math.random()-.5);
-  for(let i=0;i<count;i++)kits.push({fur:coats[i%coats.length],name:'',sug:sug[i],sex:chance(.5)?'doe':'buck',decision:'',food:60,fun:40,clean:60,bond:10});
+  for(let i=0;i<count;i++)kits.push({fur:coats[i%coats.length],name:'',sug:sug[i],sex:chance(.5)?'doe':'buck',decision:'',food:60,fun:40,clean:60,bond:10,water:60,health:65+nest*10});
   s.litter={kittens:kits,born:s.day,clean:55+nest*12,social:10,health:65+nest*10,runt:Math.floor(Math.random()*count),runtStr:45,runtFed:false,checked:false};
   log(s.name+' had her kits just before dawn, in the nest'+(nest>=2?' you helped her build':' she scraped together')+'. '+count+' of them, pink and blind and no bigger than your thumb. She has covered them with her own fur.','story');
   const does=kits.filter(k=>k.sex==='doe').length;
@@ -1119,7 +1125,7 @@ function openKitDecision(){
 let visit=null;
 function openVisit(){
   const s=state;
-  let html='<h2>Visit a neighbour</h2><p>Pop '+esc(actor().name)+' in the carrier and take her over to play with a neighbour\'s rabbit. It costs one energy.</p>';
+  let html='<h2>Visit a neighbour</h2><p>Pop '+esc(actor().name)+' in the carrier and take her over to play with a neighbour\'s rabbit. It costs one energy.</p>';html=forA(html);
   Object.keys(NEIGHBOURS).forEach(k=>{const nb=NEIGHBOURS[k],f=s.friends[k]||0;
     html+='<div class="item"><div class="nb"><svg viewBox="-90 -150 180 200" width="64" height="64" aria-hidden="true">'+rabbitSVG(nb.fur,'happy')+'</svg><div>'+nb.rabbit+', '+nb.who+'\'s '+(nb.sex==='doe'?'doe':'buck')+'<small>At '+nb.place+'. Friendship '+'♥'.repeat(Math.min(5,1+Math.floor(f/20)))+' ('+f+')</small></div></div><button class="btn primary" data-do="go_'+k+'">Visit</button></div>';});
   html+='<div class="row"><button class="btn" data-do="close">Stay home</button></div>';
@@ -1212,7 +1218,7 @@ function openString(){
   const svg='<svg viewBox="0 0 600 300" role="img" aria-label="A ball on a string for '+esc(A.name)+'"><rect width="600" height="300" fill="#a6d47a"/><rect y="'+G+'" width="600" height="38" fill="#93c96a"/><path d="M0 '+G+' H600" stroke="#7fb85a" stroke-width="3"/>'
     +[40,130,250,380,470,560].map((x,i)=>'<path d="M'+x+' '+(G+20)+' l -4 -12 M'+x+' '+(G+20)+' l 4 -10" stroke="#5fa84f" stroke-width="2.4" stroke-linecap="round"/>').join('')
     +'<g id="sr"></g><path id="sStick" stroke="#8a6238" stroke-width="5" stroke-linecap="round"/><path id="sThread" stroke="#fff" stroke-width="1.6" fill="none"/><g id="sBall"><circle r="11" fill="#e0456a"/><path d="M-8 -4 q 8 6 16 0 M-8 4 q 8 -6 16 0" stroke="#ffd2dc" stroke-width="1.5" fill="none"/><path d="M0 -11 q 6 -10 14 -12 M0 -11 q -4 -12 2 -18" stroke="#f6c531" stroke-width="2.5" fill="none" stroke-linecap="round"/></g><g id="sFx"></g></svg>';
-  openModal('<h2>Ball on a string</h2><p>Move the ball with your finger or mouse. Dangle it low and she will crouch, wiggle and pounce. Whether she catches it is up to luck, and her luck gets better with trust and practice.</p><div id="stringStage">'+svg+'</div><div class="score"><span id="sScore">0 caught</span><span id="sLeft">8 pounces left</span><span>Catch chance about '+Math.round(catchChance(s)*100)+'%</span></div><div class="row"><button class="btn" data-do="stop">Stop</button></div>',{stop:()=>finishString()});
+  openModal('<h2>Ball on a string</h2><p>'+forA('Move the ball with your finger or mouse. Dangle it low and she will crouch, wiggle and pounce. Whether she catches it is up to luck, and her luck gets better with trust and practice.',A)+'</p><div id="stringStage">'+svg+'</div><div class="score"><span id="sScore">0 caught</span><span id="sLeft">8 pounces left</span><span>Catch chance about '+Math.round(catchChance(s)*100)+'%</span></div><div class="row"><button class="btn" data-do="stop">Stop</button></div>',{stop:()=>finishString()});
   str={G:G,sc:sc,hx:430,hy:70,bx:430,by:180,vx:0,vy:0,rx:150,hop:0,dir:-1,state:'watch',t:0,timer:0,pounces:0,catches:0,max:8,last:performance.now(),key:'',pose:'sit',frame:1,sx:1,sy:1,rot:0,ends:performance.now()+45000};
   const el=$('#stringStage svg');
   const move=e=>{if(!str)return;const pt=el.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(el.getScreenCTM().inverse());str.hx=clamp(p.x,20,580);str.hy=clamp(p.y,10,G-40);};
@@ -1265,7 +1271,7 @@ function finishString(){
   const fun=p?clamp(10+c*6+p*2,0,40):4;
   gainA('fun',fun);gainA('bond',2+Math.min(3,c));s.dayBond++;s.ap=Math.max(0,s.ap-1);track('catch',c);
   s.stringExp=(s.stringExp||0)+p;
-  const text=!p?n+' watched the ball swing and did not see the point today.':c===0?n+' pounced '+p+' times and missed every one. She is not discouraged.':n+' pounced '+p+' times and caught the ball '+c+(c===1?' time':' times')+'. She carried it off proudly each time.';
+  const text=forA(!p?n+' watched the ball swing and did not see the point today.':c===0?n+' pounced '+p+' times and missed every one. She is not discouraged.':n+' pounced '+p+' times and caught the ball '+c+(c===1?' time':' times')+'. She carried it off proudly each time.');
   log(text,c?'good':'');
   openModal('<h2>'+(c>=4?'A champion pouncer':c>0?'Got it!':'So close')+'</h2><p>'+esc(text)+'</p><p>Fun +'+fun+'. Practice: '+s.stringExp+' pounces so far. Catch chance is now about '+Math.round(catchChance(s)*100)+'%.</p><div class="row"><button class="btn primary" data-do="close">Back to the yard</button></div>');
   endPlay();render();save();
@@ -2134,7 +2140,7 @@ function finishExplore(){
     lane:[n+' sniffed every gap in the hedge where the wild rabbits come through.',n+' froze when the tractor went by, then carried on as if nothing had happened.']};
   const found=st!=='kit'&&chance(.3);
   if(found)s.inv.treats++;
-  const text=(st==='kit'?n+' rode in your basket round '+pl.name+' in '+wx.label+', nose twitching at everything.':rnd(bits[w.place])+' That was '+pl.name+' in '+wx.label+'.')+note+(found?' You picked a handful of dandelions on the way back: one treat.':'');
+  const text=forA((st==='kit'?n+' rode in your basket round '+pl.name+' in '+wx.label+', nose twitching at everything.':rnd(bits[w.place])+' That was '+pl.name+' in '+wx.label+'.')+note+(found?' You picked a handful of dandelions on the way back: one treat.':''),A);
   gainA('fun',fun);gainA('bond',5);if(clean)gainA('clean',clean);s.dayBond++;s.ap=Math.max(0,s.ap-1);endPlay();track('explore');
   log(text,'good');SFX.honk();
   openModal('<h2>Back in the yard</h2><p>'+esc(text)+'</p><p>Fun +'+fun+', trust +5'+(clean?', clean '+clean:'')+'.</p><div class="row"><button class="btn primary" data-do="close">Back to the hutch</button></div>');
@@ -2606,6 +2612,8 @@ function prop3D(kind,x,y){const g=V3.prop;while(g.children.length)g.remove(g.chi
 let PLAY=null;
 function actor(){const s=state,L=s.litter;if(PLAY&&L&&L.kittens[PLAY.i]){const k=L.kittens[PLAY.i];return {kit:true,k:k,i:PLAY.i,name:k.name,fur:k.fur,outfit:k.outfit,she:k.sex==='doe'?'she':'he',stage:kAge()>=WEANING?'junior':'kit',bond:k.bond};}
   return {kit:false,name:s.name,fur:s.fur,outfit:s.outfit,she:'she',stage:stageOf(s),bond:s.stats.bond};}
+/* texts are written for a doe: turn them round for a buck kit */
+function forA(t,A){A=A||actor();if(A.she!=='he')return t;return t.replace(/\bShe\b/g,'He').replace(/\bshe\b/g,'he').replace(/\bherself\b/g,'himself').replace(/\b(take|at) her\b/g,'$1 him').replace(/\bher\b/g,'his');}
 function gainA(stat,n){const A=actor();if(A.kit){if(stat in A.k||stat==='water'){A.k[stat]=clamp((A.k[stat]||50)+n);}if(stat==='fun'||stat==='bond')state.litter.social=clamp(state.litter.social+2);}else{if(stat==='health')state.health=clamp(state.health+n);else state.stats[stat]=clamp(state.stats[stat]+n);}}
 function asKit(i,fn){PLAY={i:i};fn();}
 function endPlay(){PLAY=null;}
@@ -2677,8 +2685,9 @@ function careItems(a){
   if(a.main){const st=stageOf(s);return [['pet','Stroke','free',true],['feed',st==='kit'?'Bottle':'Feed','1 energy',e&&(st==='kit'?s.inv.milk:s.inv.food)>0],['water','Water','1 energy',e],['brush','Brush','1 energy',e],['cuddle','Sit with her','1 energy',e],['treat','Treat',s.inv.treats+' left',s.inv.treats>0],
     ['toss','Willow ball',s.inv.toys>0?'1 energy':'buy one first',s.inv.toys>0&&e],['string','Ball on a string','1 energy',e],['clover','Clover hunt','1 energy',e],['explore','Walk','1 energy',e],['vet','Vet','1 energy',e],['ward','Wardrobe','free',true]];}
   const k=kitOf(a);if(k){const age=kAge(),can=age>=2,wean=age>=WEANING,big=age>=6;
-    return [['k:kpet','Stroke','free',true],['k:kfeed',wean?'Feed hay':'Bottle','1 energy',can&&e&&(wean?s.inv.food>0:s.inv.milk>0)],['k:kwater','Water','1 energy',can&&e],['k:kbrush','Brush','1 energy',can&&e],['k:kcuddle','Hold '+(k.sex==='doe'?'her':'him'),'1 energy',can&&e],['k:ktreat','Treat',wean?s.inv.treats+' left':'after weaning',wean&&s.inv.treats>0],
-      ['k:kplay','Play','1 energy',can&&e&&age>=4],['k:kstring','Ball on a string',big?'1 energy':'from 6 days',big&&e],['k:kclover','Clover hunt',big?'1 energy':'from 6 days',big&&e],['k:kwalk','Walk',wean?'1 energy':'after weaning',wean&&e],['k:kvet','Vet','1 energy',can&&e],['k:kward','Wardrobe','free',true]];}
+    const en=can?'1 energy':'from 2 days';
+    return [['k:kpet','Stroke','free',true],['k:kfeed',wean?'Feed hay':'Bottle',en,can&&e&&(wean?s.inv.food>0:s.inv.milk>0)],['k:kwater','Water',en,can&&e],['k:kbrush','Brush',en,can&&e],['k:kcuddle','Hold '+(k.sex==='doe'?'her':'him'),en,can&&e],['k:ktreat','Treat',wean?s.inv.treats+' left':'after weaning',wean&&s.inv.treats>0],
+      ['k:kplay','Play',age>=4?'1 energy':'from 4 days',can&&e&&age>=4],['k:kstring','Ball on a string',big?'1 energy':'from 6 days',big&&e],['k:kclover','Clover hunt',big?'1 energy':'from 6 days',big&&e],['k:kwalk','Walk',wean?'1 energy':'after weaning',wean&&e],['k:kvet','Vet',en,can&&e],['k:kward','Wardrobe','free',true]];}
   return [['h:pet','Stroke','free',true],['h:ward','Wardrobe','free',true]];
 }
 function careHead(a){const s=state;
@@ -2733,7 +2742,7 @@ function bubbleAtItem(pick,html){if(!V3){const sr=$('#stage').getBoundingClientR
 function whoLabel(){const k=kitOf(sel);return k?k.name:state.name;}
 function laneHtml(){const s=state,k=kitOf(sel),age=kAge(),okK=k&&age>=WEANING;const can=k?okK:true;
   const visitOk=k?okK:ACTIONS.find(x=>x.id==='visit').can(s);
-  return '<div class="kmhead"><b>The lane</b><small>With '+esc(whoLabel())+(k&&!okK?' (from 2 months old)':'')+'</small></div><button data-pet="st:explore"'+(can&&s.ap>=1?'':' disabled')+'>Take a walk<small>1 energy</small></button><button data-pet="st:visit"'+(visitOk&&s.ap>=1?'':' disabled')+'>Visit a neighbour<small>1 energy</small></button>';}
+  return '<div class="kmhead"><b>The lane</b><small>With '+esc(whoLabel())+(k&&!okK?' (from 2 months old)':'')+'</small></div><button data-pet="st:explore"'+(can&&s.ap>=1?'':' disabled')+'>Take a walk<small>1 energy</small></button><button data-pet="st:visit"'+(visitOk&&s.ap>=1?'':' disabled')+'>Visit a neighbour<small>'+(visitOk?'1 energy':k?'from 2 months old':stageOf(s)==='kit'?'from 2 months old':'once the kits leave the nest')+'</small></button>';}
 function tapItem(pk){
   const s=state,id=pk.item,ki=selKit();
   const fake={getAttribute:n=>n==='data-toy'?pk.toy:null};
