@@ -50,7 +50,8 @@ Git history is the backup. Make no copies of old versions (`backup/` folders, `i
 
 `/factory run` builds every open GitHub issue labeled `factory` through intake → spec → build → gate → review → approve, one PR per issue, up to 3 at once. Only issues opened by someone in `factory/config.json` `allowed_users` run. State is in `factory/jobs/` (gitignored); `factory/bin/job` is its only writer. Checks: `factory/checks.sh` runs the Playwright tests for the games a branch changed (all of them when files outside `games/` changed). Dashboard: `cd factory && python3 -m http.server`, then open http://localhost:8000/dashboard.html.
 
-- The factory never merges. Every PR, approved or escalated, waits for the user, labeled `factory:needs-human`. `.claude/settings.json` denies merge, review-approval and push-to-main commands.
+- The user chose to let the factory merge. `factory/config.json` `auto_merge` decides which approved PRs it merges itself: `all` (the user's choice), `low-risk` or `off`. It merges only through `factory/bin/job merge`, after syncing with `main` and rerunning the tests, using the user's admin bypass (`gh pr merge --admin`). Escalated PRs wait for the user, labeled `factory:needs-human`.
+- `.claude/settings.json` denies typing merge, review-approval and push-to-main commands, so only the factory script merges. Outside the factory, rule 7 still holds: never merge by hand.
 - A factory job uses a `factory/<job-id>` branch instead of `<animal>/<task>`, and follows every other rule in this file.
 - Fresh checkout setup: `npm ci`. Dev server for a job: `python3 -m http.server <port> --bind 127.0.0.1` from the checkout root, then `http://127.0.0.1:<port>/games/<animal>/`.
 

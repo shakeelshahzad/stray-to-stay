@@ -4,7 +4,9 @@
   "allowed_users": [
     "shakeelshahzad"
   ],
+  "auto_merge": "all",
   "base_branch": "main",
+  "merge_method": "merge",
   "labels": {
     "queue": "factory",
     "needs_info": "factory:needs-info",
