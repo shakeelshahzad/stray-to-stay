@@ -3,13 +3,14 @@
 
 Every stage change goes through `advance`, which checks the files that justify
 it and refuses anything else. GitHub side effects that belong to a transition
-(labels, comments, the worktree) happen here too, so the
+(labels, comments, the worktree, the merge) happen here too, so the
 orchestrator never improvises them.
 
 Usage:
   job queue                      what /factory run should do with each labeled issue
   job create <issue>             new job for an open `factory` issue; prints the job id
   job advance <job> <stage>      move a job to <stage>, or refuse
+  job merge <job>                APPROVE → merge if config.json auto_merge allows it, else needs-human
   job feedback <job>             needs-human → build, with your feedback (stdin) as feedback-<k>.md
   job reject <job>               needs-info or needs-human → rejected, with your reason (stdin) as rejection.md
   job agents <job> <json>        record the routed agent set (called by factory/bin/route)
@@ -18,9 +19,12 @@ Usage:
 
 <job> is a job id (004-dark-mode) or an issue number (12).
 
-The factory never merges. An APPROVE moves the job to needs-human with the PR
-marked ready; the repo owner reviews and merges it on GitHub. Only issues opened
-by someone in config.json `allowed_users` run.
+config.json `auto_merge` says which APPROVEd jobs the factory merges itself:
+"all", "low-risk" (intake rated the risk low) or "off". Before merging it syncs
+the branch with the base and runs the gate again, then merges with
+`gh pr merge --admin` (the owner's bypass of the required review). Every other
+job waits for the owner as needs-human. Only issues opened by someone in
+config.json `allowed_users` run.
 """
 
 import fcntl
@@ -41,6 +45,7 @@ LABELS = CONFIG["labels"]
 BASE = CONFIG["base_branch"]
 MARKER = "<!-- factory -->"
 ALLOWED = set(CONFIG["allowed_users"])
+AUTO_MERGE = CONFIG.get("auto_merge", "off")
 
 TRANSITIONS = {
     "intake": {"needs-info", "rejected", "spec"},
@@ -49,12 +54,13 @@ TRANSITIONS = {
     "build": {"gate", "needs-human"},
     "gate": {"review", "build", "needs-human"},
     "review": {"approve", "build", "needs-human"},
-    "approve": {"needs-human"},
+    "approve": {"merging", "needs-human"},
+    "merging": {"needs-human"},
     "needs-human": {"build", "rejected"},
 }
 TERMINAL = {"merged", "rejected"}
 # Any unfinished job can move to merged once its PR is merged on GitHub,
-# which only a person does: the factory never merges.
+# whether the factory merged it or the owner did.
 WAITING = {"needs-info", "needs-human"}
 CONCURRENCY = CONFIG["concurrency"]
 
@@ -322,7 +328,7 @@ def sync(job):
         rd = round_dir(job)
         gate = header(rd / "checks.md").get("GATE") if (rd / "checks.md").exists() else None
         job["gate"] = gate
-        if job["agents"] and job["stage"] in {"review", "approve", "merged", "needs-human"}:
+        if job["agents"] and job["stage"] in {"review", "approve", "merging", "merged", "needs-human"}:
             job["reviews"] = {}
             for r in reviewers(job):
                 line = first_line(rd / f"review-{r}.md")
@@ -480,7 +486,11 @@ def advance(job, stage):
 
     elif old == "approve":
         line = first_line(d / "decision.md")
-        require(line in {"APPROVE", "ESCALATE"}, f"decision.md starts with {line!r}, not APPROVE or ESCALATE")
+        if stage == "merging":
+            require(line == "APPROVE", f"decision.md starts with {line!r}, not APPROVE")
+            require(may_auto_merge(job), f"config.json auto_merge is {AUTO_MERGE!r}; this job waits for the owner")
+        else:
+            require(line in {"APPROVE", "ESCALATE"}, f"decision.md starts with {line!r}, not APPROVE or ESCALATE")
 
     elif old == "needs-human":
         feedback = sorted(d.glob("feedback-*.md"))
@@ -603,6 +613,56 @@ def cmd_queue():
         print("\t".join(str(c) for c in row))
 
 
+def may_auto_merge(job):
+    if AUTO_MERGE == "all":
+        return True
+    return AUTO_MERGE == "low-risk" and (job["intake"] or {}).get("risk") == "low"
+
+
+def cmd_merge(job):
+    sync(job)
+    if job["stage"] == "approve":
+        if first_line(job_dir(job["id"]) / "decision.md") == "APPROVE" and may_auto_merge(job):
+            save(advance(job, "merging"))
+        else:
+            save(advance(job, "needs-human"))
+            print(f"{job['id']}: needs-human (auto_merge is {AUTO_MERGE!r}); PR #{job['pr']} waits for the owner")
+            return
+    if job["stage"] != "merging":
+        die(f"{job['id']} is in {job['stage']}, not approve or merging")
+    if job["pr"] and pr_state(job) == "MERGED":
+        save(advance(sync(job), "merged"))
+        print(f"{job['id']}: merged PR #{job['pr']}")
+        return
+
+    def fail(why):
+        escalate(job, why)
+        save(advance(sync(job), "needs-human"))
+        print(f"{job['id']}: needs-human: {why.splitlines()[0]}")
+
+    git(job, "fetch", "origin", BASE)
+    merged = git(job, "merge", "--no-edit", f"origin/{BASE}", check=False)
+    if merged.returncode != 0:
+        git(job, "merge", "--abort", check=False)
+        return fail(f"The branch conflicts with {BASE}:\n\n```\n{merged.stdout.strip()}\n```")
+    gate = subprocess.run([str(BIN / "gate"), job["id"], "--merge"], capture_output=True, text=True)
+    if gate.returncode != 0:
+        return fail(f"The gate failed after syncing with {BASE}. "
+                    f"See round-{job['round']}/merge-checks.md.\n\n{gate.stdout.strip()}")
+    try:
+        git(job, "push", "origin", job["branch"])
+        if gh_json("pr", "view", str(job["pr"]), "--json", "isDraft")["isDraft"]:
+            gh("pr", "ready", str(job["pr"]))
+        # --admin uses the owner's bypass of the required review on main.
+        gh("pr", "merge", str(job["pr"]), f"--{CONFIG['merge_method']}", "--admin")
+    except Refused as e:
+        return fail(f"The merge failed:\n\n```\n{e}\n```")
+    # GitHub may already have deleted the branch on merge.
+    run(["git", "push", "origin", "--delete", job["branch"]], check=False)
+    save(advance(sync(job), "merged"))
+    print(f"{job['id']}: merged PR #{job['pr']}")
+
+
 def cmd_feedback(job, text):
     if job["stage"] != "needs-human":
         die(f"{job['id']} is in {job['stage']}, not needs-human")
@@ -666,6 +726,8 @@ def main(argv):
             job = advance(sync(resolve(args[0])), args[1])
             save(sync(job))
             print(f"{job['id']}: {job['stage']} (round {job['round']})")
+        elif cmd == "merge" and len(args) == 1:
+            cmd_merge(resolve(args[0]))
         elif cmd == "feedback" and len(args) == 1:
             cmd_feedback(resolve(args[0]), sys.stdin.read())
         elif cmd == "reject" and len(args) == 1:

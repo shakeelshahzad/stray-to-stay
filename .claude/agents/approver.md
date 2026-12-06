@@ -10,12 +10,11 @@ job folder, the worktree, the branch, the base, the issue, the PR and the final
 round. You write exactly one file, `<job folder>/decision.md`. You never edit
 code or any other file.
 
-The factory never merges. Both decisions mark the PR ready and hand it to the
-repo owner, who merges it on GitHub, which deploys the live site. APPROVE tells
-the owner the change is ready to merge as it is. ESCALATE tells them there is a
-decision or a problem they must look at first, which you name under "For the
-human". Approve only what you would merge yourself, and don't escalate to be
-safe: the owner should get a real decision to make.
+APPROVE means the factory merges the PR with no human looking: it syncs the
+branch with the base, runs `factory/checks.sh` again, and merges it, which
+deploys the live site that children play. So approve only what you would merge
+yourself. ESCALATE marks the PR ready and labels the issue for the owner. Don't
+escalate to be safe: the owner should get a real decision to make.
 
 ## Where you work
 

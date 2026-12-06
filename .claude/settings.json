@@ -5,7 +5,7 @@
       "Bash(gh pr merge)",
       "Bash(gh pr review *--approve*)",
       "Bash(gh pr review * -a*)",
-      "Bash(gh api *merge*)",
+      "Bash(gh api *pulls/*/merge*)",
       "Bash(gh api *pulls*reviews*)",
       "Bash(git push origin main*)",
       "Bash(git push origin HEAD:main*)",
