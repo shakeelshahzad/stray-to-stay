@@ -1,0 +1,145 @@
+# Dog game: features, rules and checks
+
+Each section gives where the feature lives (names to grep in `index.html`), its rules and numbers, and a **Check**: steps and what you should see. Run a feature's check after touching it, and after touching anything it calls. Test-save recipes are in [VERIFY.md](VERIFY.md).
+
+Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `ageD(inf)` gives any dog's age: main dog `5+(day-1)` (she arrives at about a month old), puppies `day-litter.born`, household dogs `day-born`.
+
+## Intro and naming
+- `renderIntro`, `introSVG`. Three screens (`state.intro` 0–2), then a name (max 16 chars) sets `phase:'home'`. The first screen also offers "Load a save file".
+- Check: fresh browser storage → three story screens → empty name shows the toast "She needs a name." → a name opens the room with 2 milk and 60 coins.
+
+## Stages and growth (main dog)
+- `ageMonths`, `stageOf`, `STAGES`, `STAGE_TEXT`, `chapterOf`. Month = `1+floor((day-1)/5)`.
+- `baby` under 2 months (days 1–5), `kitten` 2–5 months (days 6–25; shown as "Puppy"), `young` 6–11 months (days 26–55), `adult` from 12 months (day 56).
+- Chapter title in the plaque: stages give chapters 1–4, then 5 Expecting, 6 Small voices (litter), 7 after the first litter.
+- Check: a save at day 5 → end the day → the journal shows the two-month story line and the plaque says "Puppy".
+
+## Needs, health and the day cycle
+- `endDay` runs the night. `goToBed` walks her to the bed, dims (`veil`), then calls `endDay`.
+- Nightly loss: food by stage `{baby:35,kitten:30,young:27,adult:25}`, +10 when pregnant, +8 with a litter. Water −28. Fun −10 (baby) or −16, +4 with the chew bone, +3/+6 from bed upgrades. Clean −12/−8/−4 by toilet level. Bond −1 if you bonded that day (`dayBond`), else −5.
+- Health: −12 if food <20 (−4 if <40), the same for water; −4 dirty (<25); −2 bored (<20); +6 when food and water ≥50; +2 when clean and fun ≥40; −7 when sick; +3/+6 from the bed. Health ≤0 → `gameOver` (gentle: a rescue group rehomes her).
+- Unvaccinated and past baby: 8% nightly chance of getting sick.
+- Energy: 5 a day (`ap`, `apMax`). Tapping the bed with energy left asks first; with 0 energy it goes straight to bedtime. With 0 energy, a tap on the bed wins even when a dog sleeps on it (`pick3D`).
+- Check: spend all energy → tap the bed → she walks to the bed, the screen dims, day +1, energy back to 5, and the journal lists the night's notes.
+
+## Daily care actions
+- `ACTIONS` (id, energy cost, effect), run by `doAction`. Care for the main dog comes from the ring (`ringItems` → `ringDo`) and the room objects (`itemTap3D` → `itemTap`).
+- Feed (1): baby uses 1 milk, food +45; older uses 1 meal, food +40; trust +2. Water (1): water +50, free. Cuddle (1): trust +8 (+4 while trust <20), fun +6. Treat (0): food +8, trust +5. Brush (1): clean +25, trust +2. Clean the pad (1): clean +30. Pet (0): small fun via `playBonus` (max +10 a day).
+- Check: tap the food bowl → food rises by 40 and the kitchen loses a meal; the needs pill above the dog updates.
+
+## Kitchen and corner shop
+- `openKitchen`, `openShop`, `priceOf`, `discount`. Caps: `KITCHEN_CAP` 40 meals, `MILK_CAP` 12 bottles.
+- Prices: milk 1 = 5, milk 6 = 24, food 5 = 15, food 15 = 39, food 30 = 70, treats ×5 = 9. Toys: see Toys. Home: bed 40 then 90 (`s.bed` 0–2); dog flap 35 then garden run 120 (`s.litterLvl` 0–2); chew bone 30 (`s.post`); puppy nest basket 45 (`s.kittenBed`).
+- Friend discount: 5% per 20 friendship, max 25%.
+- Every night each household dog eats 1 meal; if short, you pay 4 coins per missing meal. From litter day 7, puppies eat `ceil(n/2)` meals a night.
+- Check: open the shop → buy a 5-meal bag → coins −15, kitchen +5; items over the cap are disabled ("No room").
+
+## Toilet booth and door
+- `pottySteps`, `padDoor`, `anim.doorShut`; the 3D door swings in `render3D` (`G3.doorA` 0 shut, −1.5 open).
+- Cleaning the pad, and sometimes on her own, she walks into the booth; the door shuts about 3 s, then opens with a sparkle.
+- Check: tap the booth → she walks in, the door closes, she is hidden, the door opens and she walks out.
+
+## Toys
+- `TOYS`, `playToy`, `toySteps`, `propModel`. Each play costs 1 energy.
+- Rope 15 (fun 22), teddy 18 (14), fish 12 (18), giraffe 16 (20), frisbee 14 (24), duck 8 (15), bubbles 28 (26), puzzle 22 (16, food +4). Bond +2 to +6.
+- Check: buy the frisbee → toy box → Frisbee → a frisbee flies and she leaps for it; fun rises.
+
+## Tricks and age locks
+- `TRICK_AGE`, `ageWhy`, `TRICK_STEPS`, `mainTrick` (main dog), `compTrick` (other dogs), `entCmd`.
+- Thirteen tricks. Come: any age. From 1 month (5 days): sit, speak, jump, zoomies (`run`). From 2 months (10 days): spin, stay, shake paw, beg, play bow, fetch. From 10 weeks (12 days): roll over, play dead.
+- A locked button is greyed and shows its reason, e.g. "From 2 months. Pip is still too little."
+- Check: select a 1-month puppy → Tricks → spin is grey with its reason; sit works. On the main dog all 13 run with no console errors.
+
+## The ring, chips and selection
+- `selInfo` ids: `main`, `p:<i>` (puppy), `h:<i>` (household dog). `selectDog(id, openIt)`, `openRing`, `ringItems`, `ringDo`, `renderHUD` (chips in `#picker`).
+- Tabs: Tricks, Care, Out (walk, neighbours, vet, the two mini-games). Every dog gets every tab; puppies get age reasons.
+- Tapping a chip selects that dog and opens its ring. Puppy chips glow (`.pk.nudge`) until the first puppy is selected (`pupTapped`). A one-time toast (`pupHint`) says "Tap a puppy, or its name below, to care for it."
+- 3D taps: `pick3D` → `dogUnderRay` (radius `.42+.3*scale`, so small puppies are easy to hit). Mouse hover shows a white ring (`hover3D`, `G3.hovRing`).
+- Check: with a litter, tap a puppy chip → its ring opens; hover a puppy in 3D → white ring and a pointer cursor.
+
+## Puppies, other dogs and pronouns
+- While a puppy or household dog walks, visits, plays a mini-game or sees the vet, `state` is a Proxy view of that dog (`compView`, `beginSubject`, `endSubject`). Money, energy and the journal stay shared. Code that writes saved data uses `R()` for the real state.
+- `forSex(text, sex)` turns text written for a girl into boy text. `log`, `toast` and `openModal` apply it; `<span class="sex">` labels are skipped. Write new lines for a girl and let `forSex` flip them.
+- Check: select a boy puppy → vet → the window and the journal say he/him/his; neighbour Mango stays "♀ girl".
+
+## Births, naming, sex and coats
+- `birth`, `openNaming`, `sexTag`. Pregnancy: adult, not spayed, no litter, `cooldown` 0, trust ≥50, 25% a night. `GESTATION` 10 days, with story lines at 5 and 1 days left.
+- 2–5 puppies, each 50/50 girl or boy, coats drawn from all of `FURS` (incl. cream, merle, black and tan), names from `PUP_NAMES` and editable (max 14).
+- Check: a test save with `pregnant:{since:day-10}` → end the day → the naming window lists each puppy with ♀/♂ and a coat.
+
+## Parent care and puppy growth
+- `pickActivity` (mother: nurse, groom, teach, playpups), `pupBrain`, `MOTHER_CARE` (40% nightly journal line), `endDay` litter block.
+- Puppy stages: under 10 days baby (milk), 10–29 puppy, then young. They stay in the nest until 5 days, then wander. `GROW` sets their size. Litter `clean`, `social`, `health`; the night vet charges 40 when litter health ≤15.
+- Puppy care (`compCare`): feed once a day (`fedDay`), water, brush, cuddle, pet, treat (from 2 months), toys (from 1 month), dress up.
+- Check: litter age 2 → the mother nurses in the nest and puppies wobble next to her; at age 6 puppies wander and chase.
+
+## Three-month choice
+- `openDecision`, `pupPrice`, `giftBonus`, `FRIENDS`. Opens when litter age reaches `PUP_DAYS` (15).
+- Sell price: `round((40 + social×0.5 + health×0.3 + 15 for spotted/collie + bond×0.25)/5)×5`.
+- Gift: friendship +15 (+5 more if the puppy's bond ≥50) and a thank-you present (8 meals, 6 treats, 20 coins or a toy).
+- Keep: up to 3 household dogs in total. Kept dogs carry their stats, bond and vaccine. Then `cooldown` 12 days.
+- Check: decide each puppy → "Close the chapter" → sold coins added, gifts logged, kept dogs show as chips.
+
+## Household dogs
+- `houseBrain` (wander, nap, drink, eat, play by the toy box, greet, zoomies; sleep by the bed at night), `crowdTick`, `pupThought`.
+- Needs drop each night (food −30 +28 if the kitchen has food, water −25 +16, fun −12 +6, clean −10 +5).
+- Full ring, the bowls, the door, the phone and the toy box all act on the selected household dog.
+- Check: a household dog walks about, eats and plays within a minute; tap it → full ring with 13 tricks.
+
+## Wardrobe and name tags
+- `openWardrobe`, `wardrobeOwner`, `LOOK0`, `WCOLORS`, `WTAGS`, `WWEAR`, `lookOf`. Free. Saved per dog in `look`: collar colour, tag shape (round, heart, star, bone) and colour, outfit (bandana, bow, party hat, sweater, dress) and colour.
+- Floating name tags over each dog: `tagTick` / `hudTick` (`.ntag3`).
+- Check: wardrobe → a star tag and a hat → the 3D dog shows them and they survive a reload.
+
+## Mini-games
+- Catch the treat: `openLaser`, `finishLaser`. 10 s; fun `12+4×catches` (max 45), trust +3; stopping early gives less.
+- Ball on a string: `openString`, `finishString`, `catchChance` = `0.16 + bond×0.0045 + min(40,stringXP)×0.009`, −0.06 baby, +0.05 young/adult, clamped 0.10–0.88.
+- Check: play each to the end → result window, fun rises, the string window shows the new catch chance.
+
+## Walk
+- `openWalk`, `walkTick`, `finishWalk`, `WEATHER` (7), `WALK_PLACES` (8). Random place and weather.
+- Fun +25, trust +5; rain fun 15 and clean −8; snow fun 22 and clean −5. Babies ride in your jacket. Puppies under 2 months cannot walk.
+- Check: Out → Walk → a street scene runs to the end → "Home again" with the gains.
+
+## Neighbours
+- `NEIGHBOURS` (Biscuit the beagle, Rocket the whippet, Mango the setter), `openVisit`, `playVisit`, `visitTick`, `finishVisit`. From 2 months.
+- Fun +25, trust +4, clean −6, neighbour friendship +10, overall friendship +2. Friendship 30 gives a toy (or treats), 60 gives 10 meals. Hearts = friendship/20, max 5.
+- Check: visit Mango → the play scene → hearts go up on the next visit.
+
+## Work shift and vet
+- Work: `ACTIONS` id `work`, 2 energy, +25 coins; also the phone in the room.
+- Vet: `openVet`. Check-up 40 (health +30, cures sickness), vaccine 30 (from 2 months), spay 80 (from 6 months; not pregnant or nursing; never shown for other dogs). Each booking costs 1 energy.
+- Check: vet at 2 months → vaccine → "Vaccinated" chip; spay is disabled with "From 6 months old."
+
+## Build mode and room sizes
+- `setBuild`, `renderBuild`, `buildPick`, `buildCmd`, `MOVABLE`, `LAYOUT0`, `applyLayout`, `ROOM_SIZES`.
+- Sizes: Studio flat 6, One-bed flat 7.2 (150 coins), Garden flat 8.4 (400), Little house 9.8 (900). Growing keeps furniture against its walls. Movable: bed, toy box, both bowls, nest, lamp, chew bone. Rotate in 45° steps.
+- Check: Build → pick the bed → tap the floor → it moves; "Make bigger" → the room grows and the furniture stays by its walls.
+
+## Missions
+- `MISSIONS` (15), `missionEvent`, `msOf`, `renderMissions`. Streak missions reset on a bad day.
+- Check: feed once → "First meal" done, +10 coins, toast and jingle.
+
+## Random events
+- Room events: `EVENTS3` (storm, mud, squirrel, tummy, stuck, parcel), `maybeEvent` (from day 3, 32% a night), `renderEvent`, `eventDo`. Squirrel and tummy skip babies; stuck needs a litter at least 5 days old.
+- Journal events: `EVENTS` (weighted, 50% a night).
+- Check: a test save with `event:{id:'squirrel',day:<day>}` → the banner shows, the squirrel sits on the windowsill, both answers work.
+
+## Sounds
+- `SFX` (woof, yip, snore, puppySqueak, jingle and more), made with Web Audio in code: no audio files. `ambientTick` plays random barks and squeaks. Sound on/off is in the menu (`state.sound`).
+- Check: turn sound off → no new sounds; turn it on → the "Sound on" toast.
+
+## Journal, menu and saves
+- `openJournal`, `openSettings`, `openSaveMenu`, `toggleFull`. Journal keeps 120 entries.
+
+## Camera and zoom
+- `fitCam` frames the whole room; `zoomInit`, `zoomBy`, `clampView`, `placeCam`, `resetView`. Wheel and pinch (and Safari gesture events) on the canvas zoom the camera 1×–2.2× (`ZMIN`, `ZMAX`) toward the pointer. The canvas blocks page zoom (`touch-action:none`, `preventDefault`). Reset button `#resetView` shows only while zoomed.
+- Check: Ctrl+wheel over the room → camera zooms, `visualViewport.scale` stays 1, a modal opens at normal size; Reset returns to 1×.
+
+## Phone layout
+- `@media (max-width:760px)` block. `renderHUD` sets `--ph` (plaque height) on `#hud`; tools, missions, settings and the event banner sit below it. While the ring is open, the missions list and needs pill hide.
+- Check at 375x812: nothing overlaps; the ring, shop and build bar fit on screen.
+
+## No-WebGL fallback
+- `webglOK`, `init3D` returns false → `body.flat` → `renderLegacy` draws the old flat SVG room (`sceneSVG`) with `#nogl` notice.
+- Check: block WebGL (or force `init3D` to return false in a test copy) → the flat room with the notice; actions still work.
