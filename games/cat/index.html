@@ -301,10 +301,11 @@ body.big .stage{height:calc(100vh - 58px)}
 #editBar.on{display:flex}
 #editBar .row{margin-top:6px;justify-content:center}
 body.editing #thought{display:none}
+@media (max-width:640px){#editBar{left:10px;right:10px;bottom:8px;transform:none;max-width:none;padding:6px 8px;font-size:13px}#editBar .row{flex-wrap:wrap;gap:6px}#editBar .btn{padding:6px 10px;font-size:13px}body.editing #hudGoals{display:none}}
 .fx3.sneeze{color:#bfe6ff;font:700 16px var(--font-body)}
 .fx3.flea{color:#2b1d08;font-size:14px;text-shadow:0 0 2px #fff}
-@media (max-width:640px){#hudGoals{top:auto;bottom:54px;left:8px;right:auto;width:min(250px,70%)}#eventBanner{top:auto;bottom:110px}}
-@media (max-width:640px){#hudStatus{max-width:calc(100% - 24px);font-size:12px}#hudTools{top:auto;bottom:56px;right:8px;max-width:48px;flex-direction:column}#thought{font-size:13px}.ring3 .rbtn{width:58px;height:58px}}
+@media (max-width:640px){#hudGoals{top:auto;bottom:54px;left:8px;right:auto;width:min(250px,70%)}#eventBanner{top:auto;bottom:100px;flex-wrap:wrap;gap:4px 8px;padding:6px 10px;width:calc(100% - 24px)}#eventBanner>div{flex:1;min-width:0}#eventBanner i{font-size:22px}#eventBanner b{font-size:15px}#eventBanner span{font-size:12px;line-height:1.3}#eventBanner .btn{flex-basis:100%;white-space:normal;padding:6px 10px}}
+@media (max-width:640px){.stage{height:clamp(540px,calc(100vh - 96px),700px)}#hudStatus{top:50px;left:8px;max-width:calc(100% - 16px);font-size:12px}#hudTools{top:8px;right:8px;max-width:none;flex-wrap:nowrap;gap:5px}#hudTools .iconbtn{width:34px;height:34px;font-size:15px}#thought{font-size:13px}.ring3 .rbtn{width:58px;height:58px}.nd{padding:1px 4px;font-size:11px;gap:2px}#needs3{gap:3px}}
 </style>
 </head>
 <body>
@@ -444,7 +445,9 @@ function chapterOf(s){
   const st=stageOf(s);
   return {baby:'Chapter 1 · The rainy night',kitten:'Chapter 2 · Growing pains',young:'Chapter 3 · Her own cat',adult:'Chapter 4 · Window season'}[st];
 }
-function log(text,kind){state.log.unshift({day:state.day,text:text,kind:kind||''});if(state.log.length>120)state.log.length=120;}
+function subjMale(){try{const k=subjKit();return !!(k&&k.sex==='m');}catch(e){return false;}}
+function himify(t){if(!subjMale())return t;return t.replace(/\bherself\b/g,'himself').replace(/\bShe\b/g,'He').replace(/\bshe\b/g,'he').replace(/\bHer\b/g,'His').replace(/\bher\b(?=( first| from|[.,!?]))/g,'him').replace(/\bher\b/g,'his');}
+function log(text,kind){text=himify(text);state.log.unshift({day:state.day,text:text,kind:kind||''});if(state.log.length>120)state.log.length=120;}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch(e){}}
 function load(){try{const r=localStorage.getItem(SAVE_KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
 let toastT=null;
@@ -839,7 +842,7 @@ function gameOver(){
 
 /* ---------- modals ---------- */
 let modalHandlers={},lockModal=false;
-function openModal(html,handlers,opts){modalHandlers=handlers||{};lockModal=!!(opts&&opts.lock);$('#modalBox').classList.toggle('wide',/id="(walkStage|strStage|playStage)"/.test(html));$('#modalBox').innerHTML=html;$('#modal').classList.add('open');const b=$('#modalBox button');if(b)b.focus();}
+function openModal(html,handlers,opts){modalHandlers=handlers||{};lockModal=!!(opts&&opts.lock);$('#modalBox').classList.toggle('wide',/id="(walkStage|strStage|playStage)"/.test(html));$('#modalBox').innerHTML=himify(html);$('#modal').classList.add('open');const b=$('#modalBox button');if(b)b.focus();}
 function closeModal(){subj=null;$('#modal').classList.remove('open');$('#modalBox').innerHTML='';modalHandlers={};lockModal=false;}
 $('#modalBox').addEventListener('click',e=>{
   const el=e.target.closest('[data-do]');if(!el)return;
@@ -879,7 +882,7 @@ function openVet(){
      fx:()=>{s.sick=false;s.health=clamp(s.health+30);log('Dr. Mensah listens to '+s.name+"'s chest, checks her ears and teeth, and sends you home with a clean bill. 40 coins.");}},
     {k:'vax',name:'Kitten vaccine',sub:s.vaccinated?'Done.':st==='baby'?'From 2 months old.':'Protects her from the sneezes going round.',price:30,ok:!s.vaccinated&&st!=='baby',
      fx:()=>{s.vaccinated=true;log(s.name+' gets her vaccine. One offended yowl, then a treat, then she forgives you. 30 coins.','good');}},
-    {k:'spay',name:'Spay',sub:s.spayed?'Done.':(st==='baby'||st==='kitten')?'From 6 months old.':s.pregnant?'Not while she is expecting.':s.litter?'Not while she is nursing.':'Permanent. No more litters, and fewer health risks for her.',price:80,
+    {k:'spay',name:subjMale()?'Neuter':'Spay',sub:s.spayed?'Done.':(st==='baby'||st==='kitten')?'From 6 months old.':s.pregnant?'Not while she is expecting.':s.litter?'Not while she is nursing.':'Permanent. No more litters, and fewer health risks for her.',price:80,
      ok:!s.spayed&&(st==='young'||st==='adult')&&!s.pregnant&&!s.litter,
      fx:()=>{s.spayed=true;s.health=clamp(s.health+10);log(s.name+' comes home from her spay groggy and wearing a cone she despises. In a week she is herself again, and there will be no more litters.','story');}}
   ];
@@ -940,7 +943,7 @@ function openLaser(){
   move();
   dot.addEventListener('pointerdown',e=>{e.preventDefault();laser.hits++;$('#lScore').textContent=laser.hits+' catches';move();});
   laser.mover=setInterval(move,st==='baby'?1300:st==='kitten'?950:800);
-  laser.timer=setInterval(()=>{const now=Date.now();laser.left-=now-laser.last;laser.last=now;$('#lTime').textContent=Math.max(0,laser.left/1000).toFixed(1)+' s';if(laser.left<=0)finishLaser(false);},100);
+  laser.timer=setInterval(()=>{if(!$('#lTime')){finishLaser(true);return;}const now=Date.now();laser.left-=now-laser.last;laser.last=now;$('#lTime').textContent=Math.max(0,laser.left/1000).toFixed(1)+' s';if(laser.left<=0)finishLaser(false);},100);
 }
 function finishLaser(early){
   if(!laser)return;clearInterval(laser.timer);clearInterval(laser.mover);
@@ -967,7 +970,7 @@ function renderIntro(){
   }else{
     html+='<p class="story">Dried off and wrapped in a tea towel, she falls asleep in a shoebox by the radiator. You sit on the floor and watch her breathe.</p><p class="story">She will need kitten milk, warmth, patience, and a name.</p><label for="catName">What will you call her?</label><input type="text" id="catName" maxlength="16" placeholder="Something that suits a small, loud cat" autocomplete="off"><div class="row"><button class="btn primary" id="iStart">Begin</button></div>';
   }
-  html+='<p class="stagenote" style="margin-top:28px">Played before on another computer? <label class="btn filebtn" style="display:inline-block">Load a save file<input type="file" id="introLoad" accept=".json,application/json,text/plain" aria-label="Load a save file"></label></p>';
+  html+='<p class="stagenote" style="margin-top:28px">Played before on another computer? <label class="btn filebtn" style="display:inline-block;vertical-align:middle;margin-left:6px">Load a save file<input type="file" id="introLoad" accept=".json,application/json,text/plain" aria-label="Load a save file"></label></p>';
   el.innerHTML=html;
   $('#introLoad').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)readFile(f);});
   const nx=$('#iNext');if(nx)nx.onclick=()=>{s.intro++;save();renderIntro();};
@@ -1003,6 +1006,7 @@ function render(){
   $('#hChapter').textContent=chapterOf(s);
   r3Sync(s);
   if(!selA||actorList().indexOf(selA)<0)selA=mom;
+  setTimeout(()=>{if(R3.ok&&R3.w<600){const st=$('#hudStatus'),g=$('#hudGoals'),k=st.offsetHeight+'|'+R3.h;if(k!==R3.hudK){R3.hudK=k;fitCam();}}},0);
   let pips='';for(let i=0;i<Math.max(s.apMax,s.ap);i++)pips+='<i class="'+(i<s.ap?'':'off')+'">🐾</i>';
   const cnt=[['','🍽 '+s.pantry+(s.pantry===1?' meal':' meals')],['','🍼 '+s.inv.milk+' milk'],['','🍬 '+s.inv.treats+' treats']];
   if(s.pantry<3&&st!=='baby')cnt[0][0]='bad';
@@ -1436,11 +1440,12 @@ function fitCam(){
   const cam=R3.cam,F=FL/S3,H=WALLH/S3,dir=new T3.Vector3(1,1.12,1).normalize();
   const pts=[[0,0,0],[F,0,0],[0,0,F],[F,0,F],[0,H,0],[F,H,0],[0,H,F]].map(p=>new T3.Vector3(p[0],p[1],p[2]));
   const tgt=new T3.Vector3(F/2,.3,F/2);let d=F*3;
-  const narrow=R3.w<600;
+  const narrow=R3.w<600;let bandTop=.56,bandBot=-.95;
+  if(narrow){const st=$('#hudStatus'),g=$('#hudGoals');if(st&&st.offsetHeight)bandTop=1-2*(st.offsetTop+st.offsetHeight+10)/R3.h;if(g&&g.offsetHeight){const gh=g.querySelector('.ghead');bandBot=-1+2*(R3.h-(g.offsetTop+g.offsetHeight)+(gh?gh.offsetHeight:36)+10)/R3.h;}if(bandTop-bandBot<.8){bandTop=.56;bandBot=-.95;}R3.band=bandTop.toFixed(2)+bandBot.toFixed(2);}
   for(let i=0;i<6;i++){
     cam.position.copy(tgt).addScaledVector(dir,d);cam.lookAt(tgt);cam.updateProjectionMatrix();cam.updateMatrixWorld();
     let x0=9,x1=-9,y0=9,y1=-9;pts.forEach(p=>{const q=p.clone().project(cam);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);});
-    const top=narrow?.56:.7,bot=-.95,side=.94;
+    const top=narrow?bandTop:.7,bot=narrow?bandBot:-.95,side=.94;
     const k=Math.max((x1-x0)/(2*side),(y1-y0)/(top-bot));d*=k;
     const mx=(x0+x1)/2,my=(y0+y1)/2-(top+bot)/2;
     const right=new T3.Vector3().setFromMatrixColumn(cam.matrixWorld,0),up=new T3.Vector3().setFromMatrixColumn(cam.matrixWorld,1);
@@ -1645,7 +1650,7 @@ function updateNeeds(){
   const n=needsOf(a);const key=actorId(a)+n.map(x=>Math.round(x[2])).join();
   if(box.getAttribute('data-k')!==key){box.setAttribute('data-k',key);box.innerHTML=n.map(x=>'<span class="nd'+(x[2]<x[3]?' low':'')+'" title="'+x[1]+'">'+x[0]+'<b>'+Math.round(x[2])+'</b></span>').join('');}
   const p=scr(headPoint(a)),y=(R3.selTagY!==undefined?R3.selTagY:p.y)-24;
-  box.style.display='';box.style.transform='translate('+clamp(p.x,120,R3.w-120).toFixed(0)+'px,'+Math.max(96,y).toFixed(0)+'px) translate(-50%,-100%)';
+  box.style.display='';const hw=box.offsetWidth/2+6;box.style.transform='translate('+clamp(p.x,hw,R3.w-hw).toFixed(0)+'px,'+Math.max(96,y).toFixed(0)+'px) translate(-50%,-100%)';
 }
 
 /* ---------- choosing an animal, and the action ring around it ---------- */
@@ -1747,7 +1752,7 @@ function pick(e){
   return null;
 }
 $('#scene').addEventListener('pointerdown',e=>{
-  if(!state||state.phase!=='home'||sleeping||!R3.ok)return;
+  if(!state||state.phase!=='home'||sleeping||!R3.ok||$('#modal').classList.contains('open'))return;
   if(roomEdit){editPointer(e);return;}
   const hit=pick(e);const prevRing=ringFor;closeRing();closeBubble();
   if(!hit)return;
@@ -2441,7 +2446,7 @@ function pdTick(now){
     if(P.tumble){const q=Math.min(1,p*3);A.x=130+160*q;B.x=170+140*q;A.dir=-1;B.dir=1;if(p>.33){A.hidden=B.hidden=true;cloud=true;}cap='A friendly tumble! Nobody is hurt; they are just playing.';}
     else{A.x=130+200*Math.max(0,p-.5)*2;A.pose='sit';A.dir=1;A.hop=p>.5?Math.sin((p-.5)*2*Math.PI)*30:0;if(p>.5)A.pose='walk';B.x=170+100*Math.min(1,p*2);B.dir=-1;B.pose='sit';B.hop=p<.5?Math.sin(p*2*Math.PI)*40:0;cap=nb.cat+' pounces at '+s.name+'’s tail. She bounces away.';}}
   else{ph=3;const p=Math.min(1,(t-5.9)/.7);const ax=P.tumble?290:330,bx=P.tumble?310:270;A.x=ax+(270-ax)*p;B.x=bx+(340-bx)*p;A.dir=-1;B.dir=1;A.pose=B.pose=p<1?'walk':'sit';cap='Best friends. They sit side by side, purring.';}
-  if(ph!==P.phase){P.phase=ph;$('#pdCap').textContent=cap;
+  if(ph!==P.phase){P.phase=ph;$('#pdCap').textContent=himify(cap);
     if(ph===0)SFX.patter();
     if(ph===2){if(P.tumble){SFX.chirp();SFX.swish();setTimeout(()=>SFX.voice(),600);}else{SFX.pop();setTimeout(()=>SFX.mew(),300);}}
     if(ph===3){setTimeout(()=>SFX.purr(1800),500);setTimeout(()=>{const fx=document.getElementById('pdFx');if(!fx)return;for(let i=0;i<4;i++){const el=document.createElementNS('http://www.w3.org/2000/svg','text');el.setAttribute('x',(285+Math.random()*40).toFixed(0));el.setAttribute('y','200');el.setAttribute('class','fx heart');el.style.animationDelay=(i*.18)+'s';el.textContent='♥';fx.appendChild(el);}},600);}}
