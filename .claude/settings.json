@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(gh pr merge *)",
+      "Bash(gh pr merge)",
+      "Bash(gh pr review *--approve*)",
+      "Bash(gh pr review * -a*)",
+      "Bash(gh api *merge*)",
+      "Bash(gh api *pulls*reviews*)",
+      "Bash(git push origin main*)",
+      "Bash(git push origin HEAD:main*)",
+      "Bash(git push origin *:main*)",
+      "Bash(git push * main)",
+      "Bash(git push * refs/heads/main*)"
+    ]
+  }
+}

@@ -2,3 +2,8 @@
 node_modules/
 *.log
 backup/
+/factory/jobs/
+/.worktrees/
+/test-results/
+/playwright-report/
+__pycache__/
