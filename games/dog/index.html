@@ -105,7 +105,8 @@ button{font:inherit;cursor:pointer}
 label{display:block;font-weight:600;margin:12px 0 4px}
 input[type=text]{font:inherit;background:var(--room-2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:9px 12px;width:100%}
 :focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--room-2);border:1px solid var(--lamp);padding:10px 16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--room-2);border:1px solid var(--lamp);padding:10px 16px;border-radius:16px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;width:max-content;max-width:min(90vw,520px);text-align:center}
+body.is3d .toast{bottom:32%}
 .toast.show{opacity:1}
 .pup-card{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
 .pup-card svg{width:72px;height:60px}
@@ -251,7 +252,7 @@ body.building .tools button[data-tool="build"]{border-color:var(--lamp);color:va
 .missions li:last-child{border:0}
 .missions li span{color:var(--muted);font-size:12px}
 .missions li em{font-style:normal;color:var(--lamp);font-size:12px}
-.evbanner{position:absolute;left:12px;top:124px;width:min(340px,38%);display:none;background:rgba(46,43,80,.96);border:1px solid var(--lamp);border-radius:14px;padding:10px 14px;pointer-events:auto;z-index:4;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.evbanner{position:absolute;left:12px;top:calc(var(--ph,100px) + 24px);width:min(340px,38%);display:none;background:rgba(46,43,80,.96);border:1px solid var(--lamp);border-radius:14px;padding:10px 14px;pointer-events:auto;z-index:4;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .evbanner.open{display:block}
 .evbanner b{font-family:var(--font-display);font-size:17px;color:var(--lamp)}
 .evbanner p{margin:4px 0 8px;font-size:13px}
@@ -278,7 +279,8 @@ body.building .tools button[data-tool="build"]{border-color:var(--lamp);color:va
 .cmdring.open{display:block}
 .cmdring .rb{position:absolute;left:0;top:0;background:var(--room);border:1px solid var(--lamp);color:var(--ink);border-radius:999px;padding:7px 11px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);animation:rin .18s ease-out}
 .cmdring .rb:hover,.cmdring .rb:focus-visible{background:var(--room-2)}
-.cmdring .rb.off{opacity:.5;border-color:var(--line)}
+.cmdring .rb.off{opacity:.62;border-color:var(--line)}
+.cmdring .rb small{display:block;font-weight:400;font-size:10px;line-height:1.1;color:var(--muted)}
 @keyframes rin{from{opacity:0}}
 .rcenter{position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:rgba(23,22,42,.94);border:1px solid var(--line);border-radius:14px;padding:6px 8px;text-align:center;pointer-events:auto;min-width:120px}
 .rcenter b{font-family:var(--font-display);font-size:15px}
@@ -326,11 +328,15 @@ body.flat .stage .scenewrap,body.flat #scene{position:relative}
   .plaque{right:12px;max-width:none;padding:8px 10px}
   .pname{font-size:20px}.pchap{display:none}
   .prow{font-size:12px;gap:2px 10px}
-  .tools{top:auto;bottom:auto;top:118px}
+  .prow .hint{display:none}
+  #hud:has(.evbanner.open) .missions{display:none}
+  #hud:has(.cmdring.open) .missions,#hud:has(.cmdring.open) #needs{display:none}
+  .cmdring .rb{padding:6px 9px;font-size:11px}
+  .tools{top:calc(var(--ph,100px) + 20px)}
   .tools button{min-width:48px;padding:5px 6px}
-  .missions{top:176px;width:min(260px,70%)}
-  .settings{top:176px}
-  .evbanner{top:176px;width:calc(100% - 24px)}
+  .missions{top:calc(var(--ph,100px) + 76px);width:min(260px,70%)}
+  .settings{top:calc(var(--ph,100px) + 76px)}
+  .evbanner{top:calc(var(--ph,100px) + 76px);width:calc(100% - 24px)}
   .thought3{display:none}
   .bottom{max-width:calc(100% - 24px)}
   .needs{gap:4px;padding:2px 6px}
@@ -530,7 +536,7 @@ function migrate(st){
   if(!st.toys){st.toys={};if(st.inv.toys>0)st.toys.rope=true;}
   delete st.inv.food;delete st.inv.milk;delete st.inv.toys;
   if(typeof st.inv.treats!=='number')st.inv.treats=0;
-  st.household=(st.household||[]).map(h=>({name:h.name,fur:FURS[h.fur]?h.fur:'golden',sex:h.sex||(chance(.5)?'girl':'boy'),born:typeof h.born==='number'?h.born:st.day-60,look:h.look}));
+  st.household=(st.household||[]).map(h=>Object.assign({},h,{name:h.name,fur:FURS[h.fur]?h.fur:'golden',sex:h.sex||(chance(.5)?'girl':'boy'),born:typeof h.born==='number'?h.born:st.day-60,look:h.look}));
   if(st.litter){const L=st.litter;(L.kittens||[]).forEach((k,i)=>{if(!k.sex)k.sex=chance(.5)?'girl':'boy';if(!FURS[k.fur])k.fur=rnd(PUP_FURS);if(typeof k.bond!=='number')k.bond=0;if(!k.name)k.name=PUP_NAMES[(L.born+i*3)%PUP_NAMES.length];if(k.decision==='home')k.decision='';});}
   if(!st.neighbours)st.neighbours={};
   if(typeof st.friendship!=='number')st.friendship=0;
@@ -555,11 +561,11 @@ function chapterOf(s){
   const st=stageOf(s);
   return {baby:'Chapter 1 · The rainy night',kitten:'Chapter 2 · Growing pains',young:'Chapter 3 · Finding her feet',adult:'Chapter 4 · Good dog'}[st];
 }
-function log(text,kind){state.log.unshift({day:state.day,text:text,kind:kind||''});if(state.log.length>120)state.log.length=120;}
+function log(text,kind){text=forSex(text,subjSex());state.log.unshift({day:state.day,text:text,kind:kind||''});if(state.log.length>120)state.log.length=120;}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state.__real||state));}catch(e){}}
 function load(){try{const r=localStorage.getItem(SAVE_KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
 let toastT=null;
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2400);}
+function toast(msg){const t=$('#toast');t.textContent=forSex(msg,subjSex());t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2400);}
 
 /* ---------- drawing ---------- */
 function shade(hex,k){const n=parseInt(hex.slice(1),16);const r=Math.min(255,Math.round(((n>>16)&255)*k)),g=Math.min(255,Math.round(((n>>8)&255)*k)),b=Math.min(255,Math.round((n&255)*k));return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);}
@@ -880,7 +886,7 @@ function doAction(a){
   if(a.can&&!a.can(s)){toast(a.why?a.why(s):'Not possible right now.');return;}
   if(s.ap<a.ap){toast('No energy left today. Tap her bed to end the day.');return;}
   const r=a.run(s);
-  if(r!=='defer'){s.ap-=a.ap;render();save();if(!state.__real)cueFor(a.id);else{const e=pupEnt(state.__pup);if(e)spawnFx('heart',e.x,e.y-30,3);}missionEvent(a.id);return;}
+  if(r!=='defer'){s.ap-=a.ap;render();save();if(!state.__real)cueFor(a.id);else{const e=entOf(state.__inf);if(e)spawnFx('heart',e.x,e.y-30,3);}missionEvent(a.id);return;}
   missionEvent(a.id);render();save();
 }
 
@@ -894,6 +900,8 @@ function endDay(){
     p.food=clamp(p.food-30+(lage<10?(s.stats.food>=35?34:12):(s.kitchen.food>0?30:6)));
     p.water=clamp(p.water-25+(lage<5?18:14));p.fun=clamp(p.fun-12+(lage>=5?6:8));p.clean=clamp(p.clean-12+6);
     p.health=clamp(p.health+((p.food<20||p.water<20)?-8:(p.food>=50&&p.water>=50?4:0))+(L.clean<30?-4:0));});}
+  s.household.forEach(h=>{const p=ensurePupStats(h);p.food=clamp(p.food-30+(s.kitchen.food>0?28:6));p.water=clamp(p.water-25+16);p.fun=clamp(p.fun-12+6);p.clean=clamp(p.clean-10+5);
+    p.health=clamp(p.health+((p.food<20||p.water<20)?-6:(p.food>=50&&p.water>=50?3:0)));h.bond=p.bond;});
   const preg=!!s.pregnant;
   const foodDecay=({baby:35,kitten:30,young:27,adult:25})[st]+(preg?10:0)+(s.litter?8:0);
   s.stats.food=clamp(s.stats.food-foodDecay);
@@ -973,7 +981,7 @@ function gameOver(){
 
 /* ---------- modals ---------- */
 let modalHandlers={};
-function openModal(html,handlers){clearTimeout(G3.endT);closeRing();closeDogMenu();modalHandlers=handlers||{};$('#modalBox').classList.toggle('wide',/id="(walkStage|strStage|visitStage)"/.test(html));$('#modalBox').innerHTML=html;$('#modal').classList.add('open');const b=$('#modalBox button');if(b)b.focus();}
+function openModal(html,handlers){html=subjSex()==='boy'?html.replace(/(<span class="sex[^"]*">[^<]*<\/span>)|>([^<]+)(?=<)/g,(m,keep,x)=>keep?keep:'>'+forSex(x,'boy')):html;clearTimeout(G3.endT);closeRing();closeDogMenu();modalHandlers=handlers||{};$('#modalBox').classList.toggle('wide',/id="(walkStage|strStage|visitStage)"/.test(html));$('#modalBox').innerHTML=html;$('#modal').classList.add('open');const b=$('#modalBox button');if(b)b.focus();}
 function closeModal(){$('#modal').classList.remove('open');$('#modalBox').innerHTML='';modalHandlers={};if(state&&state.__real){clearTimeout(G3.endT);G3.endT=setTimeout(endSubject,0);}}
 $('#modalBox').addEventListener('click',e=>{
   const el=e.target.closest('[data-do]');if(!el)return;
@@ -1024,7 +1032,7 @@ function openVet(){
      ok:!s.spayed&&(st==='young'||st==='adult')&&!s.pregnant&&!s.litter,
      fx:()=>{s.spayed=true;s.health=clamp(s.health+10);log(s.name+' comes home from her spay groggy and wearing a cone she walks into every doorframe. In a week she is herself again, and there will be no more litters.','story');}}
   ];
-  if(s.__pup!==undefined)services.pop();
+  if(s.__rec)services.pop();
   const h={};
   let html='<h2>Dr. Mensah, the vet</h2><p>You have <b>'+s.money+'</b> coins. The visit itself costs one energy.</p>';
   services.forEach(sv=>{html+='<div class="item"><div>'+sv.name+'<small>'+sv.sub+'</small></div><div class="row" style="margin:0"><span class="price">'+sv.price+'</span><button class="btn" data-do="'+sv.k+'"'+(!sv.ok||s.money<sv.price||s.ap<1?' disabled':'')+'>Book</button></div></div>';
@@ -1064,7 +1072,7 @@ function openDecision(){
   }
   function finish(){
     const kept=L.kittens.filter(k=>k.decision==='keep'),sold=L.kittens.filter(k=>k.decision==='sell'),gifted=L.kittens.filter(k=>k.decision==='gift');
-    kept.forEach(k=>s.household.push({name:k.name,fur:k.fur,sex:k.sex,born:L.born,look:k.look}));
+    kept.forEach(k=>s.household.push({name:k.name,fur:k.fur,sex:k.sex,born:L.born,look:k.look,stats:k.stats,bond:k.bond,vaccinated:!!k.vaccinated}));
     if(sold.length){const total=sold.reduce((a,k)=>a+k.price,0);s.money+=total;log(sold.map(k=>k.name).join(', ')+' '+(sold.length===1?'goes to a new family. ':'go to new families. ')+total+' coins in all, and a promise of photos.','story');}
     gifted.forEach(k=>{const f=k.friend;let txt=f.text;const fs=15+giftBonus(k);s.friendship+=fs;
       if(f.gift==='food')s.kitchen.food=Math.min(KITCHEN_CAP,s.kitchen.food+8);
@@ -1612,19 +1620,20 @@ function openPupMenu(e){
   items.push(['pup:'+e.i+':wardrobe','Dress up','free',true]);
   showMenu(items,e.x,e.y-80*entScale(e)-8);
 }
-function pupCare(i,what,toy){
-  const s=state.__real||state,L=s.litter;if(!L||bedtime)return;const k=L.kittens[i],e=pupEnt(i);if(!k)return;
-  const st=ensurePupStats(k),age=s.day-L.born,baby=age<10,now=performance.now();
+function pupCare(i,what,toy){const inf=selInfo('p:'+i);if(inf)compCare(inf,what,toy);}
+function compCare(inf,what,toy){
+  const s=state.__real||state,L=inf.kind==='pup'?s.litter:{};if(bedtime||!inf)return;const k=inf.k,e=entOf(inf);if(!k)return;
+  const st=ensurePupStats(k),age=inf.age,baby=age<10,now=performance.now(),pup=inf.kind==='pup',He=k.sex==='girl'?'She':'He',he=He.toLowerCase(),his=k.sex==='girl'?'her':'his';
   const cost=what==='pet'||what==='treat'?0:1;
   if(s.ap<cost){toast('No energy left today. Tap the bed to end the day.');return;}
   const hold=(ms,pose)=>{if(!e)return;e.cmd=null;e.care=true;e.beh='care';e.tx=e.x;e.ty=e.y;e.restPose=pose||'sit';e.until=now+ms;};
   const bump=(key,n)=>{L[key]=clamp((L[key]||0)+n);};
   const up=(key,n)=>{st[key]=clamp(st[key]+n);};
   switch(what){
-    case 'pet':if(k.petDay!==s.day){k.petDay=s.day;up('bond',2);}hold(1800,baby?'lie':'sit');SFX.puppySqueak();if(e)spawnFx('heart',e.x,e.y-30,3);break;
-    case 'cuddle':up('bond',6);up('fun',6);bump('social',4);hold(3000,'lie');SFX.whimper();if(e)spawnFx('heart',e.x,e.y-34,6);log('You hold '+k.name+' against your chest until '+(k.sex==='girl'?'she':'he')+' falls asleep.');break;
-    case 'brush':up('bond',3);up('clean',25);bump('clean',6);hold(2600,'lie');SFX.lick();if(e)spawnFx('spark',e.x,e.y-30,4);log('You brush '+k.name+' with the soft baby brush. '+(k.sex==='girl'?'She':'He')+' tries to eat it.');break;
-    case 'water':up('water',45);hold(2200,'sit');SFX.pourWater();if(e){const d=DOGSPOT.drink;e.cmd=[{t:'walk',x:d.x,y:d.y+10,speed:1.6},{t:'wait',ms:2000,pose:'sit',on:()=>SFX.slurp()}];}log(k.name+' laps at the fresh water and gets most of it on the floor.');break;
+    case 'pet':if(k.petDay!==s.day){k.petDay=s.day;up('bond',2);}hold(1800,baby?'lie':'sit');if(pup)SFX.puppySqueak();else SFX.woof(age<30?320:210,1);if(e)spawnFx('heart',e.x,e.y-30,3);break;
+    case 'cuddle':up('bond',6);up('fun',6);bump('social',4);hold(3000,'lie');SFX.whimper();if(e)spawnFx('heart',e.x,e.y-34,6);log(pup||age<30?'You hold '+k.name+' against your chest until '+he+' falls asleep.':k.name+' leans '+his+' whole weight against your legs and sighs, happy.');break;
+    case 'brush':up('bond',3);up('clean',25);bump('clean',6);hold(2600,'lie');SFX.lick();if(e)spawnFx('spark',e.x,e.y-30,4);log(pup||age<30?'You brush '+k.name+' with the soft baby brush. '+He+' tries to eat it.':'You brush '+k.name+' until '+his+' coat shines. '+He+' stands very still, eyes half shut.');break;
+    case 'water':up('water',45);hold(2200,'sit');SFX.pourWater();if(e){const d=DOGSPOT.drink;e.cmd=[{t:'walk',x:d.x,y:d.y+10,speed:1.6},{t:'wait',ms:2000,pose:'sit',on:()=>SFX.slurp()}];}log(pup?k.name+' laps at the fresh water and gets most of it on the floor.':k.name+' drinks the whole bowl, then drips on your foot.');break;
     case 'feed':
       if(k.fedDay===s.day){toast(k.name+' is full for today.');return;}
       if(baby){if(s.kitchen.milk<1){toast('No puppy milk left. The corner shop has some.');return;}s.kitchen.milk--;}
@@ -1632,17 +1641,17 @@ function pupCare(i,what,toy){
       k.fedDay=s.day;up('bond',4);up('food',45);up('health',3);bump('health',4);SFX.lick();
       if(e){const d=DOGSPOT.eat;e.cmd=[{t:'walk',x:d.x,y:d.y+10,speed:1.6},{t:'wait',ms:2400,pose:'sit',on:()=>SFX.crunch(),after:()=>spawnFx('heart',e.x,e.y-30,3)}];}
       log(baby?k.name+' drinks a whole bottle of milk, then hiccups.':k.name+' eats a meal from the kitchen and licks the bowl clean.');missionEvent('feed');break;
-    case 'treat':if(s.inv.treats<1)return;s.inv.treats--;up('bond',5);up('food',8);bump('social',2);hold(1800,'sit');SFX.yip();if(e)spawnFx('spark',e.x,e.y-30,3);break;
+    case 'treat':if(s.inv.treats<1)return;s.inv.treats--;up('bond',5);up('food',8);bump('social',2);hold(1800,'sit');SFX.yip();log(k.name+' takes the treat very gently, then checks your hand for more.');if(e)spawnFx('spark',e.x,e.y-30,3);break;
     case 'toy':{const T=TOYS[toy];if(!T)return;up('bond',5);up('fun',T.fun);bump('social',5);
       if(e){e.cmd=null;e.care=true;e.beh='romp';const c=clampFloor(e.x+rr(-90,90),e.y+rr(-30,30));e.tx=c[0];e.ty=c[1];e.restPose='sit';e.until=now+2600;spawnFx('spark',e.x,e.y-30,4);}
-      SFX.puppySqueak();log(k.name+' pounces on the '+T.name.toLowerCase()+' and drags it in a circle, growling a tiny growl.');missionEvent('toy');break;}
+      if(pup)SFX.puppySqueak();else SFX.woof(age<30?320:210,1);log(pup?k.name+' pounces on the '+T.name.toLowerCase()+' and drags it in a circle, growling a tiny growl.':k.name+' grabs the '+T.name.toLowerCase()+' and shakes it, tail going round like a propeller.');missionEvent('toy');break;}
   }
   k.bond=st.bond;s.ap-=cost;render();save();
 }
 function closeDogMenu(){$('#dogMenu').classList.remove('open');}
 $('#dogMenu').addEventListener('click',e=>{
   const b=e.target.closest('[data-dog]');if(!b||b.disabled)return;const k=b.getAttribute('data-dog');
-  if(G3.on&&(k.indexOf('out:')===0||k.indexOf('act:')===0||(k.indexOf('toy:')===0&&selInfo()&&selInfo().kind==='pup'))){closeDogMenu();menuCmd(k);return;}
+  if(G3.on&&(k.indexOf('out:')===0||k.indexOf('act:')===0||(k.indexOf('toy:')===0&&selInfo()&&selInfo().kind!=='main'))){closeDogMenu();menuCmd(k);return;}
   if(k==='toys'){openToyMenu(anim.x,anim.y-90*dogScale());return;}
   if(k.indexOf('pup:')===0){const p=k.split(':'),i=+p[1];
     if(p[2]==='toys'){const e=pupEnt(i),owned=TOY_KEYS.filter(t=>state.toys[t]);if(e)showMenu(owned.map(t=>['pup:'+i+':toy:'+t,TOYS[t].name,'1 energy',state.ap>=1]),e.x,e.y-80*entScale(e)-8);return;}
@@ -2173,7 +2182,7 @@ function build3D(s){
   const glass=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.0),G3.sky);at(glass,wx,1.65,.02);
   add(root,glass,at(box(1.44,.08,.1,'#e8dcc4'),wx,2.19,.05),at(box(1.44,.08,.1,'#e8dcc4'),wx,1.11,.05),at(box(.08,1.1,.1,'#e8dcc4'),wx-.68,1.65,.05),at(box(.08,1.1,.1,'#e8dcc4'),wx+.68,1.65,.05),at(box(.05,1.0,.06,'#e8dcc4'),wx,1.65,.04),
     at(box(1.6,.06,.24,'#e8dcc4'),wx,1.08,.12),at(cyl(.09,.07,.16,'#c9774e'),wx+.45,1.19,.12),at(sph(.13,'#5fae6e'),wx+.45,1.36,.12));
-  const sq=grp();add(sq,at(sph(.07,'#a0643c'),0,.07,0),at(sph(.045,'#a0643c'),.06,.15,0),at(sph(.06,'#b8784a'),-.08,.12,0));sq.position.set(wx-.4,1.11,.1);sq.visible=false;root.add(sq);G3.squirrel=sq;
+  const sq=grp();add(sq,at(sph(.07,'#a0643c'),0,.07,0),at(sph(.05,'#a0643c'),.06,.16,0),at(sph(.065,'#b8784a'),-.09,.12,0),at(sph(.06,'#b8784a'),-.11,.22,0),at(sph(.018,'#a0643c'),.07,.215,.025),at(sph(.018,'#a0643c'),.07,.215,-.025),at(sph(.012,'#1d1b33'),.1,.17,.03),at(sph(.012,'#1d1b33'),.1,.17,-.03),at(sph(.025,'#7a4a2a'),.11,.12,0));sq.scale.setScalar(1.9);sq.position.set(wx-.4,1.11,.14);sq.visible=false;root.add(sq);G3.squirrel=sq;
   /* picture on the left wall */
   add(root,at(box(.04,.7,.9,'#e8dcc4'),.03,1.75,S*.16),at(new THREE.Mesh(new THREE.PlaneGeometry(.78,.58),new THREE.MeshBasicMaterial({map:textTex([{t:'⌂',f:'bold 120px Georgia'}],256,190,'#5b8def','#f3b354')})),.055,1.75,S*.16));
   root.children[root.children.length-1].rotation.y=Math.PI/2;
@@ -2419,6 +2428,8 @@ function pick3D(e){
   const r=G3.r.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
   G3.ray.setFromCamera(v,G3.cam);
   closeDogMenu();closeRing();
+  /* out of energy: a tap on the bed always means bedtime, even with a dog curled up on it */
+  if(R().ap<=0){const hb=G3.ray.intersectObjects(G3.root.children,true).find(h=>{let o=h.object;while(o&&!o.userData.item)o=o.parent;return o&&o.userData.item==='bed';});if(hb){itemTap3D('bed');return;}}
   /* dogs first: they are small, so use a generous radius around each one */
   let best=null,bd=1e9;
   Object.values(G3.dogs).forEach(g=>{if(g.hidden||!g.head)return;const c=new THREE.Vector3(g.X,.35*g.sc,g.Z);const d=G3.ray.ray.distanceToPoint(c);const lim=.55*Math.max(.55,g.sc);if(d<lim&&d<bd){bd=d;best=g;}});
@@ -2454,31 +2465,48 @@ const NEED_DEF=[['health','heart','#8ccba0','Health'],['food','bowl','#f0945b','
 function R(){return state.__real||state;}
 
 /* ---------- which dog is selected, and puppies as full subjects ---------- */
-function ensurePupStats(k){if(!k.stats||typeof k.stats!=='object')k.stats={};const d={food:70,water:70,fun:50,clean:70,bond:typeof k.bond==='number'?k.bond:0,health:80};for(const x in d)if(typeof k.stats[x]!=='number')k.stats[x]=d[x];k.bond=k.stats.bond;return k.stats;}
+function ensurePupStats(k){if(!k.stats||typeof k.stats!=='object')k.stats={};const d={food:70,water:70,fun:50,clean:70,bond:typeof k.bond==='number'?k.bond:(k.born!==undefined?30:0),health:80};for(const x in d)if(typeof k.stats[x]!=='number')k.stats[x]=d[x];k.bond=k.stats.bond;return k.stats;}
 function selInfo(id){
   const s=R();id=id||sel;
   if(id==='main')return {id:'main',kind:'main',name:s.name,fur:s.fur,look:s.look,sex:'girl'};
   const p=id.split(':'),i=+p[1];
   if(p[0]==='p'&&s.litter&&s.litter.kittens[i]){const k=s.litter.kittens[i];ensurePupStats(k);return {id:id,kind:'pup',i:i,k:k,name:k.name,fur:k.fur,look:k.look,sex:k.sex,age:s.day-s.litter.born};}
-  if(p[0]==='h'&&s.household[i]){const h=s.household[i];return {id:id,kind:'house',i:i,h:h,name:h.name,fur:h.fur,look:h.look,sex:h.sex,age:s.day-h.born};}
+  if(p[0]==='h'&&s.household[i]){const h=s.household[i];ensurePupStats(h);return {id:id,kind:'house',i:i,h:h,k:h,name:h.name,fur:h.fur,look:h.look,sex:h.sex,age:s.day-h.born};}
   return null;
 }
 function needsOf(info){const s=R();
   if(info.kind==='main')return {health:s.health,food:s.stats.food,water:s.stats.water,fun:s.stats.fun,clean:s.stats.clean,bond:s.stats.bond};
-  if(info.kind==='pup'){const st=info.k.stats;return {health:st.health,food:st.food,water:st.water,fun:st.fun,clean:st.clean,bond:st.bond};}
+  if(info.kind==='pup'||info.kind==='house'){const st=info.k.stats;return {health:st.health,food:st.food,water:st.water,fun:st.fun,clean:st.clean,bond:st.bond};}
   return null;}
-function selectDog(id,openIt){if(!selInfo(id))id='main';sel=id;renderHUD();if(id.charAt(0)==='p')SFX.puppySqueak();if(openIt)openRing();}
+function selectDog(id,openIt){if(!selInfo(id))id='main';sel=id;renderHUD();if(id.charAt(0)==='p')SFX.puppySqueak();else if(id.charAt(0)==='h')SFX.woof(260,1);if(openIt)openRing();}
+/* every dog's age in days on the puppy clock: 5 days to a month. The main dog arrived at about a month old. */
+function ageD(inf){const s=R();return !inf||inf.kind==='main'?DAYS_PER_MONTH+(s.day-1):inf.age;}
+function entOf(inf){return inf?crowd.find(c=>c.kind===inf.kind&&c.i===inf.i):null;}
+/* tricks need a little growing up first */
+const TRICK_AGE={come:0,sit:5,speak:5,jump:5,run:5,spin:10,stay:10,paw:10,beg:10,bow:10,fetch:10,roll:12,dead:12};
+function ageWhy(d){return d<=5?'From 1 month':d<=10?'From 2 months':'From 10 weeks';}
+/* text written for a girl, turned round for a boy */
+const HER_OBJ=new Set('a an the to up out in on off down over with for from again too and or but as at into onto round around away home through all every one some that this very so more close closer first last now then there here before after while until like if when gently softly carefully twice once properly is was'.split(' '));
+const HER_VERB=new Set('let lets watch watched watching make made help helped see saw hear heard'.split(' '));
+function forSex(text,sex){if(sex!=='boy'||!text)return text;
+  return String(text).replace(/\b(she|herself|hers|her|girl)\b(\s*)([A-Za-z\u00C0-\u017F']*)/gi,(m,w,sp,nx,off,str)=>{
+    const lw=w.toLowerCase(),cap=w.charAt(0)!==lw.charAt(0);let r;
+    if(lw==='she')r='he';else if(lw==='herself')r='himself';else if(lw==='hers')r='his';else if(lw==='girl')r='boy';
+    else{const prev=(str.slice(0,off).match(/([A-Za-z']+)\W*$/)||[])[1];const obj=!nx||HER_OBJ.has(nx.toLowerCase())||!!(prev&&HER_VERB.has(prev.toLowerCase()));r=obj?'him':'his';}
+    if(cap)r=r.charAt(0).toUpperCase()+r.slice(1);return r+sp+nx;});}
+function subjSex(){return state&&state.sex==='boy'?'boy':'girl';}
 /* While a puppy does a walk, a vet visit or a mini-game, `state` points at a view of the
    puppy: its name, coat, needs and age, with money, energy and the journal still shared. */
-function pupView(i){
-  const real=R(),k=real.litter.kittens[i];ensurePupStats(k);
-  const over={name:k.name,fur:k.fur,look:k.look,stats:k.stats,health:k.stats.health,vaccinated:!!k.vaccinated,sick:!!k.sick,pregnant:null,spayed:true,__pupAge:real.day-real.litter.born,__pup:i};
+function pupView(i){return compView(selInfo('p:'+i));}
+function compView(inf){
+  const real=R(),k=inf.k;ensurePupStats(k);
+  const over={name:k.name,fur:k.fur,look:k.look,sex:k.sex||'girl',stats:k.stats,health:k.stats.health,vaccinated:!!k.vaccinated,sick:!!k.sick,pregnant:null,spayed:true,__pupAge:inf.age,__rec:k,__inf:inf};
   return new Proxy(real,{get(t,p){if(p==='__real')return t;if(Object.prototype.hasOwnProperty.call(over,p))return over[p];return t[p];},
     set(t,p,v){if(Object.prototype.hasOwnProperty.call(over,p)){over[p]=v;if(p==='health')k.stats.health=v;else if(p==='vaccinated')k.vaccinated=v;else if(p==='sick')k.sick=v;else if(p==='look')k.look=v;return true;}t[p]=v;return true;},
     has(t,p){return Object.prototype.hasOwnProperty.call(over,p)||(p in t);}});
 }
-function beginSubject(){const inf=selInfo();if(inf&&inf.kind==='pup'){state=pupView(inf.i);return true;}return false;}
-function endSubject(){if(state&&state.__real){const v=state;state=v.__real;if(state.litter&&state.litter.kittens[v.__pup]){const k=state.litter.kittens[v.__pup];k.bond=k.stats.bond;}save();renderHUD();}}
+function beginSubject(){const inf=selInfo();if(inf&&inf.kind!=='main'){state=compView(inf);return true;}return false;}
+function endSubject(){if(state&&state.__real){const v=state;state=v.__real;const k=v.__rec;if(k&&k.stats)k.bond=k.stats.bond;save();renderHUD();}}
 
 /* ---------- status, picker, thought ---------- */
 function pipRow(s){let p='';for(let i=0;i<Math.max(s.apMax,s.ap);i++)p+='<i class="'+(i<s.ap?'on':'')+'"></i>';return p;}
@@ -2487,7 +2515,7 @@ function renderHUD(){
   if(!selInfo(sel))sel='main';
   $('#plaque').innerHTML='<div class="pname">'+esc(s.name)+'</div><div class="pchap">'+esc(chapterOf(s))+'</div>'
     +'<div class="prow"><span>'+ic('cal')+'Day <b>'+s.day+'</b></span><span>'+STAGES[st].label+', <b>'+ageText(s)+'</b></span><span>'+ic('coin')+'<b>'+s.money+'</b> coins</span><span>'+ic('heart')+'Friends <b>'+(s.friendship||0)+'</b></span></div>'
-    +'<div class="prow energy3"><span>'+ic('bolt')+'Energy</span><span class="pips">'+pipRow(s)+'</span><span><b>'+s.ap+'</b> left · tap the bed to end the day</span></div>';
+    +'<div class="prow energy3"><span>'+ic('bolt')+'Energy</span><span class="pips">'+pipRow(s)+'</span><span><b>'+s.ap+'</b> left<span class="hint"> · tap the bed to end the day</span></span></div>';
   const dogs=[selInfo('main')];if(s.litter)s.litter.kittens.forEach((k,i)=>dogs.push(selInfo('p:'+i)));s.household.forEach((h,i)=>dogs.push(selInfo('h:'+i)));
   $('#picker').innerHTML=dogs.map(d=>'<button class="pk'+(d.id===sel?' on':'')+'" data-sel="'+d.id+'" aria-pressed="'+(d.id===sel)+'"><span class="dot" style="background:'+(FURS[d.fur]||FURS.golden).base+';border-color:'+((FURS[d.fur]||FURS.golden).belly)+'"></span>'+esc(d.name)+(d.kind!=='main'?' <small>'+(d.sex==='girl'?'♀':'♂')+'</small>':'')+'</button>').join('');
   const inf=selInfo();
@@ -2499,20 +2527,24 @@ function renderHUD(){
     if(s.spayed)chips.push('Spayed');}
   else if(inf.kind==='pup'){const a=inf.age;sub=(a<10?'Baby puppy':'Puppy')+' · '+(a<5?a+(a===1?' day':' days'):Math.floor(a/5)+(Math.floor(a/5)===1?' month':' months'))+' · bond '+Math.round(inf.k.stats.bond);
     chips.push(inf.k.vaccinated?'Vaccinated':a<10?'Vaccine from 2 months':'Needs vaccine');if(inf.k.sick)chips.push('Unwell');chips.push('Leaves home in '+(PUP_DAYS-a)+' days');}
-  else{sub='Lives here · '+(inf.age<30?'puppy':inf.age<60?'young dog':'grown dog');}
+  else{const a=inf.age;sub='Lives here · '+(a<30?'puppy':a<60?'young dog':'grown dog')+' · bond '+Math.round(inf.k.stats.bond);
+    chips.push(inf.k.vaccinated?'Vaccinated':a<10?'Vaccine from 2 months':'Needs vaccine');if(inf.k.sick)chips.push('Unwell');}
   $('#selcard').innerHTML='<div class="sname">'+esc(inf.name)+(inf.kind!=='main'?' <small>'+(inf.sex==='girl'?'♀':'♂')+'</small>':'')+'</div><div class="ssub">'+esc(sub)+'</div>'+(chips.length?'<div class="schips">'+chips.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>':'')
-    +'<button class="btn small" data-hud="ring">'+(inf.kind==='house'?'Pet or dress up':'Tricks and care')+'</button>';
-  $('#thought').textContent=inf.kind==='main'?thoughtOf(s):inf.kind==='pup'?pupThought(inf):inf.name+' is snoozing in a patch of sun, one ear twitching.';
+    +'<button class="btn small" data-hud="ring">Tricks and care</button>';
+  $('#thought').textContent=inf.kind==='main'?thoughtOf(s):pupThought(inf);
   const n=needsOf(inf);
   $('#needs').innerHTML=n?NEED_DEF.map(d=>{const v=Math.round(n[d[0]]);return '<span class="nd'+(v<30?' low':'')+'" title="'+d[3]+' '+v+'">'+ic(d[1],d[2])+'<b>'+v+'</b></span>';}).join(''):'';
   $('#needs').style.display=n?'':'none';
+  const ph=$('#plaque').offsetHeight;if(ph)$('#hud').style.setProperty('--ph',ph+'px');
   if(typeof renderMissions==='function')renderMissions();
   if(typeof renderEvent==='function')renderEvent();
 }
 function pupThought(inf){const k=inf.k,st=k.stats,a=inf.age;
   const low=[['food',st.food,k.name+' is chewing your sleeve. Hungry.'],['water',st.water,k.name+' licks the empty bowl, hopefully.'],['clean',st.clean,k.name+' rolled in something. Brush time.'],['fun',st.fun,k.name+' is bored and nibbling a sibling\'s ear.']].sort((x,y)=>x[1]-y[1])[0];
   if(low[1]<35)return low[2];
-  return a<5?k.name+' is a warm, squeaking bean. Eyes not open yet.':a<10?k.name+' wobbles after '+R().name+' and falls over its own paws.':k.name+' races round the rug and pounces on everything that moves.';}
+  const his=k.sex==='girl'?'her':'his';
+  if(inf.kind==='house')return a<30?k.name+' is chewing '+his+' own tail with great focus.':k.name+' is snoozing in a patch of sun, one ear twitching.';
+  return a<5?k.name+' is a warm, squeaking bean. Eyes not open yet.':a<10?k.name+' wobbles after '+R().name+' and falls over '+his+' own paws.':k.name+' races round the rug and pounces on everything that moves.';}
 
 /* ---------- per-frame: tags, needs and the ring follow the dogs ---------- */
 function hudTick(now){
@@ -2526,7 +2558,7 @@ function hudTick(now){
     if(el.textContent!==it.g.name)el.textContent=it.g.name;el.classList.toggle('on',it.g.sel===sel);
     el.style.transform='translate('+it.x.toFixed(0)+'px,'+y.toFixed(0)+'px) translate(-50%,-100%)';
     el.dataset.lead=(it.y-y>4)?'1':'';el.style.setProperty('--lead',(it.y-y).toFixed(0)+'px');
-    if(it.g.sel===sel){const nd=$('#needs');nd.style.transform='translate('+it.x.toFixed(0)+'px,'+(y-18).toFixed(0)+'px) translate(-50%,-100%)';}
+    if(it.g.sel===sel){const nd=$('#needs'),hw=nd.offsetWidth/2+6,nx=Math.max(hw,Math.min(nd.parentNode.clientWidth-hw,it.x));nd.style.transform='translate('+nx.toFixed(0)+'px,'+(y-18).toFixed(0)+'px) translate(-50%,-100%)';}
   });
   Array.prototype.slice.call(layer.children).forEach(el=>{if(!keep[el.id])el.remove();});
   const sg=gs.find(g=>g.sel===sel);
@@ -2550,28 +2582,26 @@ function fx3(kind,x,y,n){
 let ringTab='tricks';
 function ringItems(tab){
   const s=R(),inf=selInfo();if(!inf)return [];
-  const ap=s.ap>=1,baby=inf.kind==='main'?stageOf(s)==='baby':inf.age<10,tiny=inf.kind==='pup'&&inf.age<5;
+  const ad=ageD(inf),ap=s.ap>=1,baby=ad<10,tiny=ad<5,comp=inf.kind!=='main';
   const T=(k,l,ok,why)=>({k:k,l:l,ok:ok!==false,why:why||''});
-  if(inf.kind==='house')return [T('pet','Pet'),T('dress','Dress up')];
   if(tab==='tricks'){
-    const lim=tiny?'Too little. Tricks start at 1 month.':'';
-    return [T('come','Come'),T('sit','Sit',!tiny,lim),T('stay','Stay',!tiny,lim),T('paw','Shake paw',!tiny,lim),T('roll','Roll over',!tiny,lim),T('spin','Spin',!tiny,lim),
-      T('speak','Speak',!tiny,lim),T('dead','Play dead',!tiny,lim),T('beg','Beg',!tiny,lim),T('bow','Play bow',!tiny,lim),T('jump','Jump',!tiny,lim),T('run','Zoomies',!tiny,lim),T('fetch','Fetch',!baby,'From 2 months.')];}
+    const L={come:'Come',sit:'Sit',stay:'Stay',paw:'Shake paw',roll:'Roll over',spin:'Spin',speak:'Speak',dead:'Play dead',beg:'Beg',bow:'Play bow',jump:'Jump',run:'Zoomies',fetch:'Fetch'};
+    return Object.keys(L).map(k=>T(k,L[k],ad>=TRICK_AGE[k],ageWhy(TRICK_AGE[k])+'. '+inf.name+' is still too little.'));}
   if(tab==='care'){
     const owned=TOY_KEYS.filter(k=>s.toys[k]).length;
-    if(inf.kind==='pup'){const k=inf.k,fed=k.fedDay===s.day;return [T('pet','Pet'),T('cuddle','Cuddle · 1',ap),T('brush','Brush · 1',ap),T('feed',(baby?'Bottle':'Feed')+' · 1',ap&&!fed&&(baby?s.kitchen.milk>0:s.kitchen.food>0),fed?'Full for today.':baby?'No milk in the kitchen.':'No food in the kitchen.'),T('water','Water · 1',ap),T('treat','Treat',!baby&&s.inv.treats>0,baby?'From 2 months.':'No treats left.'),T('toys','Toys',!tiny&&owned>0,tiny?'From 1 month.':'No toys yet.'),T('dress','Dress up')];}
+    if(comp){const k=inf.k,fed=k.fedDay===s.day;return [T('pet','Pet'),T('cuddle','Cuddle · 1',ap),T('brush','Brush · 1',ap),T('feed',(baby?'Bottle':'Feed')+' · 1',ap&&!fed&&(baby?s.kitchen.milk>0:s.kitchen.food>0),fed?'Full for today.':baby?'No milk in the kitchen.':'No food in the kitchen.'),T('water','Water · 1',ap),T('treat','Treat',!baby&&s.inv.treats>0,baby?'From 2 months.':'No treats left.'),T('toys','Toys',!tiny&&owned>0,tiny?'From 1 month.':'No toys yet.'),T('dress','Dress up')];}
     return [T('pet','Pet'),T('cuddle','Cuddle · 1',ap),T('brush','Brush · 1',ap),T('feed',(baby?'Bottle':'Feed')+' · 1',ap),T('water','Water · 1',ap),T('treat','Treat',s.inv.treats>0,'No treats left.'),T('toys','Toys',owned>0,'No toys yet.'),T('dress','Dress up')];}
   if(tab==='toys')return TOY_KEYS.filter(k=>s.toys[k]).map(k=>T('toy:'+k,TOYS[k].name+' · 1',ap));
   /* outings */
-  const sm=inf.kind==='pup'&&inf.age<10;
+  const sm=comp&&baby;
   return [T('walk','Walk · 1',ap&&!sm,sm?'From 2 months.':''),T('visit','Neighbours · 1',ap&&!baby,'From 2 months.'),T('vet','Vet · 1',ap),T('laser','Catch the treat · 1',ap&&!tiny,'From 1 month.'),T('string','Ball on a string · 1',ap&&!tiny,'From 1 month.')];
 }
 function openRing(tab){
-  const inf=selInfo();if(!inf||!G3.on)return;ringTab=tab||(inf.kind==='house'?'care':ringTab==='toys'?'care':ringTab);
+  const inf=selInfo();if(!inf||!G3.on)return;ringTab=tab||(ringTab==='toys'?'care':ringTab);
   const items=ringItems(ringTab),n=items.length,R0=n>9?112:96;
-  let h='<div class="rcenter"><b>'+esc(inf.name)+'</b><div class="rtabs">'+(inf.kind==='house'?'':['tricks','care','out'].map(t=>'<button data-rtab="'+t+'" class="'+(ringTab===t||(ringTab==='toys'&&t==='care')?'on':'')+'">'+({tricks:'Tricks',care:'Care',out:'Out'})[t]+'</button>').join(''))+'</div><button class="rclose" data-rk="close" aria-label="Close">'+ic('x')+'</button></div>';
+  let h='<div class="rcenter"><b>'+esc(inf.name)+'</b><div class="rtabs">'+['tricks','care','out'].map(t=>'<button data-rtab="'+t+'" class="'+(ringTab===t||(ringTab==='toys'&&t==='care')?'on':'')+'">'+({tricks:'Tricks',care:'Care',out:'Out'})[t]+'</button>').join('')+'</div><button class="rclose" data-rk="close" aria-label="Close">'+ic('x')+'</button></div>';
   items.forEach((it,i)=>{const a=-Math.PI/2+i*Math.PI*2/n,x=Math.cos(a)*R0,y=Math.sin(a)*R0*.86;
-    h+='<button class="rb'+(it.ok?'':' off')+'" data-rk="'+it.k+'" title="'+esc(it.ok?it.l:it.why)+'" style="transform:translate(calc('+x.toFixed(0)+'px - 50%),calc('+y.toFixed(0)+'px - 50%))">'+esc(it.l)+'</button>';});
+    h+='<button class="rb'+(it.ok?'':' off')+'" data-rk="'+it.k+'" title="'+esc(it.ok?it.l:it.why)+'" style="transform:translate(calc('+x.toFixed(0)+'px - 50%),calc('+y.toFixed(0)+'px - 50%))">'+esc(it.l)+(it.ok||!it.why?'':'<small>'+esc(it.why.split('.')[0])+'</small>')+'</button>';});
   if(!n)h+='<p class="rnone">Nothing here yet.</p>';
   const rg=$('#ring');rg.innerHTML=h;rg.classList.add('open');hudTick(performance.now());
 }
@@ -2583,16 +2613,15 @@ function ringDo(k){
   if(k==='toys'){openRing('toys');return;}
   closeRing();
   if(k==='dress'){openWardrobe(inf.kind==='main'?'main':inf.kind==='pup'?'p:'+inf.i:'h:'+inf.i);return;}
-  if(inf.kind==='house'){if(k==='pet'){const e=crowd.find(c=>c.kind==='house'&&c.i===inf.i);if(e){spawnFx('heart',e.x,e.y-50,4);SFX.woof(entAge(e)<30?320:210,1);e.beh='sit';e.tx=e.x;e.ty=e.y;e.restPose='sit';e.until=performance.now()+2500;}}return;}
   const TRICKS=['come','sit','stay','paw','roll','spin','speak','dead','beg','bow','jump','run','fetch'];
-  if(TRICKS.indexOf(k)>=0){if(inf.kind==='main')mainTrick(k);else pupTrick(inf.i,k);if(typeof missionEvent==='function')missionEvent('trick',k);return;}
+  if(TRICKS.indexOf(k)>=0){if(inf.kind==='main')mainTrick(k);else compTrick(inf,k);if(typeof missionEvent==='function')missionEvent('trick',k);return;}
   if(inf.kind==='main'){
     if(k==='pet')petDog();else if(k.indexOf('toy:')===0)playToy(k.slice(4));
     else if(k==='visit'||k==='walk'||k==='vet'||k==='laser'||k==='string'||k==='cuddle'||k==='brush'||k==='feed'||k==='water'||k==='treat')act(k);
     return;}
-  /* a puppy */
-  if(k==='pet'||k==='cuddle'||k==='brush'||k==='feed'||k==='treat'||k==='water'){pupCare(inf.i,k);return;}
-  if(k.indexOf('toy:')===0){pupCare(inf.i,'toy',k.slice(4));return;}
+  /* a puppy, or a dog who lives here */
+  if(k==='pet'||k==='cuddle'||k==='brush'||k==='feed'||k==='treat'||k==='water'){compCare(inf,k);return;}
+  if(k.indexOf('toy:')===0){compCare(inf,'toy',k.slice(4));return;}
   if(['walk','visit','vet','laser','string'].indexOf(k)>=0){beginSubject();act(k);if(!$('#modal').classList.contains('open'))endSubject();return;}
 }
 
@@ -2614,16 +2643,17 @@ function mainTrick(k){
   playBonus();
 }
 /* ---------- puppies take commands too ---------- */
-function pupTrick(i,k){
-  const e=pupEnt(i),s=R();if(!e)return;const k0=s.litter.kittens[i];ensurePupStats(k0);
-  const sq=()=>SFX.puppySqueak();
+function pupTrick(i,k){compTrick(selInfo('p:'+i),k);}
+function compTrick(inf,k){
+  const e=entOf(inf),s=R();if(!e||!inf)return;const k0=inf.k;ensurePupStats(k0);
+  const sq=inf.kind==='pup'?()=>SFX.puppySqueak():()=>SFX.woof(inf.age<30?320:210,1);
   let q;
   if(k==='come'){const p=isoP(.7,.74);q=[{t:'walk',x:p[0],y:p[1],speed:2},{t:'wait',ms:1300,on:()=>{sq();spawnFx('heart',p[0],p[1]-40,2);}}];}
   else if(k==='jump')q=[{t:'wait',ms:520,jump:34,pose:'sit',on:()=>SFX.boing()},{t:'wait',ms:480,jump:26,pose:'sit'},{t:'wait',ms:500,pose:'sit'}];
   else if(k==='run'){q=[0,1,2].map(()=>{const p=randomNear({x:e.x,y:e.y},200);return {t:'walk',x:p[0],y:p[1],speed:3};});}
   else if(k==='fetch'){const p=randomNear({x:e.x,y:e.y},220);throwBall2(e,p);q=[{t:'wait',ms:500},{t:'walk',x:p[0],y:p[1],speed:2.6},{t:'wait',ms:900,on:()=>{sq();spawnFx('spark',p[0],p[1]-30,3);},after:()=>{anim.ball=null;}}];}
   else if(k==='sit')q=[{t:'wait',ms:2600,pose:'sit',on:sq}];
-  else{const T=TRICK_STEPS[k];if(!T)return;if(T.txt)sayAt('p:'+i,T.txt,T.ms);q=[{t:'wait',ms:T.ms,pose:T.pose,trick:T.trick,on:sq}];}
+  else{const T=TRICK_STEPS[k];if(!T)return;if(T.txt)sayAt(inf.id,T.txt,T.ms);q=[{t:'wait',ms:T.ms,pose:T.pose,trick:T.trick,on:sq}];}
   e.cmd=q;
   if(k0.playDay!==s.day){k0.playDay=s.day;k0.playN=0;}
   if(k0.playN<5){k0.playN++;k0.stats.fun=clamp(k0.stats.fun+3);if(k0.playN%2)k0.stats.bond=clamp(k0.stats.bond+1);k0.bond=k0.stats.bond;save();renderHUD();}
@@ -2644,8 +2674,7 @@ function sayAt(id,text,ms){const layer=$('#fx3');if(!layer)return;const el=docum
 /* ---------- tapping the floor and the furniture ---------- */
 function floorTap(x,y){
   const inf=selInfo();
-  if(inf&&inf.kind==='pup'){const e=pupEnt(inf.i);if(e){const c=clampFloor(x,y);ring3D(c[0],c[1]);e.cmd=[{t:'walk',x:c[0],y:c[1],speed:1.8},{t:'wait',ms:900,on:()=>SFX.puppySqueak()}];}return;}
-  if(inf&&inf.kind==='house'){sel='main';renderHUD();}
+  if(inf&&inf.kind!=='main'){const e=entOf(inf);if(e){const c=clampFloor(x,y);ring3D(c[0],c[1]);e.cmd=[{t:'walk',x:c[0],y:c[1],speed:1.8},{t:'wait',ms:900,on:()=>inf.kind==='pup'?SFX.puppySqueak():SFX.woof(inf.age<30?320:210,1)}];}return;}
   mode='come';sceneCommand(x,y);
 }
 function menuAt(items,X,Y,Z){const p=proj(new THREE.Vector3(X,Y,Z));const host=$('#scene').getBoundingClientRect(),pr=$('#scenePanel').getBoundingClientRect();
@@ -2654,24 +2683,24 @@ function objPos(id){const o=G3.pick.find(x=>x.userData.item===id);if(!o)return [
 function itemTap3D(id){
   const s=R(),inf=selInfo(),who=inf?inf.name:s.name,ap=s.ap>=1;
   const p=objPos(id);
-  if(id==='door'){const sm=inf&&inf.kind==='pup'&&inf.age<10,bb=inf&&(inf.kind==='main'?stageOf(s)==='baby':inf.kind==='pup'&&inf.age<10);
-    if(inf&&inf.kind==='house'){toast('Pick '+s.name+' or a puppy for walks.');return;}
+  const ad=ageD(inf),comp=inf&&inf.kind!=='main';
+  if(id==='door'){const sm=comp&&ad<10,bb=ad<10;
     menuAt([['','Front door · '+who],['out:walk','Walk '+who,'1 energy',ap&&!sm],['out:visit','Visit the neighbours','1 energy',ap&&!bb]],p[0],p[1],p[2]);return;}
-  if(id==='phone'){menuAt([['','Phone and calendar'],['out:vet','Call the vet for '+who,'1 energy',ap&&inf.kind!=='house'],['act:work','Pick up a shift','2 energy, +25 coins',s.ap>=2]],p[0],p[1],p[2]);return;}
-  if(id==='toybox'){const owned=TOY_KEYS.filter(k=>s.toys[k]),tiny=inf&&inf.kind==='pup'&&inf.age<5;
-    menuAt([['','Toys and games · '+who]].concat(owned.map(k=>['toy:'+k,TOYS[k].name,'1 energy',ap&&!tiny&&inf.kind!=='house'])).concat([['out:laser','Catch the treat','mini-game, 1 energy',ap&&!tiny&&inf.kind!=='house'],['out:string','Ball on a string','mini-game, 1 energy',ap&&!tiny&&inf.kind!=='house']]),p[0],p[1],p[2]);return;}
+  if(id==='phone'){menuAt([['','Phone and calendar'],['out:vet','Call the vet for '+who,'1 energy',ap],['act:work','Pick up a shift','2 energy, +25 coins',s.ap>=2]],p[0],p[1],p[2]);return;}
+  if(id==='toybox'){const owned=TOY_KEYS.filter(k=>s.toys[k]),tiny=comp&&ad<5;
+    menuAt([['','Toys and games · '+who]].concat(owned.map(k=>['toy:'+k,TOYS[k].name,'1 energy',ap&&!tiny])).concat([['out:laser','Catch the treat','mini-game, 1 energy',ap&&!tiny],['out:string','Ball on a string','mini-game, 1 energy',ap&&!tiny]]),p[0],p[1],p[2]);return;}
   if(id==='wardrobe'){openWardrobe(inf.kind==='main'?'main':inf.kind==='pup'?'p:'+inf.i:'h:'+inf.i);return;}
   if(id==='shop'){openShop();return;}
   if(id==='bed'){if(s.ap>0)menuAt([['bedtime','Bedtime',s.ap+' energy unused',true],['cancel','Not yet','keep playing',true]],p[0],p[1],p[2]);else goToBed();return;}
-  if((id==='food'||id==='water')&&inf&&inf.kind==='pup'){pupCare(inf.i,id==='food'?'feed':'water');return;}
+  if((id==='food'||id==='water')&&comp){compCare(inf,id==='food'?'feed':'water');return;}
   itemTap(id==='booth'?'litter':id,null);
 }
 /* menu clicks from the item menus above */
 function menuCmd(k){
   const inf=selInfo();
-  if(k.indexOf('out:')===0){const a=k.slice(4);if(inf&&inf.kind==='pup'){beginSubject();act(a);if(!$('#modal').classList.contains('open'))endSubject();}else act(a);return true;}
+  if(k.indexOf('out:')===0){const a=k.slice(4);if(inf&&inf.kind!=='main'){beginSubject();act(a);if(!$('#modal').classList.contains('open'))endSubject();}else act(a);return true;}
   if(k.indexOf('act:')===0){act(k.slice(4));return true;}
-  if(k.indexOf('toy:')===0&&inf&&inf.kind==='pup'){pupCare(inf.i,'toy',k.slice(4));return true;}
+  if(k.indexOf('toy:')===0&&inf&&inf.kind!=='main'){compCare(inf,'toy',k.slice(4));return true;}
   return false;
 }
 
@@ -2834,7 +2863,7 @@ $('#hud').addEventListener('click',e=>{
     else if(d.tool==='missions'){const m=msOf(R());m.open=!m.open;save();renderMissions();}
     return;}
   if(d.set){$('#settings').classList.remove('open');const s=R();
-    if(d.set==='sound'){s.sound=s.sound===false?true:false;save();if(s.sound!==false)SFX.yip();}
+    if(d.set==='sound'){s.sound=s.sound===false?true:false;save();if(s.sound!==false)SFX.yip();toast(s.sound===false?'Sound off':'Sound on');}
     else if(d.set==='full')toggleFull();
     else if(d.set==='save')openSaveMenu();
     else if(d.set==='new')openModal('<h2>Start over?</h2><p>This erases '+esc(s.name)+'\'s story and starts a new rainy night.</p><div class="row"><button class="btn primary" data-do="yes">Start over</button><button class="btn" data-do="close">Keep playing</button></div>',{yes:()=>{state=newState();sel='main';closeModal();save();render();}});
