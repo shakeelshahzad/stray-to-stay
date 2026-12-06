@@ -29,3 +29,4 @@ Settings → Pages → Deploy from branch → `main` / root.
 Each game saves in the browser (localStorage). Saves do not move between
 sites on their own. To carry progress over, use the game's save-to-file
 button, then load that file on the new site.
+
