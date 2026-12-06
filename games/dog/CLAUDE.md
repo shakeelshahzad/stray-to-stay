@@ -2,9 +2,6 @@
 
 A browser game for children. On a rainy night the player finds a month-old stray puppy under a parked car on Elm Street, names her, and raises her in a small flat. She grows up, may have puppies, and the player cares for the puppies and decides where each one goes at three months: sell, gift to a friend, or keep as a household dog. Tone: warm, gentle, a little funny. Nothing scary; illness and the game-over are soft.
 
-- Live artifact: "Stray to Stay: Dog", https://claude.ai/artifact/8fi5fkwiu4KnxgXwSVAF62 (slug `3e178cf6-0d05-452c-9874-90ed041c0c63`, shared with the org, so republish with `shared_live: "org"`).
-- Republish from the committed `games/dog/index.html` with `publish_files` (`as: "index.html"`).
-
 ## Before you change anything
 
 - Feature rules, numbers and a check for each feature: [docs/FEATURES.md](docs/FEATURES.md). Read the section for every feature you touch.

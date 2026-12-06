@@ -1,6 +1,6 @@
 # Cat game (Stray to Stay)
 
-Notes for working on `games/cat/`. The shared rules (git, testing in your own browser pane, publishing, saves) live in the root `CLAUDE.md`. This file covers only the cat game.
+Notes for working on `games/cat/`. The shared rules (git, testing in your own browser pane, saves) live in the root `CLAUDE.md`. This file covers only the cat game.
 
 ## What it is
 
@@ -13,7 +13,7 @@ A cosy care game for a young child (the user designed it to be easy for a 6-year
 ## Files
 
 - `index.html`: the whole game. CSS, HTML shell, then one IIFE script.
-- `three.min.js`: three.js r128, bundled so the artifact works offline. `start()` falls back to cdnjs if `window.THREE` is missing.
+- `three.min.js`: three.js r128, bundled so the game works offline. `start()` falls back to cdnjs if `window.THREE` is missing.
 
 ## Code map
 
@@ -71,8 +71,7 @@ How the layers fit:
   - Other: `friends`, `catches`, `giftThanks`, `sound` (false = muted), `log` (journal, max 120), `phase` (`intro`, `home`, `over`), `intro` (intro page 0-2).
 - `migrate(st)` fills every missing top-level field from `newState()`, then repairs kittens (`fixKitten`) and household cats (`fixHH`). It runs on boot and on every loaded file.
 - Rule for new fields: add them to `newState()` (or the `fix*` helper for nested records) with a default, and read them with a fallback. Never rename or remove a field. The user's real save is past day 17 and must keep loading.
-- File format (💾 button, `saveBlob`): `{"game":"stray-to-stay","version":1,"savedAt":"<ISO>","state":{...}}`, named `stray-to-stay-<name>-day<N>.json`. `parseSave` also accepts a bare state object. In the claude.ai viewer, saving goes through `window.claude.use('downloads')`, or shows a copyable save code. Load by file picker, paste code, or drag and drop a `.json` file.
-- `window.claude.hot.snapshot` keeps state across artifact republishes.
+- File format (💾 button, `saveBlob`): `{"game":"stray-to-stay","version":1,"savedAt":"<ISO>","state":{...}}`, named `stray-to-stay-<name>-day<N>.json`. `parseSave` also accepts a bare state object. Load by file picker, paste code, or drag and drop a `.json` file.
 
 ## Features: rules, numbers and how to verify
 
@@ -254,13 +253,8 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 
 ## Known gaps and ideas
 
-- Not tested yet: a real phone pinch, trackpad pinch inside the claude.ai viewer, audible sound, the no-WebGL message, game over, loading through the file picker.
+- Not tested yet: a real phone pinch, trackpad pinch, audible sound, the no-WebGL message, game over, loading through the file picker.
 - Household cats never have litters and share the mother's pantry and treats.
 - Kittens have no own health; they share `litter.health`.
 - The 2D drawing section holds dead code from the 2.5D version (`sceneSVG`, `drawToy`, the `hh:` branch in `itemTap`). Remove it only with a full test pass.
 - The needs bubble can still overlap another animal's name tag in a crowded room.
-
-## The artifact
-
-- Title "Stray to Stay", slug `888c1b30-504b-4a00-aea5-b06d729f93c3`, link https://claude.ai/artifact/Hrxta7zraGho7ZVq56qYYJ. It is shared with the org (`read: org`).
-- Republish after each commit with `publish_files` from `games/cat/`: `index.html` and `three.min.js`, `base_version` from `get_artifact`, and `shared_live: "org"`.

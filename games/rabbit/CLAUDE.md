@@ -1,6 +1,6 @@
 # Stray to Stay: Rabbit
 
-Everything lives in one file: `index.html` (CSS, HTML, then one script in an IIFE). The shared rules for git, testing, saves and publishing are in the root `CLAUDE.md`. This file covers only this game.
+Everything lives in one file: `index.html` (CSS, HTML, then one script in an IIFE). The shared rules for git, testing and saves are in the root `CLAUDE.md`. This file covers only this game.
 
 ## The game
 
@@ -218,7 +218,7 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
 
 ## Decisions the user made
 
-- **Real 3D.** The 3D view uses three.js 0.170.0 as an ES module from jsdelivr, which loads inside artifacts. It replaced the earlier 2.5D isometric view, which now serves only as the no-WebGL fallback.
+- **Real 3D.** The 3D view uses three.js 0.170.0 as an ES module from jsdelivr. It replaced the earlier 2.5D isometric view, which now serves only as the no-WebGL fallback.
 - **Clover hunt.** The clover hunt replaces "chase the light", and the user is happy with it.
 - **Gifts.** A kit given to a friend earns friendship and the neighbour's gift, never a price.
 - **Game time.** "3 months" means game time: 1 month = 5 days.
@@ -236,9 +236,3 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
 - **Decision night:** on the night the 3-month choice opens, `endDay` returns early, so that night has no overnight news, conception check or morning animation.
 - **Dead code:** `openPetMenu`, `openKitMenu` and `openHouseMenu` hand off to `tapAgent` at once. The old bodies after the `return` are dead code.
 - **Ideas not done:** recorded rabbit sounds, GLB models, more events, and seasons.
-
-## The artifact
-
-"Stray to Stay: Rabbit", https://claude.ai/artifact/7hkbYUzvwVttVAMbbkJ8kr (slug `36477311-3dc9-4a3b-a587-e29385cb7f03`). It is shared with the organization, so pass `shared_live: 'org'`.
-
-To republish after a commit: get the live version with `get_artifact`, then call `publish_files` with `games/rabbit/index.html` as `index.html` and that version as `base_version`. Then confirm the new version is live by loading the link, without playing.

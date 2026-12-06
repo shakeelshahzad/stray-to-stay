@@ -1,6 +1,6 @@
 # Dog game: full verification run
 
-Run this after a big change, before a publish, or when asked for a full test pass. The per-feature checks it calls are in [FEATURES.md](FEATURES.md). The run is done when every step below has passed at both window sizes and the console shows zero errors.
+Run this after a big change, before the user pushes, or when asked for a full test pass. The per-feature checks it calls are in [FEATURES.md](FEATURES.md). The run is done when every step below has passed at both window sizes and the console shows zero errors.
 
 ## Setup
 1. Start the server from the repo root (see the root `CLAUDE.md`) and open `http://127.0.0.1:8770/games/dog/` in your own browser pane.
