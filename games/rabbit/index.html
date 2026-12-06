@@ -1485,8 +1485,10 @@ const SND_FILES={honk:['honk1','honk2','honk3','honk4'],grunt:['grunt'],thump:['
   patter:['step'],pop:['pop'],jingle:['jingle'],sparkle:['sparkle'],bell:['bell'],rustle:['rustle']};
 const SBUF={};let sndLoading=false;
 function loadSounds(c){if(sndLoading)return;sndLoading=true;
-  [...new Set(Object.values(SND_FILES).flat())].forEach(n=>fetch(ASSET+'sounds/'+n+'.ogg').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();})
-    .then(b=>new Promise((ok,no)=>c.decodeAudioData(b,ok,no))).then(buf=>{SBUF[n]=buf;}).catch(()=>{}));}
+  const q=[...new Set(Object.values(SND_FILES).flat())];/* two at a time, so a small server or a slow phone is not flooded */
+  const next=()=>{const n=q.shift();if(!n)return;fetch(ASSET+'sounds/'+n+'.ogg').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();})
+    .then(b=>new Promise((ok,no)=>c.decodeAudioData(b,ok,no))).then(buf=>{SBUF[n]=buf;}).catch(()=>{}).then(next);};
+  for(let i=0;i<2;i++)next();}
 function sndOf(k){const l=(SND_FILES[k]||[]).filter(n=>SBUF[n]);return l.length?SBUF[rnd(l)]:null;}
 /* o: vol, rate (pitch and speed), t0 (delay), dur and off (play only a slice) */
 function playBuf(b,o){const c=audio();if(!c||!b)return false;o=o||{};
@@ -2387,12 +2389,12 @@ const MODELS={};/* key -> {scene, clips, box} once loaded, null while loading, f
 let GLTF=null,SKU=null;
 function loadModels(){if(GLTF!==null)return;GLTF=false;
   Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]).then(m=>{GLTF=new m[0].GLTFLoader();SKU=m[1];
-    for(const k in MODEL_FILES)if(MODEL_FILES[k])loadModel(k);if(state.event&&state.event.id==='fox'&&!state.event.done)loadModel('fox');/* a fox already visiting at load time */}).catch(e=>console.warn('The model loader did not load, so the farm keeps its code-made shapes.',e));}
-function loadModel(k){if(!GLTF||MODELS[k]!==undefined)return;MODELS[k]=null;
+    const q=Object.keys(MODEL_FILES).filter(k=>MODEL_FILES[k]);const next=()=>{const k=q.shift();if(k)loadModel(k,next);};next();/* one file at a time */if(state.event&&state.event.id==='fox'&&!state.event.done)loadModel('fox');/* a fox already visiting at load time */}).catch(e=>console.warn('The model loader did not load, so the farm keeps its code-made shapes.',e));}
+function loadModel(k,done){if(!GLTF||MODELS[k]!==undefined){if(done)done();return;}MODELS[k]=null;
   GLTF.load(ASSET+'models/'+k+'.glb',g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});g.scene.updateMatrixWorld(true);
       const M={scene:g.scene,clips:g.animations,box:new T.Box3().setFromObject(g.scene)};if(k==='rabbit')prepRabbit(M);
-      if(k==='hay')g.scene.traverse(o=>{if(o.isMesh)o.material.color.set('#e2c25f');});/* brighter straw, to match the yellow field */MODELS[k]=M;modelReady(k);},
-    undefined,()=>{MODELS[k]=false;console.warn('Could not load the '+k+' model, so its code-made shape stays.');});}
+      if(k==='hay')g.scene.traverse(o=>{if(o.isMesh)o.material.color.set('#e2c25f');});/* brighter straw, to match the yellow field */MODELS[k]=M;modelReady(k);if(done)done();},
+    undefined,()=>{MODELS[k]=false;console.warn('Could not load the '+k+' model, so its code-made shape stays.');if(done)done();});}
 /* swap the new model in: the yard and ground rebuild, and rabbits rebuild because their key changes */
 function modelReady(k){if(!V3)return;if(k==='barn'||k==='fence'||k==='hay')V3.groundKey='';if(k!=='rabbit'&&k!=='fox')V3.itemKey='';if(k==='fox'&&state.event&&!state.event.done){V3.evId='';renderEvent();}}
 /* a copy of a loaded model, turned by ry, scaled so its size along 'by' (x, y or z after turning) is 'size', centred on x/z and standing on y=0 */
