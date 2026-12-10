@@ -125,9 +125,18 @@ Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `age
 - Journal events: `EVENTS` (weighted, 50% a night).
 - Check: a test save with `event:{id:'squirrel',day:<day>}` → the banner shows, the squirrel sits on the windowsill, both answers work.
 
-## Sounds
-- `SFX` (woof, yip, snore, puppySqueak, jingle and more), made with Web Audio in code: no audio files. `ambientTick` plays random barks and squeaks. Sound on/off is in the menu (`state.sound`).
-- Check: turn sound off → no new sounds; turn it on → the "Sound on" toast.
+## Sounds and music
+- `SFX` (woof, yip, snore, puppySqueak, jingle and more). Each one in `SND` plays a recorded file from `assets/sounds/` (`SND_FILES`, loaded by `loadSounds` when audio first starts); the Web Audio code version in `SFX_CODE` plays until the file has loaded or when it fails. Sounds with no file (slurp, squeak, boing, lick and others) stay code-made. `ambientTick` plays random barks and squeaks every 12–48 seconds, never constantly.
+- Music: `musicTick` plays `assets/music/day-apple-cider.ogg` during the day and `night-happy-lullaby.ogg` in the evening (1 energy left) and at bedtime, looping at volume .12. It starts after the first sound (browsers block audio before a tap). Menu → "Music: on/off" (`state.music`, default on); sound off also stops the music.
+- Check: turn sound off → no new sounds and the music stops; turn it on → the "Sound on" toast. Music off → it stops; on → the day tune plays.
+
+## Models
+- The dog is "Cartoon Dog" by PolyOne Studio (CC-BY 4.0, from the Sketchfab "Free Pack - Cartoon Dog, Cat"), `assets/models/dog.glb`, about 520 KB with a 1024 texture. It is loaded by `loadDogModel` with the r128 `GLTFLoader.js` and `SkeletonUtils.js` next to `index.html`. The credit line shows at the bottom of the Menu.
+- Coats: `coatTex(fur, closed)` repaints the texture for each coat (dark ears, base, cream belly by brightness; spots, patches and brindle stripes painted at body points) and keeps the eyes, nose, mouth and blush. `closed` paints sleepy closed eyes, swapped in while she sleeps. Textures are cached per coat in `DOGM.tex`.
+- `makeDogGLB` adds the wardrobe (head frame for hats and bows, neck frame for collar, tag and bandana, body frame for sweater and dress), the tongue and the pregnancy belly. `poseGLB` codes every pose by turning bones: walk, run (a bound), jump, eat, sit, lie, sleep, sad, and every trick. Head turns use the `Neck` bone. Puppies are the same model scaled down with a bigger head (`ex.headK` scales `Neck`).
+- Room props (`PROPS`, `loadProps`, `prop`): Kenney lamp, wardrobe, shop crate, window plant, bowls, food bags, milk cartons, tins and treat jar, a holiday parcel and a Quaternius chew bone. Credits: `assets/CREDITS.md`.
+- Fallback: while files load, or if one fails, the code-made dog (`makeDog`) and shapes in `build3D` show instead. The room rebuilds once the files arrive.
+- Check: every trick animates on the model; puppies look smaller with big heads; rename `assets/` → the game still plays with the coded dog, room and sounds, with no console errors.
 
 ## Journal, menu and saves
 - `openJournal`, `openSettings`, `openSaveMenu`, `toggleFull`. Journal keeps 120 entries.

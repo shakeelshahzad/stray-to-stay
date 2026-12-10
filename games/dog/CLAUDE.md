@@ -15,7 +15,9 @@ A browser game for children. On a rainy night the player finds a month-old stray
 - Every grown dog at home gets the full action ring and lives in the room (walks, eats, plays, sleeps).
 - Household dogs' needs drop overnight, like the main dog's.
 - A puppy's bond raises its sale price. A gift gives friendship and a thank-you present.
-- Sounds are made in code with Web Audio (`SFX`). There are no audio files.
+- Sounds and music are CC0 files in `assets/` (credits in `assets/CREDITS.md`); the Web Audio code sounds stay as the fallback. Music is quiet and can be turned off in the menu.
+- The dog is "Cartoon Dog" by PolyOne Studio (CC-BY 4.0); its credit line stays in `assets/CREDITS.md` and in the Menu. The room props are CC0 GLB models. The coded shapes stay as the fallback. Only CC0 or CC-BY (with credit) assets, stored in `assets/`, never hotlinked.
+- The kids found the first dog model (Quaternius) ugly; the PolyOne dog replaced it. Keep it soft and cute.
 - Zoom moves only the 3D camera. The page, HUD and pop-ups always stay normal size.
 
 ## Code map
@@ -28,6 +30,7 @@ One file, `index.html`: CSS, HTML shell, then one script (an IIFE). Sections sta
 - Windows: `openModal`, `openShop`, `openKitchen`, `openVet`, `openWalk`, `openVisit`, `openLaser`, `openString`, `openWardrobe`, `openJournal`, `openSettings`, `openSaveMenu`.
 - Dog movement (game logic, old isometric floor coordinates): `anim`, `enqueue`, `pickActivity`, `runStep`, `crowd`, `pupBrain`, `houseBrain`, `tick`.
 - 3D layer (three.js r128 from cdnjs, jsdelivr fallback): `G3`, `init3D`, `fitCam`, `build3D`, `makeDog`, `poseDog`, `render3D`, `pick3D`, `itemTap3D`. `w3` and `fromW` convert floor coordinates to 3D and back.
+- Models (`GLTFLoader.js`, `SkeletonUtils.js` r128 beside `index.html`): `DOGM`, `loadDogModel`, `prepDogModel`, `coatTex`, `makeDogGLB`, `poseGLB` (all poses are coded bone turns; the model has no animation clips; the head mesh follows the `Neck` bone, so head turns and the puppy big head use `Neck`), `PROPS`, `loadProps`, `prop`. Sounds and music: `SND_FILES`, `loadSounds`, `SND`, `SFX_CODE`, `musicTick`.
 - HUD inside the 3D box: `renderHUD` (plaque, chips, selection card), `hudTick` (tags and needs follow the dogs), `openRing`, `ringItems`, `ringDo`, `mainTrick`, `compTrick`, `compCare`.
 - Build mode, missions, events: `setBuild`, `buildCmd`, `missionEvent`, `maybeEvent`, `eventDo`.
 - No-WebGL fallback: `body.flat` and `renderLegacy` draw the old flat SVG room.
