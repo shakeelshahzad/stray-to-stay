@@ -25,12 +25,13 @@ Find code by grepping the section banners `/* ---------- <name> ---------- */` a
 | ball on a string | `catchChance`, `openString`, `stringTick`, `finishString`. Then `fixState` (save migration) |
 | clover mini-game | `openClover`, `finishClover` |
 | intro / render | `renderIntro`, `render`, `toggleFull`, the Escape key handler |
-| sound | `audio`, `tone`, `noise`, `SFX` |
+| sound | `audio`, `tone`, `noise`, `SFX` (code-made). Then `ASSET`, `SND_FILES`, `loadSounds`, `playBuf`, `SFX_FILE` (each recorded sound wraps its `SFX` method and falls back to it), `MUSIC`, `musicTick` |
 | rabbit animation | Agents: `mkAgent`, `anim` (main), `kitAg`, `houseAg`, `syncAgents`, step queue (`enqueueA`, `runStep`), `pickActivity`, `randomSteps`, `toySteps`, `privySteps`, `motherSteps`, `LESSONS`, `kitSteps`, `houseSteps`, `tick` (the game loop) |
 | playing in the yard | `playBonus`, `sceneCommand`, `goToBed`, `itemTap`, `HOUSE_DEF`, `houseRec`, `houseCare`, `openHouseVet`, `openWardrobe`, `kitCare`, `kitCue`, `cueFor` |
 | exploring the farm | The walk: `WEATHER`, `FARM_PLACES`, `MOVER`, `openExplore`, `exploreTick`, `finishExplore` |
 | the farm in 3D | `THREE_URL`, `T`, `V3`, `sel`, mesh helpers (`ell`, `bx`, `cyl`, ...) |
-| rabbits | `makeRabbit`, `makeBean`, `POSES`, `poseRabbit`, `dressRabbit` |
+| rabbits | `makeRabbit` (uses the model when loaded), `makeBean`, `POSES`, `poseRabbit`, `dressRabbit` |
+| real 3D models | `MODEL_FILES`, `MODELS`, `loadModels`, `loadModel`, `modelReady`, `modelOr` (a model or the code-made fallback), `playClip`, the rabbit rig: `prepRabbit`, `furMat`, `boneMount`, `paintTorso`, `kitHead`, `makeRabbitGLB`, `boneTurn`, `poseGLB`. Also `openCredits` (in modals) |
 | the yard layout | `FURN`, `place`, `foot`, `applyLayout`, `YARD_SIZES`, `YARD_COST`, `setYard` |
 | building the 3D yard | `buildGround`, the `*Mesh` makers, `buildItems`, `syncWorld` |
 | starting the 3D view | `webglOK`, `start3D`, `no3D`, `note3d`, `init3D`, `fitCamera`, `setZoom` |
@@ -65,7 +66,7 @@ Find code by grepping the section banners `/* ---------- <name> ---------- */` a
   - Breeding: `pregnant {since, count, nest, scanned}` or null; `litter {kittens: [...], born, clean, social, health, runt, runtStr, runtFed, checked}` or null; `litters`, `cooldown`.
   - Each kit: `fur`, `name`, `sex` ('doe' or 'buck'), `decision`, `food`, `water`, `fun`, `clean`, `bond`, `health`, optional `sniffle`, `outfit`, `petDay`, `cmdDay`, `cmdN`.
   - `household: [{name, fur, sex, born, ...HOUSE_DEF stats, outfit}]`.
-  - Other: `friends {abara, lina, okoro}`, `stringExp`, `mis {c: {counter: n}, done: {id: day}}`, `event`, `seenKitHint`, `todoOpen`, `sound` (false means muted), `log`.
+  - Other: `friends {abara, lina, okoro}`, `stringExp`, `mis {c: {counter: n}, done: {id: day}}`, `event`, `seenKitHint`, `todoOpen`, `sound` (false means muted), `music` (false means no music), `log`.
 - **Migration.** On boot, missing top-level keys are filled from `newState()`, then `fixState(state)` fills the nested defaults. `houseRec(i)` fills household stats from `HOUSE_DEF`. To add a field: give it a default in `newState()` and, if it is nested (per kit, per household rabbit), in `fixState`. Then load an old save and check that the field appears.
 - **Save file.** `saveBlob()` writes `{game: 'stray-to-stay-rabbit', version: 1, savedAt, state}` to `stray-to-stay-rabbit-<name>-day<N>.json`. `parseSave` accepts that wrapper or a bare state with numeric `day`, `stats` and `inv`, and runs `fixState`. Load it from the Save tool, by drag and drop, by pasting the code, or from the intro screen.
 
@@ -171,9 +172,23 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
   - An event left open until night applies a small penalty (`nightEvent`).
 - Verify: set `event` in a save (see checklist). The card shows and the visitor appears. Press the button, the card clears, and the to-do "Handle 3 farm surprises" goes up.
 
-### Sounds
-- `SFX`, all made in code with Web Audio. There are rabbit honks (pitch by age), kit squeaks, thumps, munching and farm animals. `tick` plays a random ambient sound every 9 to 23 seconds. The mute flag is `state.sound`, toggled by the Sound tool.
-- Verify: the browser pane cannot play sound. Check that the right `SFX` method runs, for example by wrapping it with a temporary hook.
+### Sounds and music
+- Recorded sounds live in `assets/sounds/` (mono OGG), listed in `SND_FILES`. `loadSounds` decodes them when the audio context first starts. `SFX_FILE` plays the file for each effect; if the file is missing or not decoded yet, the code-made `SFX` sound plays instead. Rabbit honks are pitched by age (`ageRate`), and kit squeaks are the adult honks played higher. The teeth-purr stays code-made.
+- `tick` plays a random ambient sound every 9 to 23 seconds. Events play their visitor's sound 0.7 s after the alert (storm, fox, crow, hen).
+- Music: `MUSIC` and `musicTick`. "Apple Cider" by day, "Happy Lullaby" at night or when energy is low (a third or less). Quiet by default (volume 0.14), fades between tracks, starts only after the first tap or key press, and pauses when the tab is hidden.
+- Tools: Sound mutes everything (`state.sound`). Music turns only the music off (`state.music`); turning music on also unmutes sound.
+- Verify: the browser pane cannot play sound. Check that the right `SFX` method runs, for example by wrapping it with a temporary hook, and that `SBUF` holds decoded buffers after the first tap.
+
+### 3D models
+- Files in `assets/models/` (GLB), listed in `MODEL_FILES`. They load in the background after `init3D`; the code-made shapes show first and stay if a file fails. When a model arrives, `modelReady` rebuilds the ground or items, and rabbits rebuild because `agKey3` includes the model flag. The fox loads only when a fox visits.
+- The rabbit is one rigged model, recoloured per coat (`furMat`) and posed by turning bones (`poseGLB`) from the same smoothed pose numbers as the code-made rabbit. The idle and walk clips of the model play underneath (walk for hops). Kits use the same model with a bigger head (`kitHead`). Coat patches and the Dutch band are small shapes on the back bone. Sweaters and the top of the dress are painted onto the model's own chest and back triangles (`paintTorso`); hats, bows, collars and tags are the old code-made shapes on the head bone.
+- Gotcha: some paw points of the model hang on helper bones (`control_forearm*`, `pole_target_forearm*`) that stay still when an arm turns, which drew long spikes. `prepRabbit` re-ties them to the hand and forearm bones.
+- Props: barn, fence, hay (recoloured straw), feed bags, ready carrots (leaned away from the camera so the orange shows), the animated hen (`V3.mixers`), the coop as the hutch from level 1, and the animated fox (walks, gallops away when shooed).
+- Verify: reload with the test save. The console shows no warnings, the rabbits and props are models, and each command pose looks right (sit, hop, sleep, flop, sit up, wash, dig). For the fallback, rename `assets` for a moment: the game runs with code-made shapes and sounds and only warns in the console.
+
+### Credits
+- `openCredits` shows the CC-BY credit for the rabbit model and thanks for the CC0 work. Open it from the journal drawer (Credits) or the start screen. The full list is `assets/CREDITS.md`.
+- Verify: open the journal, press Credits, and the window shows the "Rabbit" by Sherkiz link and CC BY 3.0.
 
 ### Journal
 - `#journalBtn` opens the drawer `#journalDrawer`, which shows the latest 60 `log` entries.
@@ -222,7 +237,7 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
 - **Clover hunt.** The clover hunt replaces "chase the light", and the user is happy with it.
 - **Gifts.** A kit given to a friend earns friendship and the neighbour's gift, never a price.
 - **Game time.** "3 months" means game time: 1 month = 5 days.
-- **Sounds.** Sounds are made in code. Recorded CC0 files are welcome if bundled, with the code sounds kept as the fallback.
+- **Sounds and models.** Real models and recorded sounds, bundled in `assets/`, only CC0 or CC-BY with a credit. The code-made shapes and sounds stay as the fallback. Approved: the Sherkiz rabbit (CC-BY), Quaternius farm props, a Kenney carrot, Freesound CC0 recordings, Kenney UI sounds, and the two CC0 music tracks. The fox stays gentle. Hats, bows, collars and tags stay code-made. Music is quiet by default and has its own toggle.
 - **Gentle play.** Neighbour play-fighting is harmless boxing. Events are gentle and always have a clear way to help.
 - **Babies.** Kits have their own needs, which drop overnight. Every kit and household rabbit can do every action that suits its age.
 - **Zoom.** Zoom moves only the camera. Pop-ups always show at normal size.
@@ -235,4 +250,4 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
 - **Clover end:** `finishClover` takes energy with `s.ap-=1` without flooring it at 0, unlike the other mini-games. It also never calls `track`. It saves when its result card closes.
 - **Decision night:** on the night the 3-month choice opens, `endDay` returns early, so that night has no overnight news, conception check or morning animation.
 - **Dead code:** `openPetMenu`, `openKitMenu` and `openHouseMenu` hand off to `tapAgent` at once. The old bodies after the `return` are dead code.
-- **Ideas not done:** recorded rabbit sounds, GLB models, more events, and seasons.
+- **Ideas not done:** more events and seasons. A recorded teeth-purr (no fitting CC0 file found). The Kenney Furniture, Food and Holiday kits were approved but this game has no room to use them.

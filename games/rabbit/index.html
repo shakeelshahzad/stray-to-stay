@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Stray to Stay: Rabbit</title>
+<!-- the three.js add-ons (model loader) ask for "three"; this points them at the same file the game loads -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -376,6 +378,7 @@ body.building .hud-bottom,body.building #needs,body.building .todo{display:none!
       <button class="tool" id="buildBtn" aria-label="Build: move furniture, bigger yard"><svg viewBox="0 0 20 20"><path d="M3 15l7-7 2 2-7 7H3Z" fill="#a87a48"/><path d="M10 4l3-2 5 5-2 3-2-2-2 2-2-2 2-2Z" fill="#6f7a84"/></svg><span>Build</span></button>
       <button class="tool" id="moreBtn" aria-label="All activities"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="6" height="6" rx="1.5" fill="#e07a2f"/><rect x="11" y="3" width="6" height="6" rx="1.5" fill="#3f9a3a"/><rect x="3" y="11" width="6" height="6" rx="1.5" fill="#3f86bd"/><rect x="11" y="11" width="6" height="6" rx="1.5" fill="#c9506b"/></svg><span>All activities</span></button>
       <button class="tool" id="soundBtn" aria-label="Sound on"><svg viewBox="0 0 20 20"><path d="M3 8h3l4-3v10l-4-3H3Z" fill="#3a2a1c"/><path d="M13 7q2 3 0 6M15 5q4 5 0 10" stroke="#3a2a1c" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span>Sound</span></button>
+      <button class="tool" id="musicBtn" aria-label="Music on"><svg viewBox="0 0 20 20"><path d="M8 14.5V4l8-2v10.5" stroke="#3a2a1c" stroke-width="1.8" fill="none" stroke-linejoin="round"/><ellipse cx="5.8" cy="14.8" rx="2.6" ry="2" fill="#3a2a1c"/><ellipse cx="13.8" cy="12.8" rx="2.6" ry="2" fill="#3a2a1c"/></svg><span>Music</span></button>
       <button class="tool v3only" id="viewBtn" aria-label="Reset view"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6" stroke="#3a2a1c" stroke-width="2" fill="none"/><path d="M10 1v4M10 15v4M1 10h4M15 10h4" stroke="#3a2a1c" stroke-width="2"/></svg><span>Reset view</span></button>
       <button class="tool" id="fullBtn" aria-label="Full screen"><svg viewBox="0 0 20 20"><path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" stroke="#3a2a1c" stroke-width="2" fill="none"/></svg><span>Full screen</span></button>
       <button class="tool" id="saveBtn" aria-label="Save and load"><svg viewBox="0 0 20 20"><path d="M3 3h11l3 3v11H3Z" fill="#3f86bd"/><rect x="6" y="3" width="7" height="5" fill="#fff"/><rect x="6" y="11" width="8" height="5" rx="1" fill="#dfeefa"/></svg><span>Save</span></button>
@@ -389,7 +392,7 @@ body.building .hud-bottom,body.building #needs,body.building .todo{display:none!
     <div class="hud-bottom"><div class="coach" id="coach" role="status"></div><div class="roster" id="roster" aria-label="Your rabbits: tap one to select it"></div><p class="cap" id="sceneCap" aria-live="polite"></p><p class="thought" id="thought"></p><p class="hint" id="hint"></p></div>
     <div class="buildbar" id="buildBar"></div>
     <div class="note3d" id="note3d" role="status"></div>
-    <aside class="drawer" id="journalDrawer" aria-label="Farm journal"><div class="dhead"><h2 class="sec">Farm journal</h2><button class="pillbtn" id="journalX">Close</button></div><ol id="journal" class="jlist"></ol></aside>
+    <aside class="drawer" id="journalDrawer" aria-label="Farm journal"><div class="dhead"><h2 class="sec">Farm journal</h2><span><button class="pillbtn" id="creditsBtn">Credits</button> <button class="pillbtn" id="journalX">Close</button></span></div><ol id="journal" class="jlist"></ol></aside>
   </div>
 </div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="modalBox"></div></div>
@@ -467,7 +470,7 @@ function newState(){
     health:55,money:60,inv:{milk:2,food:0,toys:0,treats:0},
     vaccinated:false,sick:false,pregnant:null,litter:null,household:[],
     spayed:false,litters:0,cooldown:0,dayBond:0,teeth:10,picked:0,log:[],
-    toys:{},friends:{},stringExp:0
+    toys:{},friends:{},stringExp:0,music:true
   };
 }
 function ageMonths(s){return 1+Math.floor((s.day-1)/DAYS_PER_MONTH);}
@@ -1007,6 +1010,11 @@ $('#modalBox').addEventListener('click',e=>{
   if(modalHandlers[k])modalHandlers[k](el);
 });
 
+/* credits for the models, sounds and music (full list in assets/CREDITS.md) */
+function openCredits(){const L=(u,t)=>'<a href="'+u+'" target="_blank" rel="noopener">'+t+'</a>';
+  openModal('<h2>Credits</h2><p>'+L('https://poly.pizza/m/Km89u3twcR','"Rabbit"')+' 3D model by Sherkiz, from Poly Pizza, licensed '+L('https://creativecommons.org/licenses/by/3.0/','CC BY 3.0')+'. Recoloured and posed for this game.</p>'+
+    '<p class="stagenote">With thanks for free (CC0) work: farm models by Quaternius and Kenney; sounds by kessir, BeeProductive, jsbarrett, Breviceps, qubodup, Setzilla, vilmuhametshin, mario1298, recklessgoomba, BlondPanda, BenDrain and TheKingOfGeeks360 (Freesound) and Kenney; music "Happy Lullaby" by cynicmusic and "Apple Cider" by Zane Little Music (OpenGameArt).</p>'+
+    '<div class="row"><button class="btn primary" data-do="close">Close</button></div>');}
 function openShop(){
   const s=state;if(s.phase!=='home')return;
   const food=[
@@ -1350,8 +1358,9 @@ function renderIntro(){
   }else{
     html+='<p class="story">Dried off with a tea towel, she falls asleep in a box of hay by the barn door. The hens come to look. You sit on an upturned bucket and watch her nose twitch in her sleep.</p><p class="story">She will need kit milk, warmth, patience, and a name.</p><label for="petName">What will you call her?</label><input type="text" id="petName" maxlength="16" placeholder="Something that suits a small, fast rabbit" autocomplete="off"><div class="row"><button class="btn primary" id="iStart">Begin</button></div>';
   }
-  html+='<p class="stagenote" style="margin-top:28px">Played before on another computer? <label class="btn filebtn" style="display:inline-block">Load a save file<input type="file" id="introLoad" accept=".json,application/json,text/plain" aria-label="Load a save file"></label></p>';
+  html+='<p class="stagenote" style="margin-top:28px">Played before on another computer? <label class="btn filebtn" style="display:inline-block">Load a save file<input type="file" id="introLoad" accept=".json,application/json,text/plain" aria-label="Load a save file"></label> <button class="btn" id="introCredits">Credits</button></p>';
   el.innerHTML=html;
+  $('#introCredits').onclick=openCredits;
   $('#introLoad').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)readFile(f);});
   const nx=$('#iNext');if(nx)nx.onclick=()=>{s.intro++;save();renderIntro();};
   const go=$('#iStart');
@@ -1395,11 +1404,11 @@ function render(){
   renderHUD();
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAllBubbles();$('#journalDrawer').classList.remove('open');}if(e.key==='Escape'&&$('#modal').classList.contains('open')&&!clover&&!walk&&!visit&&!str&&!document.getElementById('bn0')&&!(state.litter&&state.day-state.litter.born>=KIT_DECIDE)&&state.phase!=='over'){closeModal();render();}});
-/* ---------- sound: small synthesized effects, no audio files ---------- */
+/* ---------- sound: recorded files in assets/sounds, with small synthesized effects as the fallback ---------- */
 let actx=null;
 function audio(){
   if(state&&state.sound===false)return null;
-  try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx;}catch(e){return null;}
+  try{if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)();loadSounds(actx);}if(actx.state==='suspended')actx.resume();return actx;}catch(e){return null;}
 }
 function tone(c,o){
   const osc=c.createOscillator(),g=c.createGain(),s=c.currentTime+(o.t0||0),d=o.dur||.2;
@@ -1460,8 +1469,72 @@ const SFX={
   cluck(){const c=audio();if(!c)return;[0,.16,.3,.52].forEach((t,i)=>{tone(c,{type:'square',f0:i===3?620:430,f1:i===3?380:330,t0:t,dur:i===3?.16:.06,vol:.035,lp:1800});});},
   quack(){const c=audio();if(!c)return;[0,.2].forEach(t=>tone(c,{type:'sawtooth',f0:520,f1:330,t0:t,dur:.14,vol:.05,lp:1500}));},
   baa(){const c=audio();if(!c)return;tone(c,{type:'sawtooth',f0:330,f1:280,dur:.6,vol:.05,vib:9,vibAmt:22,lp:1300});},
-  moo(){const c=audio();if(!c)return;tone(c,{type:'sawtooth',f0:150,f1:110,dur:.9,vol:.06,lp:700,attack:.15});}
+  moo(){const c=audio();if(!c)return;tone(c,{type:'sawtooth',f0:150,f1:110,dur:.9,vol:.06,lp:700,attack:.15});},
+  /* farm visitors and weather (code versions, used until the recordings load) */
+  crow(){const c=audio();if(!c)return;[0,.32].forEach(t=>tone(c,{type:'sawtooth',f0:720,f1:520,t0:t,dur:.22,vol:.04,lp:1800}));},
+  fox(){const c=audio();if(!c)return;tone(c,{type:'triangle',f0:900,f1:600,dur:.16,vol:.04,lp:2000});},
+  storm(){const c=audio();if(!c)return;noise(c,{dur:2.2,vol:.08,f:160,type:'lowpass'});noise(c,{t0:.1,dur:2.5,vol:.03,f:2500,type:'highpass'});},
+  wind(){const c=audio();if(!c)return;noise(c,{dur:2.5,vol:.035,f:700,q:.4});},
+  gate(){const c=audio();if(!c)return;tone(c,{type:'sawtooth',f0:260,f1:380,dur:.5,vol:.025,lp:800,vib:9,vibAmt:25});}
 };
+/* Recorded sounds (see assets/CREDITS.md). Each effect lists its files; until a file has loaded, or if it cannot load,
+   the code-made version above plays instead. Kit squeaks are the grown-up honks played faster and higher. */
+const ASSET='assets/';
+const SND_FILES={honk:['honk1','honk2','honk3','honk4'],grunt:['grunt'],thump:['thump'],munch:['munch1','munch2'],slurp:['drink'],
+  rooster:['rooster'],cluck:['hen1','hen2','hen3'],crow:['crow'],fox:['fox'],storm:['storm'],wind:['wind'],gate:['gate'],door:['privydoor'],
+  patter:['step'],pop:['pop'],jingle:['jingle'],sparkle:['sparkle'],bell:['bell'],rustle:['rustle']};
+const SBUF={};let sndLoading=false;
+function loadSounds(c){if(sndLoading)return;sndLoading=true;
+  const q=[...new Set(Object.values(SND_FILES).flat())];/* two at a time, so a small server or a slow phone is not flooded */
+  const next=()=>{const n=q.shift();if(!n)return;fetch(ASSET+'sounds/'+n+'.ogg').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();})
+    .then(b=>new Promise((ok,no)=>c.decodeAudioData(b,ok,no))).then(buf=>{SBUF[n]=buf;}).catch(()=>{}).then(next);};
+  for(let i=0;i<2;i++)next();}
+function sndOf(k){const l=(SND_FILES[k]||[]).filter(n=>SBUF[n]);return l.length?SBUF[rnd(l)]:null;}
+/* o: vol, rate (pitch and speed), t0 (delay), dur and off (play only a slice) */
+function playBuf(b,o){const c=audio();if(!c||!b)return false;o=o||{};
+  const src=c.createBufferSource(),g=c.createGain(),t=c.currentTime+(o.t0||0),v=o.vol==null?.5:o.vol;src.buffer=b;src.playbackRate.value=o.rate||1;g.gain.value=v;
+  src.connect(g).connect(c.destination);
+  if(o.dur){const off=Math.min(o.off||0,Math.max(0,b.duration-o.dur));g.gain.setValueAtTime(v,t+o.dur-.06);g.gain.linearRampToValueAtTime(0,t+o.dur);src.start(t,off,o.dur+.02);}else src.start(t);
+  return true;}
+function ageRate(){const st=state&&state.phase==='home'?stageOf(state):'adult';return st==='kit'?1.45:st==='junior'?1.3:st==='young'?1.15:1;}
+const SFX_FILE={
+  honk(k){return playBuf(sndOf('honk'),{rate:ageRate()*(k||1)*(.94+Math.random()*.12),vol:.55});},
+  kitHonk(){return playBuf(sndOf('honk'),{rate:1.6+Math.random()*.25,vol:.36});},
+  kitSqueak(){return playBuf(sndOf('honk'),{rate:2+Math.random()*.35,vol:.28,dur:.4});},
+  squeak(){const b=sndOf('honk');return playBuf(b,{rate:2.1,vol:.26,dur:.35})&&playBuf(b,{rate:2.3,vol:.22,dur:.3,t0:.33});},
+  grunt(){return playBuf(sndOf('grunt'),{vol:.6});},
+  thump(){const b=sndOf('thump');return playBuf(b,{vol:.85})&&playBuf(b,{vol:.75,t0:.28});},
+  munch(n){return playBuf(sndOf('munch'),{vol:.7,dur:Math.max(.6,(n||9)*.14),off:Math.random()*1.6});},
+  slurp(){return playBuf(sndOf('slurp'),{vol:.6,dur:.9,off:Math.random()*1.4});},
+  door(){return playBuf(sndOf('door'),{vol:.45});},
+  gate(){return playBuf(sndOf('gate'),{vol:.4});},
+  patter(){return playBuf(sndOf('patter'),{vol:.22,rate:1.35});},
+  rooster(){return playBuf(sndOf('rooster'),{vol:.35});},
+  cluck(){return playBuf(sndOf('cluck'),{vol:.35,rate:.95+Math.random()*.1});},
+  crow(){return playBuf(sndOf('crow'),{vol:.3});},
+  /* the fox is only curious: one soft, far-away yip */
+  fox(){return playBuf(sndOf('fox'),{vol:.22,rate:1.05});},
+  storm(){return playBuf(sndOf('storm'),{vol:.4,dur:9});},
+  wind(){return playBuf(sndOf('wind'),{vol:.3,dur:6,off:Math.random()*2});},
+  pop(){return playBuf(sndOf('pop'),{vol:.4});},
+  jingle(){return playBuf(sndOf('jingle'),{vol:.4});},
+  sparkle(){return playBuf(sndOf('sparkle'),{vol:.35});},
+  bell(){return playBuf(sndOf('bell'),{vol:.35});},
+  rustle(){return playBuf(sndOf('rustle'),{vol:.4});}
+};
+for(const k in SFX_FILE){const code=SFX[k];SFX[k]=function(){let ok=false;try{ok=SFX_FILE[k].apply(null,arguments);}catch(e){ok=false;}if(!ok&&code)code.apply(null,arguments);};}
+/* music: "Apple Cider" by day, "Happy Lullaby" at night. Quiet, starts after the first tap (browsers need one), off with the Music or Sound button */
+const MUSIC={day:{src:'day'},night:{src:'lullaby'},vol:.14,go:false};
+function musicTick(dt){
+  const s=state,on=MUSIC.go&&s&&s.phase==='home'&&s.sound!==false&&s.music!==false&&!document.hidden;
+  const t=s&&s.apMax?s.ap/s.apMax:1,want=on?(sleeping||t<=.33?'night':'day'):null;
+  ['day','night'].forEach(k=>{const m=MUSIC[k];
+    if(k===want&&!m.el&&!m.bad){try{m.el=new Audio(ASSET+'music/'+m.src+'.ogg');m.el.loop=true;m.el.volume=0;m.el.addEventListener('error',()=>{m.bad=true;m.el=null;});}catch(e){m.bad=true;}}
+    const el=m.el;if(!el)return;const tv=k===want?MUSIC.vol:0;
+    el.volume=Math.max(0,Math.min(1,el.volume+(tv-el.volume)*Math.min(1,dt*1.5)));
+    if(tv>0&&el.paused)el.play().catch(()=>{});else if(tv===0&&el.volume<.005&&!el.paused)el.pause();});
+}
+['pointerdown','keydown'].forEach(ev=>window.addEventListener(ev,()=>{MUSIC.go=true;},{once:true,capture:true}));
 
 /* ---------- rabbit animation (visual only, never touches saved state) ---------- */
 /* Every rabbit in the yard is an "agent": the main rabbit, each kit, and each rabbit who stayed. */
@@ -1759,6 +1832,7 @@ function tick(now){
   if(!state||state.phase!=='home')return;
   const g=document.getElementById('rabbitG');if(!g&&!V3)return;
   const dt=Math.min(.05,(now-lastTick)/1000)||0;lastTick=now;
+  musicTick(dt);
   const a=anim;
   if(actx&&now>ambAt){if(ambAt&&!$('#modal').classList.contains('open')&&!sleeping)ambient();ambAt=now+9000+Math.random()*14000;}
   const ballEl=document.getElementById('ball');
@@ -2217,6 +2291,7 @@ function starGeo(){const p=[];for(let i=0;i<10;i++){const r=i%2?.42:1,a=Math.PI/
 /* ---------- rabbits ---------- */
 /* Built facing +x, standing on y=0. Poses move the parts; small idle motions (nose, blink, ears) run every frame. */
 function makeRabbit(fur,o){
+  if(MODELS.rabbit)try{return makeRabbitGLB(fur,o||{});}catch(e){console.warn('Rabbit model failed; using the code-made rabbit.',e);MODELS.rabbit=false;}
   o=o||{};const f=FURS[fur]||FURS.agouti,kid=!!o.kid;
   const root=new T.Group(),inner=new T.Group();root.add(inner);
   const body=new T.Group();inner.add(body);
@@ -2268,6 +2343,7 @@ function poseRabbit(rig,pose,frame,now,dt,o){
   const tgt=[P0.b[0],P0.b[1],P0.b[2],P0.b[3],P0.b[4],P0.b[5]*(o.preg?1.22:1),P0.h[0],P0.h[1],P0.h[2],P0.ear+(o.sick?.7:0),P0.eye,P0.ft[0],P0.ft[1],P0.pw[0],P0.pw[1],P0.roll||0];
   if(!rig.cur)rig.cur=tgt.slice();
   const k=Math.min(1,dt*(pose==='hop'?22:11));const c=rig.cur;for(let i=0;i<c.length;i++)c[i]+=(tgt[i]-c[i])*k;
+  if(rig.glb){poseGLB(rig,pose,now,dt,o);return;}
   rig.body.position.set(c[0],c[1],0);rig.body.rotation.z=c[2];rig.body.scale.set(c[3],c[4],c[5]);
   let hy=c[7],px=c[13],py=c[14];
   if(pose==='groom'){const w=Math.sin(now/90);hy+=w*.025;py+=Math.abs(w)*.06;}
@@ -2289,20 +2365,135 @@ function poseRabbit(rig,pose,frame,now,dt,o){
 /* clothes in 3D: the same outfit data as the flat view */
 function dressRabbit(rig,w){
   [rig.wearIn,rig.wearBody,rig.wearHead].forEach(g=>{while(g.children.length)g.remove(g.children[0]);});
+  if(rig.paint){rig.paint.forEach(m=>m.parent.remove(m));rig.paint=null;}
   if(!w)return;const c=w.wearColor||'#c9506b';
-  if(w.wear==='dress'){const sk=cyl(c,.24,.4,.3,0,.17,0,24,{side:T.DoubleSide});rig.wearIn.add(sk);
+  if(w.wear==='dress'){if(rig.glb)rig.paint=paintTorso(rig,c);const sk=cyl(c,.24,.4,.3,0,.17,0,24,{side:T.DoubleSide});rig.wearIn.add(sk);
     for(let i=0;i<10;i++){const a=i*Math.PI*2/10,r=.33,y=.1+(i%2)*.1;rig.wearIn.add(ell('#ffffff',.022,.022,.022,Math.cos(a)*(r-(y-.1)*.6),y,Math.sin(a)*(r-(y-.1)*.6)));}
     {const r=tor(shade(c,.75),.235,.022,0,.31,0);r.rotation.x=Math.PI/2;rig.wearIn.add(r);}}
-  if(w.wear==='sweater'){rig.wearBody.add(ell(c,.3,.295,.275,.07,0,0));const r1=tor(shade(c,1.25),.255,.025,-.17,0,0);r1.rotation.y=Math.PI/2;rig.wearBody.add(r1);const r2=tor(shade(c,1.25),.27,.02,.0,0,0);r2.rotation.y=Math.PI/2;rig.wearBody.add(r2);}
-  if(w.wear==='bandana'){const b=cone(c,.13,.2,-.02,-.25,0,3);b.rotation.set(Math.PI,0,-.3);rig.wearHead.add(b);rig.wearHead.add(ell('#ffffff',.018,.018,.018,.06,-.24,.04));rig.wearHead.add(ell('#ffffff',.018,.018,.018,.05,-.27,-.05));}
-  if(w.collar){const t=tor(w.collar,.135,.024,-.06,-.15,0);t.rotation.set(0,Math.PI/2,.55);rig.wearHead.add(t);}
-  if(w.tag){const tc=w.tagColor||'#f6c531',g=new T.Group();g.position.set(.06,-.27,0);
+  if(w.wear==='sweater'&&rig.glb){rig.paint=paintTorso(rig,c);}
+  else if(w.wear==='sweater'){rig.wearBody.add(ell(c,.3,.295,.275,.07,0,0));const r1=tor(shade(c,1.25),.255,.025,-.17,0,0);r1.rotation.y=Math.PI/2;rig.wearBody.add(r1);const r2=tor(shade(c,1.25),.27,.02,.0,0,0);r2.rotation.y=Math.PI/2;rig.wearBody.add(r2);}
+  if(w.wear==='bandana'){const b=cone(c,.13,.2,rig.glb?.03:-.02,-.25,0,3);b.rotation.set(Math.PI,0,-.3);rig.wearHead.add(b);rig.wearHead.add(ell('#ffffff',.018,.018,.018,.06,-.24,.04));rig.wearHead.add(ell('#ffffff',.018,.018,.018,.05,-.27,-.05));}
+  if(w.collar){const t=rig.glb?tor(w.collar,.16,.026,-.08,-.16,0):tor(w.collar,.135,.024,-.06,-.15,0);t.rotation.set(0,Math.PI/2,.55);rig.wearHead.add(t);}
+  if(w.tag){const tc=w.tagColor||'#f6c531',g=new T.Group();g.position.set(rig.glb?-.02:.06,rig.glb?-.26:-.27,0);
     if(w.tag==='heart'||w.tag==='star'){const m=mk3(w.tag==='heart'?heartGeo():starGeo(),mat(tc,{metalness:.5,roughness:.35}));m.scale.setScalar(.055);m.rotation.y=Math.PI/2;g.add(m);}
     else if(w.tag==='bone'){const m=cyl(tc,.016,.016,.09,0,0,0);m.rotation.x=Math.PI/2;g.add(m);[[.025,.05],[-.025,.05],[.025,-.05],[-.025,-.05]].forEach(p=>g.add(ell(tc,.02,.02,.02,0,p[0],p[1])));}
     else{const m=cone('#ef8a3a',.025,.1,0,-.02,0,8);m.rotation.x=Math.PI;g.add(m);g.add(cone('#3f9a3a',.02,.04,0,.05,0,6));}
     rig.wearHead.add(g);}
   if(w.wear==='bow'){const g=new T.Group();g.position.set(.0,.19,.0);[1,-1].forEach(sd=>{const k=cone(c,.06,.11,0,0,.06*sd,10);k.rotation.x=sd*Math.PI/2;g.add(k);});g.add(ell(shade(c,.8),.03,.03,.03));g.rotation.x=.3;rig.wearHead.add(g);}
   if(w.wear==='hat'){const g=new T.Group();g.position.set(.02,.2,0);g.rotation.z=-.25;g.add(cone(c,.09,.26,0,.13,0));g.add(ell('#ffffff',.035,.035,.035,0,.27,0));const b=tor('#ffffff',.085,.016,0,.01,0);b.rotation.x=Math.PI/2;g.add(b);rig.wearHead.add(g);}
+}
+/* ---------- real 3D models: loaded in the background; until then (or if they fail) the code-made shapes above are used ---------- */
+/* Rabbit: "Rabbit" by Sherkiz (CC-BY 3.0, via Poly Pizza). Farm: Quaternius and Kenney (CC0). See assets/CREDITS.md. */
+const MODEL_FILES={rabbit:1,barn:1,coop:1,fence:1,hay:1,feedbag:1,carrot:1,hen:1,fox:0};/* 0: loaded only when needed (the fox visits) */
+const MODELS={};/* key -> {scene, clips, box} once loaded, null while loading, false if it failed */
+let GLTF=null,SKU=null;
+function loadModels(){if(GLTF!==null)return;GLTF=false;
+  Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]).then(m=>{GLTF=new m[0].GLTFLoader();SKU=m[1];
+    const q=Object.keys(MODEL_FILES).filter(k=>MODEL_FILES[k]);const next=()=>{const k=q.shift();if(k)loadModel(k,next);};next();/* one file at a time */if(state.event&&state.event.id==='fox'&&!state.event.done)loadModel('fox');/* a fox already visiting at load time */}).catch(e=>console.warn('The model loader did not load, so the farm keeps its code-made shapes.',e));}
+function loadModel(k,done){if(!GLTF||MODELS[k]!==undefined){if(done)done();return;}MODELS[k]=null;
+  GLTF.load(ASSET+'models/'+k+'.glb',g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});g.scene.updateMatrixWorld(true);
+      const M={scene:g.scene,clips:g.animations,box:new T.Box3().setFromObject(g.scene)};if(k==='rabbit')prepRabbit(M);
+      if(k==='hay')g.scene.traverse(o=>{if(o.isMesh)o.material.color.set('#e2c25f');});/* brighter straw, to match the yellow field */MODELS[k]=M;modelReady(k);if(done)done();},
+    undefined,()=>{MODELS[k]=false;console.warn('Could not load the '+k+' model, so its code-made shape stays.');if(done)done();});}
+/* swap the new model in: the yard and ground rebuild, and rabbits rebuild because their key changes */
+function modelReady(k){if(!V3)return;if(k==='barn'||k==='fence'||k==='hay')V3.groundKey='';if(k!=='rabbit'&&k!=='fox')V3.itemKey='';if(k==='fox'&&state.event&&!state.event.done){V3.evId='';renderEvent();}}
+/* a copy of a loaded model, turned by ry, scaled so its size along 'by' (x, y or z after turning) is 'size', centred on x/z and standing on y=0 */
+function modelOr(k,fb,o){const M=MODELS[k];if(!M)return fb();o=o||{};
+  const m=o.anim?SKU.clone(M.scene):M.scene.clone(true),hold=new T.Group(),pivot=new T.Group();pivot.add(m);pivot.rotation.y=o.ry||0;hold.add(pivot);
+  const b=M.box,sz=new T.Vector3();b.getSize(sz);const turned=Math.abs(Math.sin(o.ry||0))>.5,dim={x:turned?sz.z:sz.x,y:sz.y,z:turned?sz.x:sz.z};
+  const sc=o.scale||(o.size/(dim[o.by||'y']||1));pivot.scale.setScalar(sc);
+  const ctr=new T.Vector3();b.getCenter(ctr);m.position.set(-ctr.x,-b.min.y,-ctr.z);
+  if(o.anim){const mx=new T.AnimationMixer(m);hold.userData.mixer=mx;hold.userData.clips=M.clips;m.traverse(x=>{if(x.isMesh)x.frustumCulled=false;});}
+  return hold;}
+function playClip(obj,name,fade){const mx=obj.userData.mixer;if(!mx)return;const c=(obj.userData.clips||[]).find(c=>c.name===name);if(!c)return;
+  const a=mx.clipAction(c);if(obj.userData.act===a)return;if(obj.userData.act)obj.userData.act.fadeOut(fade||.25);a.reset().fadeIn(fade||.25).play();obj.userData.act=a;}
+
+/* ---- the rabbit model: one skinned rabbit, recoloured for each coat, posed by turning its bones ---- */
+/* The model faces +z and is .53 tall; it is turned to face +x and scaled to the size of the code-made rabbit. */
+const RAB_K=1.62,RAB_Y=.175;
+/* bones the poses move (three.js drops the dots from the names) */
+const RAB_BONES=['spine','pelvisL','pelvisR','thighL','thighR','neck','head','hearL','hearR','hear001L','hear001R','upper_armL','upper_armR','forearmL','forearmR','tail001'];
+function prepRabbit(M){
+  const B={};M.scene.traverse(o=>{if(o.isBone)B[o.name]=o;if(o.isMesh)M.mats=Object.assign(M.mats||{},{[o.material.name]:o.material});});
+  /* some paw points hang on the model's arm helper bones, which stay put when an arm turns; tie them to the hand and forearm instead */
+  const MOVE={control_forearmL:'handL',control_forearmR:'handR',pole_target_forearmL:'forearmL',pole_target_forearmR:'forearmR'};
+  M.scene.traverse(o=>{if(!o.isSkinnedMesh)return;const bs=o.skeleton.bones,ix={};bs.forEach((b,i)=>ix[b.name]=i);const si=o.geometry.attributes.skinIndex;
+    for(let i=0;i<si.count;i++)for(let j=0;j<4;j++){const n=bs[si.getComponent(i,j)].name;if(MOVE[n]&&ix[MOVE[n]]!==undefined)si.setComponent(i,j,ix[MOVE[n]]);}si.needsUpdate=true;});
+  /* each bone's parent turn and its own turn at rest, so a turn given in the rabbit's frame can be applied in the bone's frame */
+  M.PR={};M.rest={};const q=new T.Quaternion(),root=new T.Quaternion();M.scene.getWorldQuaternion(root).invert();
+  RAB_BONES.forEach(n=>{const b=B[n];if(!b)return;b.parent.getWorldQuaternion(q);M.PR[n]=root.clone().multiply(q);M.rest[n]=b.quaternion.clone();});
+  /* the body's own triangles around the chest and back, used to paint a sweater straight onto the fur */
+  const TORSO={spine001:1,spine002:1,spine003:1,BreastC:1,bellyC:1,shoulderL:1,shoulderR:1};M.torso=[];
+  M.scene.traverse(o=>{if(!o.isSkinnedMesh)return;const g=o.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,bs=o.skeleton.bones,n=g.attributes.position.count;
+    const inT=new Uint8Array(n);for(let i=0;i<n;i++){let t=0;for(let j=0;j<4;j++)if(TORSO[bs[si.getComponent(i,j)].name])t+=sw.getComponent(i,j);inT[i]=t>.6?1:0;}
+    const src=g.index?g.index.array:[...Array(n).keys()],idx=[];for(let i=0;i<src.length;i+=3)if(inT[src[i]]&&inT[src[i+1]]&&inT[src[i+2]])idx.push(src[i],src[i+1],src[i+2]);
+    if(!idx.length)return;const tg=new T.BufferGeometry();for(const k in g.attributes)tg.setAttribute(k,g.attributes[k]);tg.setIndex(idx);M.torso.push({name:o.material.name,geo:tg});});
+  M.idle=M.clips.find(c=>/idle/i.test(c.name));M.walk=M.clips.find(c=>/walk/i.test(c.name));
+}
+const furMats={};
+function furMat(base,hex){const k=base.name+hex;if(!furMats[k]){const m=base.clone();m.color.set(hex);m.roughness=.92;furMats[k]=m;}return furMats[k];}
+/* a group on a bone that sits at point p (rabbit space, facing +x) with scale sc, whatever the bone's own axes are */
+function boneMount(bone,top,p,sc){const g=new T.Group();bone.add(g);top.updateMatrixWorld(true);
+  const want=new T.Matrix4().compose(p,new T.Quaternion(),new T.Vector3(sc,sc,sc));
+  const m=new T.Matrix4().copy(bone.matrixWorld).invert().multiply(top.matrixWorld).multiply(want);m.decompose(g.position,g.quaternion,g.scale);return g;}
+/* a sweater: the model's own chest and back triangles drawn again in the sweater colour, just over the fur */
+function paintTorso(rig,hex){const m=mat(hex,{flatShading:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});
+  return rig.M.torso.map(t=>{const src=rig.skin[t.name];if(!src)return null;const sm=new T.SkinnedMesh(t.geo,m);sm.position.copy(src.position);sm.quaternion.copy(src.quaternion);sm.scale.copy(src.scale);
+    src.parent.add(sm);sm.bind(src.skeleton,src.bindMatrix);sm.frustumCulled=false;sm.castShadow=true;return sm;}).filter(Boolean);}
+/* kits: a bigger head with ears a little shorter, like the code-made kits */
+function kitHead(B){B.neck001.scale.setScalar(1.32);B.hearL.scale.setScalar(.8);B.hearR.scale.setScalar(.8);}
+function makeRabbitGLB(fur,o){
+  const f=FURS[fur]||FURS.agouti,kid=!!o.kid,M=MODELS.rabbit;
+  const root=new T.Group(),inner=new T.Group();root.add(inner);
+  const mdl=SKU.clone(M.scene),hold=new T.Group();hold.rotation.y=Math.PI/2;hold.scale.setScalar(RAB_K);hold.position.y=RAB_Y*RAB_K;hold.add(mdl);inner.add(hold);
+  const B={},skin={};mdl.traverse(x=>{if(x.isBone)B[x.name]=x;if(x.isSkinnedMesh)skin[x.material.name]=x;if(x.isMesh){x.frustumCulled=false;x.castShadow=true;x.receiveShadow=true;
+    if(x.material.name==='Fur')x.material=furMat(x.material,f.base);else if(x.material.name==='Fur_white')x.material=furMat(x.material,f.tux||f.dark?f.belly:hexMix(f.belly,f.base,.25));}});
+  const mixer=new T.AnimationMixer(mdl),idle=M.idle&&mixer.clipAction(M.idle),walk=M.walk&&mixer.clipAction(M.walk);
+  if(idle){idle.play();idle.time=Math.random()*M.idle.duration;}if(walk){walk.play();walk.setEffectiveWeight(0);}
+  /* clothes and coat patches ride on bones: head things on the head, the dress and sweater on the back */
+  root.updateMatrixWorld(true);
+  const hp=new T.Vector3();B.head.getWorldPosition(hp);inner.worldToLocal(hp);hp.x+=.03;hp.y-=.03;
+  const bp=new T.Vector3();B.spine002.getWorldPosition(bp);inner.worldToLocal(bp);
+  const wearHead=boneMount(B.head,inner,hp,.8),wearBody=boneMount(B.spine002,inner,new T.Vector3(bp.x,bp.y-.06,0),.78),wearIn=new T.Group();wearIn.position.set(bp.x+.02,.02,0);wearIn.scale.setScalar(.58);inner.add(wearIn);
+  const coat=boneMount(B.spine002,inner,new T.Vector3(bp.x,bp.y-.06,0),.78);
+  if(f.patches){coat.add(ell(f.patches,.14,.07,.12,-.06,.03,.1));coat.add(ell(f.patches,.11,.06,.1,.08,.05,-.1));coat.add(ell(f.patches,.09,.06,.08,-.18,-.01,-.12));}
+  if(f.tux){coat.add(ell(f.belly,.09,.215,.215,.13,-.05,0));}
+  if(kid)kitHead(B);
+  root.userData.rig={glb:true,inner,hold,mdl,mixer,idle,walk,B,M,skin,kid,lop:!!f.lop,wearIn,wearBody,wearHead,cur:null,twAt:performance.now()+3000,wag:0};
+  return root;
+}
+let _rq=null,_rq2=null,_re=null;
+/* turn a bone by a pitch (front up), yaw and roll given in the rabbit's own frame */
+function boneTurn(rig,n,pitch,yaw,roll){const b=rig.B[n],P=rig.M.PR[n];if(!b||!P||(!pitch&&!yaw&&!roll))return;if(!_rq){_rq=new T.Quaternion();_rq2=new T.Quaternion();_re=new T.Euler();}
+  _re.set(-(pitch||0),yaw||0,roll||0);_rq.setFromEuler(_re);_rq2.copy(P).invert().multiply(_rq).multiply(P);b.quaternion.premultiply(_rq2);}
+function poseGLB(rig,pose,now,dt,o){
+  const c=rig.cur,M=rig.M,moving=pose==='hop';
+  RAB_BONES.forEach(n=>{if(rig.B[n]&&M.rest[n])rig.B[n].quaternion.copy(M.rest[n]);});
+  if(rig.walk){const w=rig.walk.getEffectiveWeight(),tw=moving?1:0,nw=w+(tw-w)*Math.min(1,dt*8);rig.walk.setEffectiveWeight(nw);rig.walk.timeScale=1.5;if(rig.idle)rig.idle.setEffectiveWeight(1-nw);}
+  rig.mixer.update(dt);
+  const still=moving?0:1,body=c[2]*still;
+  /* the body tips up from the hips (sit up, stand) or down (dig); the back legs stay planted */
+  boneTurn(rig,'spine',body*.9);boneTurn(rig,'pelvisL',-body*.9);boneTurn(rig,'pelvisR',-body*.9);
+  /* head: keep it level when she sits up, then add the pose's own nod */
+  let nod=c[8]-body*.6;if(pose==='groom')nod+=Math.sin(now/90)*.12;boneTurn(rig,'neck',nod*.7);boneTurn(rig,'head',nod*.4);
+  /* back legs swing back for a long hop or a dig */
+  const leg=(c[11]+.12)*1.8*still;boneTurn(rig,'thighL',-leg);boneTurn(rig,'thighR',-leg);
+  /* front paws lift for standing and washing, scrabble for digging */
+  let arm=((c[14]-.045)*2+(c[13]-.2)*1.2)*still,dig=pose==='dig'?Math.sin(now/55)*.45:0,wash=pose==='groom'?Math.abs(Math.sin(now/90))*.5:0;
+  const st=Math.max(0,Math.min(1,body/1.1));arm=arm*(1-st)+.35*st;const fa=wash+1.8*st;
+  boneTurn(rig,'upper_armL',arm+dig);boneTurn(rig,'upper_armR',arm-dig);boneTurn(rig,'forearmL',fa);boneTurn(rig,'forearmR',fa);
+  /* ears: upright ears tilt back with mood or speed and twitch now and then; lop ears hang at the sides */
+  const tw=now<rig.twEnd?Math.sin((rig.twEnd-now)/40)*.25:0;
+  if(now>rig.twAt){rig.twEnd=now+500;rig.twAt=now+3000+Math.random()*5000;rig.twSide=Math.random()<.5?0:1;}
+  if(rig.lop){boneTurn(rig,'hearL',.25,0,-1.75);boneTurn(rig,'hearR',.25,0,1.75);boneTurn(rig,'hear001L',.2,0,-.3);boneTurn(rig,'hear001R',.2,0,.3);}
+  else{const back=c[9]*.8+(rig.kid?.1:0);boneTurn(rig,'hearL',back+(rig.twSide===0?tw:0),0,-.12);boneTurn(rig,'hearR',back+(rig.twSide===1?tw:0),0,.12);}
+  /* a happy tail flick */
+  if(now%2600<300)boneTurn(rig,'tail001',Math.sin(now/30)*.3);
+  if(rig.kid)kitHead(rig.B);
+  /* lie low for sleep and flop; the flop rolls her onto her side */
+  rig.hold.position.y=RAB_Y*RAB_K+Math.min(0,c[1]-.3)*.5+c[15]*.17;
+  rig.inner.rotation.x=c[15];
+  const sx=Math.sqrt(c[3]),sy=Math.sqrt(c[4]),sz=c[5]>1?Math.sqrt(c[5]):1;rig.hold.scale.set(RAB_K*sz,RAB_K*sy,RAB_K*sx);
 }
 /* ---------- the yard layout: every piece has a place (centre u,v and a quarter-turn rotation) that the player can change ---------- */
 const FURN={
@@ -2351,6 +2542,9 @@ function treeMesh(h,apples){const g=new T.Group();g.add(cyl('#6b5236',.09,.13,h*
   const c=['#4f8a4a','#5f9a58','#3f7a40','#6aa052'][Math.floor(h*10)%4];g.add(ell(c,h*.3,h*.27,h*.3,0,h*.62,0));g.add(ell(shade(c,1.08),h*.22,h*.2,h*.22,-h*.15,h*.5,h*.1));g.add(ell(shade(c,.92),h*.2,h*.2,h*.2,h*.14,h*.55,-h*.1));
   if(apples)[[.2,.6,.22],[-.18,.7,.16],[.05,.52,-.27],[.25,.75,-.05]].forEach(p=>g.add(ell('#d9453a',.05,.05,.05,p[0]*h,p[1]*h,p[2]*h)));return g;}
 function fenceRun(g,x0,z0,x1,z1){const len=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(len)),ang=Math.atan2(-(z1-z0),x1-x0);
+  /* the wooden fence model, stretched a little so whole pieces fill each side */
+  if(MODELS.fence){const M=MODELS.fence,w=M.box.max.x-M.box.min.x,k=Math.max(1,Math.round(len/3.3));for(let i=0;i<k;i++){const t=(i+.5)/k,m=modelOr('fence',null,{size:.68});
+    m.children[0].scale.x=(len/k)/w;m.position.set(x0+(x1-x0)*t,0,z0+(z1-z0)*t);m.rotation.y=ang;g.add(m);}return;}
   for(let i=0;i<=n;i++){const t=i/n;g.add(bx(CREAM,.11,.62,.11,x0+(x1-x0)*t,.31,z0+(z1-z0)*t));}
   [.24,.48].forEach(y=>{const r=bx(CREAM,len,.06,.05,(x0+x1)/2,y,(z0+z1)/2);r.rotation.y=ang;g.add(r);});}
 function canvasLabel(text,w,h,bg,fg,font){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.font=font||('800 '+Math.round(h*.42)+'px Nunito Sans, system-ui, sans-serif');x.textAlign='center';x.textBaseline='middle';x.fillText(text,w/2,h/2+2);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map:t,roughness:.9});}
@@ -2370,12 +2564,13 @@ function buildGround(){
   fenceRun(g,0,0,5,0);fenceRun(g,6.2,0,N,0);fenceRun(g,0,0,0,N);fenceRun(g,0,N,N,N);fenceRun(g,N,0,N,N);
   /* outside the fence: the barn, the hayfield, the pond, the windmill, trees */
   const sh=N-12;
-  {const b=new T.Group();b.add(bx(RED,2.4,1.7,3.6,0,.85,0));b.add(prism(ROOF,2.6,1.1,3.9,0,1.7,0));b.children[1].rotation.y=0;
+  if(MODELS.barn){const b=modelOr('barn',null,{ry:Math.PI/2,size:3.7,by:'z'});b.position.set(-3.3,0,5.2);g.add(b);}
+  else{const b=new T.Group();b.add(bx(RED,2.4,1.7,3.6,0,.85,0));b.add(prism(ROOF,2.6,1.1,3.9,0,1.7,0));b.children[1].rotation.y=0;
     const r=prism('#6d2a24',3.9,1.1,2.6,0,1.7,0);b.remove(b.children[1]);r.rotation.y=Math.PI/2;b.add(r);
     b.add(bx('#7d2f28',.05,1.1,1.2,1.21,.55,.4));b.add(bx(CREAM,.06,.08,1.25,1.22,1.12,.4));b.position.set(-2.6,0,5.2);g.add(b);}
   {const f=mk3(new T.PlaneGeometry(7.5,4.1),mat('#e0c66a',{roughness:1}),false);f.rotation.x=-Math.PI/2;f.position.set(4.75,-.01,N+3.5);f.receiveShadow=true;g.add(f);
     for(let k=0;k<8;k++){const r=bx('#c9ab4a',7.4,.12,.12,4.75,.03,N+1.8+k*.5);g.add(r);}
-    [[2,N+2.2],[3.4,N+3.1],[6,N+2.6],[7.5,N+4]].forEach(p=>{g.add(cyl('#e6cf7a',.32,.32,.5,p[0],.25,p[1],14));});}
+    [[2,N+2.2],[3.4,N+3.1],[6,N+2.6],[7.5,N+4]].forEach((p,i)=>{const h=modelOr('hay',()=>cyl('#e6cf7a',.32,.32,.5,0,.25,0,14),{size:.7,by:'x',ry:i*.7});h.position.x+=p[0];h.position.z+=p[1];g.add(h);});}
   {const p=mk3(geo('pond',()=>new T.CylinderGeometry(1,1,.04,40)),mat('#6fb1d6',{roughness:.2,metalness:.1}),false);p.scale.set(2.8,1,1.6);p.position.set(N+3.6,0,6.9);g.add(p);
     for(let i=0;i<9;i++)g.add(cyl('#4f8a4a',.02,.02,.5,N+1.2+i*.4,.25,5.4+((i*37)%30)/20,5));
     const duck=grp(ell('#ffffff',.18,.12,.12,0,.1,0),ell('#ffffff',.08,.08,.08,.15,.22,0),cone('#e8a02c',.03,.08,.24,.22,0,6));duck.children[2].rotation.z=-Math.PI/2;duck.position.set(N+3.2,0,7.1);V3.duck=duck;g.add(duck);}
@@ -2395,6 +2590,11 @@ function gateMesh(){const g=new T.Group();
 function hutchMesh(lvl){const g=new T.Group();
   if(!lvl){g.add(bx('#b4854f',1.7,.06,1.2,0,.03,0));[[0,.6],[0,-.6]].forEach(p=>g.add(bx('#b4854f',1.7,.35,.06,p[0],.2,p[1])));g.add(bx('#b4854f',.06,.35,1.2,-.85,.2,0));g.add(bx('#b4854f',.06,.2,1.2,.85,.13,0));
     g.add(ell('#e6c966',.75,.12,.5,0,.18,0));g.add(bx('#8a6238',1.9,.06,1.4,-.1,.62,0));g.add(bx('#8a6238',.06,.6,.06,-.95,.32,.62));g.add(bx('#8a6238',.06,.6,.06,-.95,.32,-.62));return g;}
+  if(MODELS.coop){const c=modelOr('coop',null,{ry:Math.PI/2,size:1.95,by:'z'});g.add(c);
+    /* the big hutch gets a flower box and a little ladder to its upper floor */
+    if(lvl===2){g.add(bx('#5f9a4a',1.2,.18,.25,-.3,.7,1.05));[-.7,-.4,-.1,.2].forEach((x,i)=>g.add(ell(['#ec8f9f','#f6c531','#fff','#c9a0e8'][i],.07,.07,.07,x,.85,1.05)));
+      for(let i=0;i<4;i++)g.add(bx('#c99560',.24,.05,.5,-1.15+i*.22,.12+i*.2,1.25));}
+    return g;}
   const h=lvl===2?1.75:1.15;
   [[-1.4,-.9],[1.4,-.9],[-1.4,.9],[1.4,.9]].forEach(p=>g.add(bx(DWOOD,.1,.45,.1,p[0],.22,p[1])));
   g.add(bx('#c99560',3,h,1.9,0,.45+h/2,0));
@@ -2409,13 +2609,16 @@ function shedMesh(){const g=new T.Group();g.add(bx('#c9a46a',2.6,1.5,2.2,0,.75,0
   g.add(bx('#8a6238',.8,1.15,.05,.2,.58,1.11));g.add(bx('#6b4a2c',.06,.06,.02,.48,.6,1.14));
   g.add(bx('#bcd5ea',.5,.4,.04,-.75,1,1.11));g.add(bx(CREAM,.54,.04,.05,-.75,1,1.12));
   const b=mk3(geo('shedsign',()=>new T.BoxGeometry(1,.26,.04)),[mat(CREAM),mat(CREAM),mat(CREAM),mat(CREAM),canvasLabel('FEED',200,52,'#f6eedc','#7a2f28'),mat(CREAM)]);b.position.set(-.3,1.32,1.13);g.add(b);
-  g.add(cyl('#d9c18a',.18,.22,.45,1.05,.22,1.25,10));g.add(cyl('#d9c18a',.17,.21,.42,.65,.21,1.35,10));return g;}
+  if(MODELS.feedbag){[[1.05,1.3,.3],[.62,1.42,-.4]].forEach(p=>{const b=modelOr('feedbag',null,{size:.5,ry:p[2]});b.position.set(p[0],0,p[1]);g.add(b);});}
+  else{g.add(cyl('#d9c18a',.18,.22,.45,1.05,.22,1.25,10));g.add(cyl('#d9c18a',.17,.21,.42,.65,.21,1.35,10));}
+  if(MODELS.hay){const h=modelOr('hay',null,{size:.62,by:'x'});h.position.set(-1.05,0,1.5);g.add(h);}
+  return g;}
 function privyMesh(){const g=new T.Group();g.add(bx('#9a7a52',1.4,1.25,1.4,0,.62,0));g.add(prism('#6b4a2c',1.6,.45,1.6,0,1.25,0));
   g.add(bx('#2a1c14',.03,.8,.7,.71,.42,-.05));
   const d=new T.Group();d.position.set(.72,0,-.4);d.add(bx('#b98d57',.05,.82,.7,0,.43,.35));d.add(ell('#f6c531',.04,.08,.04,.03,.6,.35));V3.privyDoor=d;g.add(d);
   g.add(bx('#f6c531',.22,.22,.03,.72,1.05,-.05));return g;}
 function patchMesh(ready){const g=new T.Group();g.add(bx('#6b4a2c',2.4,.12,3,0,.06,0));g.add(bx('#7a5636',2.3,.04,2.9,0,.13,0));
-  for(let r=0;r<4;r++)for(let c=0;c<5;c++){const x=-.85+r*.56,z=-1.15+c*.57;const t=grp(cone('#3f9a3a',.06,.22,0,.25,0,5),cone('#4fae46',.05,.18,.05,.23,.04,5));if(ready)t.add(cone('#ef8a3a',.06,.12,0,.15,0,8));t.position.set(x,0,z);g.add(t);}
+  for(let r=0;r<4;r++)for(let c=0;c<5;c++){const x=-.85+r*.56,z=-1.15+c*.57;const t=ready&&MODELS.carrot?new T.Group():grp(cone('#3f9a3a',.06,.22,0,.25,0,5),cone('#4fae46',.05,.18,.05,.23,.04,5));if(ready){if(MODELS.carrot){const k=modelOr('carrot',null,{size:.75});k.position.y=.04;k.rotation.set(-.6,0,.6);/* lean away from the camera so the orange root shows */t.add(k);}else t.add(cone('#ef8a3a',.06,.12,0,.15,0,8));}t.position.set(x,0,z);g.add(t);}
   return g;}
 function bowlMesh(kind,full){const g=new T.Group();const rim=kind==='food'?'#c9764a':'#8fb4d6';g.add(cyl(rim,.32,.24,.16,0,.08,0,22));g.add(cyl(full?(kind==='food'?'#d9bf62':'#6fb1e6'):'#f1e6cf',.27,.27,.02,0,.16,0,22,{roughness:kind==='water'&&full?.15:.9}));
   if(kind==='food'&&full)for(let i=0;i<6;i++){const s=cyl('#c9a94a',.012,.012,.2,Math.cos(i)*.12,.22,Math.sin(i)*.12,4);s.rotation.z=.6*Math.cos(i*2);s.rotation.x=.6*Math.sin(i*2);g.add(s);}
@@ -2426,7 +2629,8 @@ function nestMesh(box,hay,kits){const g=new T.Group();
   g.add(ell('#f1e2b0',.36+hay*.06,.08,.22+hay*.03,0,box?.42:.16,0));
   if(kits||hay>0)[[-.18,.1],[0,-.06],[.16,.08],[.3,-.04]].slice(0,kits?4:hay+1).forEach(p=>g.add(ell('#ffffff',.09,.06,.09,p[0],box?.46:.2,p[1])));
   return g;}
-function henMesh(){const g=new T.Group();g.add(ell('#f7efe2',.28,.22,.2,0,.3,0));g.add(ell('#e9dcc4',.14,.16,.12,-.24,.42,0));const h=new T.Group();h.position.set(.24,.48,0);h.add(ell('#f7efe2',.12,.12,.12));h.add(ell('#d9453a',.05,.06,.02,.0,.12,0));{const bk=cone('#e8a02c',.035,.08,.13,0,0,6);bk.rotation.z=-Math.PI/2;h.add(bk);}h.add(ell('#1d1410',.02,.02,.02,.08,.03,.08));g.add(h);V3.henHead=h;
+function henMesh(){if(MODELS.hen){const h=modelOr('hen',null,{anim:true,ry:Math.PI/2,size:.62});playClip(h,'Idle');V3.henHead=null;V3.hen=h;V3.mixers.push(h);return h;}
+  const g=new T.Group();g.add(ell('#f7efe2',.28,.22,.2,0,.3,0));g.add(ell('#e9dcc4',.14,.16,.12,-.24,.42,0));const h=new T.Group();h.position.set(.24,.48,0);h.add(ell('#f7efe2',.12,.12,.12));h.add(ell('#d9453a',.05,.06,.02,.0,.12,0));{const bk=cone('#e8a02c',.035,.08,.13,0,0,6);bk.rotation.z=-Math.PI/2;h.add(bk);}h.add(ell('#1d1410',.02,.02,.02,.08,.03,.08));g.add(h);V3.henHead=h;
   [-.06,.06].forEach(z=>g.add(cyl('#d98a2b',.015,.015,.14,0,.07,z,5)));return g;}
 function tunnelMesh(){const g=new T.Group();const t=cyl('#b8905f',.32,.32,1.6,0,.32,0,20,{side:T.DoubleSide});t.rotation.z=Math.PI/2;g.add(t);
   for(let i=0;i<5;i++){const r=tor('#8a6a46',.325,.02,-.6+i*.3,.32,0);r.rotation.y=Math.PI/2;g.add(r);}return g;}
@@ -2457,10 +2661,10 @@ function shopMesh(){const g=new T.Group();g.add(bx(DWOOD,.1,1.4,.1,0,.7,0));
 /* every interactive piece gets userData.pick, found again by the raycaster */
 function pickable(o,info){o.userData.pick=info;V3.picks.push(o);return o;}
 function buildItems(s){
-  const g=new T.Group();V3.picks=[];V3.labels=[];
+  const g=new T.Group();V3.picks=[];V3.labels=[];V3.mixers=[];V3.hen=null;
   const put=(k,m,info,label)=>{const p=place(k);m.position.set(p.cu,0,p.cv);m.rotation.y=-p.rot*Math.PI/2;pickable(m,Object.assign({k:k},info));g.add(m);if(label)V3.labels.push({k:k,text:label,obj:m,h:info.lh||1.6});return m;};
   const night=s.ap/s.apMax<=.33;
-  put('bed',hutchMesh(s.bed||0),{item:'bed',lh:(s.bed||0)===2?2.8:(s.bed?2.2:1)},'Hutch (bedtime)');
+  put('bed',hutchMesh(s.bed||0),{item:'bed',lh:s.bed&&MODELS.coop?2.1:(s.bed||0)===2?2.8:(s.bed?2.2:1)},'Hutch (bedtime)');
   put('shed',shedMesh(),{item:'shed',lh:2.5},'Feed shed');
   put('litter',privyMesh(),{item:'litter',lh:1.9});
   put('patch',patchMesh(s.picked!==s.day),{item:'patch',lh:.8});
@@ -2520,6 +2724,7 @@ function init3D(){
   host.addEventListener('pointerup',up);host.addEventListener('pointercancel',up);host.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){V3.hover=null;host.style.cursor='';}});
   host.addEventListener('wheel',e=>{e.preventDefault();setZoom(V3.zoom*(e.deltaY>0?1.08:.93));},{passive:false});
   lastSceneKey='';syncWorld(state,true);resize3D();render();
+  loadModels();
 }
 function resize3D(){if(!V3)return;const w=V3.host.clientWidth||1,h=V3.host.clientHeight||1;V3.r.setSize(w,h,false);V3.r.domElement.style.width=w+'px';V3.r.domElement.style.height=h+'px';V3.cam.aspect=w/h;fitCamera();todoTop();}
 /* keep the to-do card under the tool buttons, however many rows they wrap to */
@@ -2545,7 +2750,7 @@ function syncWorld(s,force){
 }
 /* ---------- rabbits in 3D ---------- */
 function agList(){return [anim].concat(kitAg,houseAg);}
-function agKey3(a){return agFur(a)+'|'+(isBean(a)?'b':'')+'|'+(a.kit!==undefined?'k':'');}
+function agKey3(a){return agFur(a)+'|'+(isBean(a)?'b':'')+'|'+(a.kit!==undefined?'k':'')+'|'+(MODELS.rabbit?'m':'');}
 function agObj(a){
   let o=V3.agents.get(a);const k=agKey3(a),ok=outSig(agOutfit(a));
   if(!o||o.key!==k){if(o)V3.scene.remove(o.root);const root=isBean(a)?makeBean(agFur(a)):makeRabbit(agFur(a),{kid:a.kit!==undefined});
@@ -2586,6 +2791,9 @@ function frame3D(now,dt){
   if(V3.privyDoor)V3.privyDoor.rotation.y+=((privyShut?0:-1.9)-V3.privyDoor.rotation.y)*Math.min(1,dt*8);
   if(V3.blades)V3.blades.rotation.x+=dt*.9;
   if(V3.henHead)V3.henHead.rotation.z=(now%2400>1400&&now%2400<1800)?-.7:0;
+  /* the model hen pecks about now and then; model animals step their animations */
+  if(V3.hen){const ph=now%7000;playClip(V3.hen,ph<1600?'Yes':'Idle',.3);}
+  (V3.mixers||[]).forEach(m=>m.userData.mixer.update(dt));if(V3.evObj&&V3.evObj.userData.anim)V3.evObj.userData.anim.userData.mixer.update(dt);
   if(V3.duck){const t=now/9000;V3.duck.position.set(YARD+3.6+Math.cos(t)*1.6,0,6.9+Math.sin(t)*.9);V3.duck.rotation.y=-t-Math.PI/2;}
   if(V3.strBall)V3.strBall.position.x=.62+Math.sin(now/600)*.06;
   for(const id in V3.toyAnim){const ta=V3.toyAnim[id],m=V3.picks.find(p=>p.userData.pick.toy===id);const p=(now-ta.t0)/ta.ms;
@@ -2750,6 +2958,7 @@ function renderHUD(){
   const hint=$('#hint');hint.textContent=s.ap===0?'Out of energy. Tap the hutch to put her to bed; a new day starts on its own.':'Tap a rabbit for commands and care. Tap the grass to send the selected rabbit there.';hint.classList.toggle('tired',s.ap===0);
   $('#journal').innerHTML=s.log.slice(0,60).map(e=>'<li class="'+e.kind+'"><span>Day '+e.day+'</span><p>'+esc(e.text)+'</p></li>').join('');
   $('#soundBtn').classList.toggle('off',s.sound===false);$('#soundBtn').setAttribute('aria-label',s.sound===false?'Sound off':'Sound on');
+  $('#musicBtn').classList.toggle('off',s.music===false||s.sound===false);$('#musicBtn').setAttribute('aria-label',s.music===false?'Music off':'Music on');
   renderNeeds();renderRoster();renderCoach();if(typeof renderTodo==='function')renderTodo();if(typeof renderEvent==='function')renderEvent();
 }
 /* ---------- tapping animals: a ring of commands around them, and a care bubble ---------- */
@@ -2943,7 +3152,10 @@ function maybeEvent(when){const s=state;if(!s||s.phase!=='home'||(s.event&&!s.ev
   s.event={id:id,day:s.day,done:false};
   if(id==='tunnel')s.event.kit=Math.floor(Math.random()*s.litter.kittens.length);
   if(id==='sniffle'&&s.litter&&kAge()>=2&&chance(.5))s.event.kit=Math.floor(Math.random()*s.litter.kittens.length);
-  SFX[id==='storm'?'thump':id==='fox'?'thump':'pop']();log(FEVENTS[id].t,'bad');save();render();
+  SFX[id==='storm'?'thump':id==='fox'?'thump':'pop']();
+  /* and the visitor itself: thunder far away, a curious fox, a cheeky crow, a clucking hen */
+  const vs={storm:'storm',fox:'fox',thief:'crow',hen:'cluck'}[id];if(vs)setTimeout(()=>SFX[vs](),700);
+  log(FEVENTS[id].t,'bad');save();render();
 }
 function resolveEvent(){const s=state,e=s.event;if(!e||e.done)return;const F=FEVENTS[e.id];e.done=true;const text=F.win(s);log(text,'good');cap(text);SFX.sparkle();track('event');
   if(e.id==='storm'){kitAg.concat(houseAg,[anim]).forEach(a=>{if(!isBean(a))enqueueA(a,[walkTo(RSPOT.ramp,2.4),{t:'wait',ms:2500,pose:'sit'}],{interrupt:true});});setTimeout(()=>{if(s.event===e){e.stormOver=true;save();}},6000);}
@@ -2958,13 +3170,14 @@ function eventWhere(){const s=state,e=s.event;if(!e)return null;
   if(e.id==='fox'){const b=foot('bed');return {cu:-.9,cv:b.cv+1.5};}
   return null;}
 function renderEvent(){const bar=$('#eventBar');if(!bar||!state)return;const e=state.event,on=e&&!e.done&&e.day===state.day;
-  bar.classList.toggle('show',!!on);document.body.classList.toggle('evt',!!on);if(!on){bar.innerHTML='';if(V3)clearEvent3D();return;}
+  bar.classList.toggle('show',!!on);document.body.classList.toggle('evt',!!on);if(!on){bar.innerHTML='';if(V3&&!(V3.evObj&&V3.evObj.userData.flee))clearEvent3D();return;}/* a shooed visitor runs off first (eventFrame clears it) */
   const F=FEVENTS[e.id];const who=e.id==='sniffle'?(e.kit!==undefined&&state.litter?state.litter.kittens[e.kit].name:state.name)+' has the sniffles!':F.t;
   bar.innerHTML='<b>'+esc(who)+'</b><button class="btn primary" id="evBtn">'+esc(F.btn)+'</button><small>'+esc(F.tip)+'</small>';$('#evBtn').onclick=resolveEvent;
   if(V3)event3D();}
 function clearEvent3D(){if(V3.evObj){V3.scene.remove(V3.evObj);V3.evObj=null;}V3.evId=null;}
 function event3D(){const e=state.event;if(V3.evId===e.id+e.day)return;clearEvent3D();V3.evId=e.id+e.day;const g=new T.Group();
-  if(e.id==='fox'){g.add(ell('#d9692a',.4,.22,.18,0,.35,0));const h=grp(ell('#d9692a',.17,.15,.15),ell('#ffffff',.1,.06,.08,.1,-.06,0),cone('#2a1c14',.03,.06,.2,-.02,0,6));h.children[2].rotation.z=-Math.PI/2;
+  if(e.id==='fox'&&MODELS.fox){const f=modelOr('fox',null,{anim:true,ry:Math.PI/2,size:.62});playClip(f,'Walk');g.add(f);g.userData.anim=f;}
+  else if(e.id==='fox'){if(MODELS.fox===undefined)loadModel('fox');g.add(ell('#d9692a',.4,.22,.18,0,.35,0));const h=grp(ell('#d9692a',.17,.15,.15),ell('#ffffff',.1,.06,.08,.1,-.06,0),cone('#2a1c14',.03,.06,.2,-.02,0,6));h.children[2].rotation.z=-Math.PI/2;
     [1,-1].forEach(sd=>h.add(cone('#d9692a',.06,.14,-.02,.16,.08*sd,4)));h.position.set(.45,.5,0);g.add(h);const t=ell('#d9692a',.28,.1,.1,-.55,.42,0);t.rotation.z=.4;g.add(t);g.add(ell('#ffffff',.08,.07,.07,-.8,.52,0));
     [[.25,.1],[.25,-.1],[-.25,.1],[-.25,-.1]].forEach(p=>g.add(cyl('#2a1c14',.03,.03,.25,p[0],.12,p[1],6)));}
   else if(e.id==='thief'){g.add(ell('#1f1d24',.18,.14,.12,0,.32,0));g.add(ell('#1f1d24',.1,.1,.1,.18,.42,0));const bk=cone('#3a3a3a',.03,.1,.3,.42,0,6);bk.rotation.z=-Math.PI/2;g.add(bk);g.add(ell('#1f1d24',.18,.04,.1,-.15,.36,.12));g.add(ell('#1f1d24',.18,.04,.1,-.15,.36,-.12));}
@@ -2973,7 +3186,7 @@ function event3D(){const e=state.event;if(V3.evId===e.id+e.day)return;clearEvent
   if(e.id==='fox'||e.id==='thief')g.userData.pick={item:'event'};
   V3.scene.add(g);V3.evObj=g;}
 function eventFrame(now){const e=state.event;if(!V3.evObj||!e)return;const o=V3.evObj;
-  if(o.userData.flee){const p=(now-o.userData.flee)/1500;if(p>1){clearEvent3D();return;}o.position.x-=.05;o.position.y=e.id==='thief'?p*3:0;}
+  if(o.userData.flee){if(o.userData.anim)playClip(o.userData.anim,'Gallop',.15);const p=(now-o.userData.flee)/1500;if(p>1){clearEvent3D();return;}o.position.x-=.05;o.position.y=e.id==='thief'?p*3:0;}
   else if(e.id==='fox'){o.position.z=eventWhere().cv+Math.sin(now/900)*1.2;o.rotation.y=Math.cos(now/900)>0?-Math.PI/2:Math.PI/2;}
   else if(e.id==='thief'){o.rotation.z=Math.sin(now/120)*.2;}
   if(e.id==='tunnel'&&!e.done){const a=kitAg[e.kit];if(a){a.hidden=true;a.queue=[];a.step={t:'wait',t0:now,ms:1e9};}}}
@@ -3066,9 +3279,11 @@ function boot(hot){
   if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>state);
   $('#journalBtn').onclick=()=>{$('#journalDrawer').classList.toggle('open');SFX.pop();};
   $('#journalX').onclick=()=>$('#journalDrawer').classList.remove('open');
+  $('#creditsBtn').onclick=openCredits;
   $('#buildBtn').onclick=()=>buildMode(!(V3&&V3.build));
   $('#moreBtn').onclick=openActivities;
   $('#soundBtn').onclick=()=>{state.sound=state.sound===false;save();render();if(state.sound!==false)SFX.honk();};
+  $('#musicBtn').onclick=()=>{state.music=state.music===false;if(state.music&&state.sound===false)state.sound=true;MUSIC.go=true;save();render();toast(state.music?'Music on (quiet).':'Music off.');};
   $('#fullBtn').onclick=toggleFull;
   $('#viewBtn').onclick=()=>{if(V3){V3.zoom=1;V3.pan={x:0,z:0};fitCamera();}};
   $('#roster').addEventListener('click',e=>{const b=e.target.closest('.pchip');if(!b||!state||state.phase!=='home')return;const a=agList().filter(x=>agName(x))[+b.dataset.ag];if(a){closeAllBubbles();tapAgent(a);}});
