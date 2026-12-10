@@ -170,10 +170,6 @@ textarea.code{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .hidden{display:none!important}
 body.big .journal{display:none}
-body.big .wrap{padding:8px 12px 12px}
-body.big header.top{margin-bottom:6px}
-body.big h1{font-size:24px}
-body.big .chapter{display:none}
 body.big .scene svg{max-height:calc(100vh - 140px)}
 .leaf{transition:transform .35s ease}
 .lclosed .leaf{transform:none!important}
@@ -211,8 +207,8 @@ body.big .scene svg{max-height:calc(100vh - 140px)}
 .nbcard{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
 .nbcard svg{width:64px;height:54px}
 /* ---- the 3D room and everything shown inside it ---- */
-.stage{position:relative;height:clamp(460px,calc(100vh - 104px),1000px);border-radius:18px;overflow:hidden;background:#151330;border:1px solid var(--line);user-select:none;-webkit-user-select:none}
-body.big .stage{height:calc(100vh - 58px)}
+#game{position:fixed;inset:0}
+.stage{position:absolute;inset:0;overflow:hidden;background:#151330;user-select:none;-webkit-user-select:none}
 #scene{position:absolute;inset:0;touch-action:none}
 #scene canvas{display:block;cursor:pointer}
 .layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -241,6 +237,8 @@ body.big .stage{height:calc(100vh - 58px)}
 #nightFx{position:absolute;inset:0;background:#070614;opacity:0;transition:opacity 1.2s;pointer-events:none;z-index:6}
 .hud{position:absolute;z-index:4}
 #hudStatus{left:12px;top:12px;max-width:min(380px,calc(100% - 250px));background:linear-gradient(#5e4634,#4a3628);border:2px solid #80603f;border-radius:12px;padding:7px 12px 8px;color:#f8ecd6;font-size:13px;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#hudStatus h1{font-size:22px;color:#ffe2a8}
+#hudStatus .chapter{font-size:13px;margin:2px 0 3px}
 #hudStatus .sgn-top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 #hudStatus .day{font:600 18px var(--font-display);color:#ffe2a8}
 #hudStatus .sgn-mid{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:3px;font-size:14px}
@@ -314,19 +312,13 @@ body.editing #thought{display:none}
 .fx3.sneeze{color:#bfe6ff;font:700 16px var(--font-body)}
 .fx3.flea{color:#2b1d08;font-size:14px;text-shadow:0 0 2px #fff}
 @media (max-width:640px){#hudGoals{top:auto;bottom:54px;left:8px;right:auto;width:min(250px,70%)}#eventBanner{top:auto;bottom:100px;flex-wrap:wrap;gap:4px 8px;padding:6px 10px;width:calc(100% - 24px)}#eventBanner>div{flex:1;min-width:0}#eventBanner i{font-size:22px}#eventBanner b{font-size:15px}#eventBanner span{font-size:12px;line-height:1.3}#eventBanner .btn{flex-basis:100%;white-space:normal;padding:6px 10px}}
-@media (max-width:640px){.stage{height:clamp(540px,calc(100vh - 96px),700px)}#hudStatus{top:50px;left:8px;max-width:calc(100% - 16px);font-size:12px}#hudTools{top:8px;right:8px;max-width:none;flex-wrap:nowrap;gap:5px}#hudTools .iconbtn{width:34px;height:34px;font-size:15px}#thought{font-size:13px}.ring3 .rbtn{width:58px;height:58px}.nd{padding:1px 4px;font-size:11px;gap:2px}#needs3{gap:3px}}
+@media (max-width:640px){#hudStatus{top:50px;left:8px;max-width:calc(100% - 16px);font-size:12px}#hudStatus h1{font-size:18px}#hudStatus .chapter{display:none}#hudTools{top:8px;right:8px;max-width:none;flex-wrap:nowrap;gap:5px}#hudTools .iconbtn{width:34px;height:34px;font-size:15px}#thought{font-size:13px}.ring3 .rbtn{width:58px;height:58px}.nd{padding:1px 4px;font-size:11px;gap:2px}#needs3{gap:3px}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <section id="intro" class="intro hidden"></section>
   <div id="game" class="hidden">
-    <header class="top">
-      <div>
-        <h1 id="hTitle">Stray to Stay</h1>
-        <div class="chapter" id="hChapter"></div>
-      </div>
-    </header>
     <section class="stage" id="scenePanel" aria-label="The room in 3D">
       <div id="scene"></div>
       <div id="tags3" class="layer"></div>
@@ -1023,8 +1015,6 @@ function render(){
   if(s.phase==='intro'){R3.key='';renderIntro();return;}
   $('#intro').classList.add('hidden');$('#game').classList.remove('hidden');
   const st=stageOf(s);
-  $('#hTitle').textContent=s.name;
-  $('#hChapter').textContent=chapterOf(s);
   r3Sync(s);
   if(!selA||actorList().indexOf(selA)<0)selA=mom;
   {const want=s.litter&&s.litter.kittens.length&&!(s.hints&&s.hints.kit)?'Tap a kitten, or its name on the sign, to care for it.':'';if(want!==coachText)coach(want);}
@@ -1033,7 +1023,7 @@ function render(){
   const cnt=[['','🍽 '+s.pantry+(s.pantry===1?' meal':' meals')],['','🍼 '+s.inv.milk+' milk'],['','🍬 '+s.inv.treats+' treats']];
   if(s.pantry<3&&st!=='baby')cnt[0][0]='bad';
   if(s.inv.toys)cnt.push(['','🪶 feather wand']);
-  $('#hudStatus').innerHTML='<div class="sgn-top"><span class="day">Day '+s.day+'</span><span>'+STAGES[st].label+' · '+ageText(s)+'</span></div>'
+  $('#hudStatus').innerHTML='<h1 id="hTitle">'+esc(s.name)+'</h1><div class="chapter" id="hChapter">'+esc(chapterOf(s))+'</div><div class="sgn-top"><span class="day">Day '+s.day+'</span><span>'+STAGES[st].label+' · '+ageText(s)+'</span></div>'
     +'<div class="sgn-mid"><span title="Coins">🪙 <b>'+s.money+'</b> coins</span><span title="Friendship with the neighbours">🤝 <b>'+(s.friends||0)+'</b></span><span class="nrg" title="Energy left today: '+s.ap+'">⚡'+pips+'</span></div>'
     +'<div class="sgn-low">'+cnt.concat(hudChips(s)).map(c=>'<span class="'+c[0]+'">'+esc(c[1])+'</span>').join('')+(s.household.length?'<span>🏠 '+s.household.length+' at home</span>':'')+'</div>'+petChips(s);
   const jOpen=$('#journalBox').classList.contains('open');
@@ -1205,7 +1195,7 @@ function randomSteps(){
     case 'potty':return pottySteps();
     case 'toy':return toySteps(rnd(state.toys),true);
     case 'walk':{const p=randomFloor();return [{t:'walk',x:p[0],y:p[1]}];}
-    case 'zoom':{const a=fp(rr(240,310),rr(50,110)),b=fp(rr(60,120),rr(230,300));const p=anim.x<400?[a,b]:[b,a];return [{t:'walk',x:p[0].x,y:p[0].y,speed:3},{t:'walk',x:p[1].x,y:p[1].y,speed:3}];}
+    case 'zoom':{const k=FL/340,a=fp(rr(240,310)*k,rr(50,110)*k),b=fp(rr(60,120)*k,rr(230,300)*k);const p=anim.x<400?[a,b]:[b,a];return [{t:'walk',x:p[0].x,y:p[0].y,speed:3},{t:'walk',x:p[1].x,y:p[1].y,speed:3}];}
     case 'drink':return [walkTo(CATSPOT.drink),{t:'wait',ms:2500,dir:-1,bob:true}];
     case 'eat':return [walkTo(CATSPOT.eat),{t:'wait',ms:2500,dir:-1,bob:true}];
     case 'sleep':return [walkTo(CATSPOT.bed),{t:'wait',ms:7000+Math.random()*7000,pose:'sleep'}];
@@ -1272,9 +1262,9 @@ function tick(now){
 }
 
 /* ---------- room layout: every piece of furniture has a spot (U,V) and a quarter turn ---------- */
-const ROOM_SIZES=[{fl:340,price:0,name:'Cosy room'},{fl:420,price:150,name:'Comfy room'},{fl:500,price:300,name:'Big room'},{fl:600,price:500,name:'Grand room'}];
-const DEF_LAYOUT={lamp:[30,30,0],post:[300,120,0],bed:[160,58,0],litter:[40,290,0],nest:[170,300,0],food:[90,120,0],water:[90,190,0],kitchen:[30,150,0],wardrobe:[92,22,1],basket:[304,186,0],shop:[332,34,1],
-  'toy:teddy':[232,118,0],'toy:fish':[300,248,0],'toy:giraffe':[262,170,0],'toy:crinkle':[112,248,0],'toy:mouse':[180,214,0],'toy:spring':[236,252,0]};
+const ROOM_SIZES=[{fl:460,price:0,name:'Cosy room'},{fl:540,price:150,name:'Comfy room'},{fl:620,price:300,name:'Big room'},{fl:720,price:500,name:'Grand room'}];
+const DEF_LAYOUT={lamp:[30,115,0],post:[410,140,0],bed:[220,110,0],litter:[130,420,0],nest:[260,400,0],food:[110,150,0],water:[110,240,0],kitchen:[30,365,0],wardrobe:[40,30,1],basket:[410,250,0],shop:[410,40,1],
+  'toy:teddy':[310,150,0],'toy:fish':[400,350,0],'toy:giraffe':[310,250,0],'toy:crinkle':[130,330,0],'toy:mouse':[210,300,0],'toy:spring':[200,200,0]};
 const MOVABLE=['lamp','post','bed','litter','nest','food','water','kitchen','wardrobe','basket','shop'];
 const ITEM_NAMES={lamp:'Lamp',post:'Scratching post',bed:'Bed',litter:'Litter house',nest:'Kitten nest',food:'Food bowl',water:'Water bowl',kitchen:'Kitchen',wardrobe:'Wardrobe',basket:'Toy basket',shop:'Shop sign'};
 /* Where a cat stands to use a piece: an offset in the piece's own frame (front is +U before turning). */
@@ -2299,7 +2289,7 @@ function syncKits(){
 }
 function syncHH(){
   const H=state.household||[];
-  if(!mom.hh||mom.hh.length!==H.length)mom.hh=H.map((c,i)=>{fixHH(c,i);const q=fp(rr(110,300),rr(150,300));return {x:q.x,y:q.y,dir:i%2?1:-1,leg:0,task:null,tx:null,ty:null,wait:rr(1,4),hop:0,jump:0,key:'',kid:100+i,hid:i,queue:[],step:null,sx:1,sy:1,pose:'sit',ball:null,hidden:false,spin:0,faceAt:null,idleAt:0,sc:1,sill:false};});
+  if(!mom.hh||mom.hh.length!==H.length)mom.hh=H.map((c,i)=>{fixHH(c,i);const k=FL/340,q=fp(rr(110,300)*k,rr(150,300)*k);return {x:q.x,y:q.y,dir:i%2?1:-1,leg:0,task:null,tx:null,ty:null,wait:rr(1,4),hop:0,jump:0,key:'',kid:100+i,hid:i,queue:[],step:null,sx:1,sy:1,pose:'sit',ball:null,hidden:false,spin:0,faceAt:null,idleAt:0,sc:1,sill:false};});
 }
 /* Cats who live here have their own day: they wander, nap, eat, drink, play and sit on the windowsill. */
 function hhPlan(e,i){
@@ -2356,7 +2346,7 @@ function updateKits(dt,now){
     let tx=null,ty=null,speed=30+60*sc;
     if(k.task){if(k.task.follow!==undefined){const lead=k.task.follow<0?mom:mom.kits[k.task.follow];tx=lead.x+(lead.dir===1?24:-24);ty=lead.y+3;speed*=1.7;}else{tx=k.task.x;ty=k.task.y;speed*=k.task.speed||1.2;}}
     else if(d<DAYS_PER_MONTH){const p=nestSlot(i,n);tx=p.x;ty=p.y;}
-    else{if(k.tx===null){if(k.wait>0)k.wait-=dt;else{const q=fp(rr(110,300),rr(190,320));k.tx=q.x;k.ty=q.y;}}tx=k.tx;ty=k.ty;}
+    else{if(k.tx===null){if(k.wait>0)k.wait-=dt;else{const q=fp(rr(110,300)*FL/340,rr(190,320)*FL/340);k.tx=q.x;k.ty=q.y;}}tx=k.tx;ty=k.ty;}
     let moving=false;
     if(tx!==null){const dx=tx-k.x,dy=ty-k.y,dist=Math.hypot(dx,dy);
       if(dist>1.5){const stp=Math.min(dist,speed*dt);k.x+=dx/dist*stp;k.y+=dy/dist*stp;if(Math.abs(dx)>2)k.dir=dx<0?1:-1;k.leg+=dt*12;moving=true;}
@@ -2384,7 +2374,7 @@ function momRound(){
     case 'play':{const kx=k.x,ky=k.y;return [{t:'fn',fn:()=>{k.task={x:kx,y:ky};}},{t:'walk',x:kx+44,y:ky+3},
       {t:'jump',x:kx+26,y:ky+3,h:22,ms:380,quiet:true,on:()=>{SFX.pop();k.jump=.45;}},{t:'wait',ms:450},
       {t:'fn',fn:()=>{const r=clampFloor(kx-60,ky+14);k.task={x:r[0],y:r[1],speed:2.6};SFX.mew();}},{t:'jump',x:kx-10,y:ky+8,h:26,ms:420,quiet:true,on:()=>SFX.pop()},{t:'wait',ms:900,on:()=>spawnFx('heart',kx,ky-30,2)},{t:'fn',fn:()=>{clear();momCare('social');}}];}
-    case 'teach':{const p1=fp(150,230),p2=fp(260,250),p3=fp(220,312);return [{t:'fn',fn:()=>{ks.forEach((q,i)=>{q.task={follow:i-1};});}},
+    case 'teach':{const f=FL/340,p1=fp(150*f,230*f),p2=fp(260*f,250*f),p3=fp(220*f,312*f);return [{t:'fn',fn:()=>{ks.forEach((q,i)=>{q.task={follow:i-1};});}},
       {t:'walk',x:p1.x,y:p1.y,speed:.6},{t:'walk',x:p2.x,y:p2.y,speed:.6},{t:'walk',x:p3.x,y:p3.y,speed:.6},{t:'wait',ms:500,sy:.9},
       {t:'jump',x:p3.x-30,y:p3.y,h:50,ms:520,on:()=>SFX.chirp()},{t:'fn',fn:()=>{ks.forEach((q,i)=>{q.task={x:q.x,y:q.y};setTimeout(()=>{q.jump=.45;SFX.mew();},300+i*280);});}},
       {t:'wait',ms:400+ks.length*300,on:()=>spawnFx('note',p3.x,p3.y-50,2)},{t:'fn',fn:()=>{clear();momCare('social');}}];}
