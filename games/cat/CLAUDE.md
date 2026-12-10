@@ -14,6 +14,8 @@ A cosy care game for a young child (the user designed it to be easy for a 6-year
 
 - `index.html`: the whole game. CSS, HTML shell, then one IIFE script.
 - `three.min.js`: three.js r128, bundled so the game works offline. `start()` falls back to cdnjs if `window.THREE` is missing.
+- `GLTFLoader.js`: the r128 GLTFLoader (non-module). `loadModels` adds it on first 3D start.
+- `assets/`: `models/` (the cat GLB and its texture `cat.jpg`, Kenney furniture, food and parcel GLBs), `sounds/`, `music/`. `assets/CREDITS.md` lists the source, author and licence of every file. Add new assets there.
 
 ## Code map
 
@@ -30,10 +32,10 @@ Find anything by grepping the section comments `/* ---------- ` and the names be
 | laser mini-game | `openLaser`, `finishLaser` |
 | intro | `renderIntro`, `introSVG` |
 | render | `render` (HUD sign, tools, goals, events, journal), `hudChips`, `petChips`, `toggleFull` |
-| sound | `audio`, `tone`, `noise`, `SFX.*` (Web Audio, no files) |
+| sound | `audio`, `tone`, `noise`, `SFX.*` (code-made fallback), `SAMP` (effect → files), `loadSounds`, `playBuf`, `MUS`, `musicTick` |
 | cat animation | `mom` (the main cat actor), `anim`, `enqueue`, `pickActivity`, `randomSteps`, `beginStep`, `runStep`, `runActor`, `tick` (the game loop) |
 | room layout | `ROOM_SIZES`, `DEF_LAYOUT`, `MOVABLE`, `USE_AT`, `layOf`, `applyLayout` |
-| 3D room | `R3` (all three.js state), `makeCat`, `dressCat`, `poseCat`, furniture `*Model` builders, `r3Init`, `fitCam`, `applyView`, `zoomAt`, `resetView`, `buildRoom`, `roomKey`, `r3Sync`, `catModel`, `placeCat`, `r3Frame`, `spawnFx`, `spawnOverlay`, `updateTags`, `needsOf`, `updateNeeds` |
+| 3D room | `R3` (all three.js state), `makeCat`, `dressCat`, `poseCat` (the coded round cat), `GLB`, `loadModels`, `prepCat`, `coatMat`, `makeCatGLB`, `GPOSE`, `poseGLB` (the model cat), `FURN`, `loadFurniture`, `furn`, furniture `*Model` builders, `r3Init`, `fitCam`, `applyView`, `zoomAt`, `resetView`, `buildRoom`, `roomKey`, `r3Sync`, `catModel`, `placeCat`, `r3Frame`, `spawnFx`, `spawnOverlay`, `updateTags`, `needsOf`, `updateNeeds` |
 | choosing an animal | `subView`, `subjKit`, `selectActor`, `coach`, `TRICKS`, `ringItems`, `openRing`, `ringDo`, `trick`, `floorTap`, `pick`, scene pointer/wheel/pinch listeners, `startOut` |
 | speech bubbles | `openBubble`, `sceneMenu` (door, phone, lamp, basket) |
 | goals | `bump`, `cnt`, `MISSIONS`, `checkMissions`, `renderGoals` |
@@ -68,7 +70,7 @@ How the layers fit:
   - Household cats: `household[{name, fur, sex, look, born, vaccinated, spayed, st {food, water, fun, clean, bond, health}}]`.
   - Room: `layout` (id → [U, V, quarter turns]), `roomSize` (index into `ROOM_SIZES`).
   - Goals and events: `missions` (id → day done), `counts` (bump counters, `streak`, `bestStreak`), `event {kind, who, day}`, `hints {kit}`.
-  - Other: `friends`, `catches`, `giftThanks`, `sound` (false = muted), `log` (journal, max 120), `phase` (`intro`, `home`, `over`), `intro` (intro page 0-2).
+  - Other: `friends`, `catches`, `giftThanks`, `sound` (false = muted), `music` (true = on, default false), `log` (journal, max 120), `phase` (`intro`, `home`, `over`), `intro` (intro page 0-2).
 - `migrate(st)` fills every missing top-level field from `newState()`, then repairs kittens (`fixKitten`) and household cats (`fixHH`). It runs on boot and on every loaded file.
 - Rule for new fields: add them to `newState()` (or the `fix*` helper for nested records) with a default, and read them with a fallback. Never rename or remove a field. The user's real save is past day 17 and must keep loading.
 - File format (💾 button, `saveBlob`): `{"game":"stray-to-stay","version":1,"savedAt":"<ISO>","state":{...}}`, named `stray-to-stay-<name>-day<N>.json`. `parseSave` also accepts a bare state object. Load by file picker, paste code, or drag and drop a `.json` file.
@@ -183,7 +185,20 @@ How the layers fit:
 - Verify: set `state.event={kind:'mouse',who:-1,day:state.day}`, call `__stray.render()`, then tap the banner button. The cat chases the mouse out of the door.
 
 ### Sounds
-- All made in code with Web Audio (`SFX`): meows by age (`mew`, `meow`, `meowAdult` through `SFX.voice`), purr, kitten squeaks, and effect sounds. Random voices every 20-60 s. The 🔊 tool mutes (`state.sound=false`).
+- Recorded CC0 files in `assets/sounds/`, loaded with fetch + `decodeAudioData` on the first sound. `SAMP` maps each `SFX` name to its files; one is picked at random, meows at a slightly random pitch. Until they load, or if a file fails or the browser cannot read OGG, the code-made Web Audio sound plays instead.
+- Meows by age (`mew`, `meow`, `meowAdult` through `SFX.voice`), `trill` when you tap the mother, `purr(ms)` loops the purr file with a fade (the sleepy purr while she sleeps or for a kitten), kitten squeaks (`kits`), crunch, litter scrape, and UI clicks. Random voices every 20-60 s. No recorded lapping or hiss was found, so `slurp` and the other effects stay code-made.
+- The 🔊 tool mutes everything (`state.sound=false`).
+- Music: 🎵 tool, off by default (`state.music`). "Apple Cider" by day, "Happy Lullaby" when energy is at a third or less, or while she sleeps. Volume 0.16, slow fades (`musicTick`, run in `tick`). Browsers start it only after a tap.
+- Verify: `Object.keys(__stray.BUF).length` is 18 after the first tap. Turn 🎵 on: `__stray.MUS.el.day` plays; set `__stray.state.ap=1` and the night track fades in.
+
+### Models and fallback
+- `loadModels` loads `assets/models/cat.glb` and the `FURN` pieces after the 3D room starts. The room shows the coded cat and furniture first, then swaps each piece in as it loads (`R3.key=''`). If a file fails, the coded version stays.
+- The model cat is "Cartoon Cat" by PolyOne Studio, CC-BY 4.0. The credit line ("Cartoon Cat by PolyOne Studio (sketchfab.com/polyone), CC-BY 4.0") must stay visible: `CREDIT` shows it on the intro page and in the save menu. `cat.glb` (skin and skeleton, 29 `Cat_*` bones, no clips) loads first, then its texture `cat.jpg` (1024 px); the model is used only when both load.
+- The whole head is skinned to the `Cat_Neck` bone; `Cat_Head` only carries the ears. So head turns, the head anchor for hats and collars, and the kitten's bigger head (x1.22) all use Neck.
+- Every move is coded in `poseGLB`: idle (breathing, a slow look, ear flicks), a trot for walk, a gallop for run, munching, and the poses in `GPOSE` (sit, groom, sleep, lie, scratch, pounce, stretch, roll over, leap). `shut` closes the eyes (sleep, groom, stretch, and a random blink): the shader paints fur and a curved line over the two eye areas of the texture.
+- Coats: `coatMat` repaints the grey-brown fur of the texture in a shader and keeps the face, nose, inner ears and pads. Cream areas take the coat's belly colour. Tabby stripes and calico or tortie patches come from the model position. Black cats get dark paws; tuxedo cats get a white bib.
+- Hats, bows, collars, tags and outfits are the coded ones, hung on the head (Neck) and body (Spine1) bones. The model's collar is a flat ring, because its neck is straight below the head.
+- Verify: rename `assets/` and reload. The coded cat and furniture show with no console errors. Rename it back.
 - Verify: by ear in a real browser (tap the cat, then mute with 🔊 and tap again). In the pane you can only check that no errors appear.
 
 ### Journal and chapters
@@ -205,7 +220,7 @@ How the layers fit:
 
 ## Test saves and the `__stray` hook
 
-On localhost only, `start()` exposes `window.__stray` (state getter, `R3`, `mom`, `withActor`, `trick`, `openRing`, `actorList`, `selectActor`, `fitCam`, `render`, `kick`). It is gated by hostname, so it stays in the committed file. Keep any other test code out of commits.
+On localhost only, `start()` exposes `window.__stray` (state getter, `R3`, `mom`, `withActor`, `trick`, `openRing`, `actorList`, `selectActor`, `fitCam`, `render`, `kick`, `GLB`, `BUF`, `MUS`, `SFX`). It is gated by hostname, so it stays in the committed file. Keep any other test code out of commits.
 
 Make a test save from the console:
 
@@ -240,7 +255,8 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 - Game time: 5 days = 1 month. The kitten choice comes at 3 months of game time (15 days).
 - Gifting a kitten gives friendship points and a later thank-you, not a price. Selling shows a price.
 - Play-fighting with neighbours' cats is harmless; nobody gets hurt.
-- Sounds are made in code (Web Audio), with no audio files.
+- Real models and recorded sounds (asked for in December 2026), with the code-made cat, furniture and sounds kept as the fallback. Music is off until the player turns it on. Everything is CC0 except the cat.
+- The cat is the cute PolyOne Studio "Cartoon Cat" (CC-BY 4.0, with its credit line in the game). The user's children found the earlier Quaternius cat ugly, so it was removed.
 - The bed replaces the sleep button. The "sleep now?" prompt appears only when energy is left.
 - Food is bought in bulk at the shop and stored in the kitchen; feeding uses kitchen stock.
 - Wardrobe is free.
