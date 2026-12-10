@@ -15,7 +15,7 @@ A cosy care game for a young child (the user designed it to be easy for a 6-year
 - `index.html`: the whole game. CSS, HTML shell, then one IIFE script.
 - `three.min.js`: three.js r128, bundled so the game works offline. `start()` falls back to cdnjs if `window.THREE` is missing.
 - `GLTFLoader.js`: the r128 GLTFLoader (non-module). `loadModels` adds it on first 3D start.
-- `assets/`: `models/` (cat, Kenney furniture, food and parcel GLBs), `sounds/`, `music/`. `assets/CREDITS.md` lists the source, author and licence of every file. Add new assets there.
+- `assets/`: `models/` (the cat GLB and its texture `cat.jpg`, Kenney furniture, food and parcel GLBs), `sounds/`, `music/`. `assets/CREDITS.md` lists the source, author and licence of every file. Add new assets there.
 
 ## Code map
 
@@ -193,7 +193,11 @@ How the layers fit:
 
 ### Models and fallback
 - `loadModels` loads `assets/models/cat.glb` and the `FURN` pieces after the 3D room starts. The room shows the coded cat and furniture first, then swaps each piece in as it loads (`R3.key=''`). If a file fails, the coded version stays.
-- The model cat: coats are painted in a shader (`coatMat`), kittens use the same model smaller with a 1.3x head bone. The file's own clips are used for idle, walk, run, eat and jump. Sit, groom, sleep, lie, scratch, pounce, stretch and roll over are bone poses in `GPOSE`, applied by `poseGLB`. Hats, bows, collars and tags are the coded ones, hung on the head and body bones.
+- The model cat is "Cartoon Cat" by PolyOne Studio, CC-BY 4.0. The credit line ("Cartoon Cat by PolyOne Studio (sketchfab.com/polyone), CC-BY 4.0") must stay visible: `CREDIT` shows it on the intro page and in the save menu. `cat.glb` (skin and skeleton, 29 `Cat_*` bones, no clips) loads first, then its texture `cat.jpg` (1024 px); the model is used only when both load.
+- The whole head is skinned to the `Cat_Neck` bone; `Cat_Head` only carries the ears. So head turns, the head anchor for hats and collars, and the kitten's bigger head (x1.22) all use Neck.
+- Every move is coded in `poseGLB`: idle (breathing, a slow look, ear flicks), a trot for walk, a gallop for run, munching, and the poses in `GPOSE` (sit, groom, sleep, lie, scratch, pounce, stretch, roll over, leap). `shut` closes the eyes (sleep, groom, stretch, and a random blink): the shader paints fur and a curved line over the two eye areas of the texture.
+- Coats: `coatMat` repaints the grey-brown fur of the texture in a shader and keeps the face, nose, inner ears and pads. Cream areas take the coat's belly colour. Tabby stripes and calico or tortie patches come from the model position. Black cats get dark paws; tuxedo cats get a white bib.
+- Hats, bows, collars, tags and outfits are the coded ones, hung on the head (Neck) and body (Spine1) bones. The model's collar is a flat ring, because its neck is straight below the head.
 - Verify: rename `assets/` and reload. The coded cat and furniture show with no console errors. Rename it back.
 - Verify: by ear in a real browser (tap the cat, then mute with 🔊 and tap again). In the pane you can only check that no errors appear.
 
@@ -251,7 +255,8 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 - Game time: 5 days = 1 month. The kitten choice comes at 3 months of game time (15 days).
 - Gifting a kitten gives friendship points and a later thank-you, not a price. Selling shows a price.
 - Play-fighting with neighbours' cats is harmless; nobody gets hurt.
-- Real CC0 models and recorded sounds (asked for in December 2026), with the code-made cat, furniture and sounds kept as the fallback. Music is off until the player turns it on.
+- Real models and recorded sounds (asked for in December 2026), with the code-made cat, furniture and sounds kept as the fallback. Music is off until the player turns it on. Everything is CC0 except the cat.
+- The cat is the cute PolyOne Studio "Cartoon Cat" (CC-BY 4.0, with its credit line in the game). The user's children found the earlier Quaternius cat ugly, so it was removed.
 - The bed replaces the sleep button. The "sleep now?" prompt appears only when energy is left.
 - Food is bought in bulk at the shop and stored in the kitchen; feeding uses kitchen stock.
 - Wardrobe is free.

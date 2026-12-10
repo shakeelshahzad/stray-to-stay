@@ -1,13 +1,14 @@
 # Asset credits (cat game)
 
-Every file here is CC0 (public domain). No credit line is required, but we list the authors anyway.
-Licence: https://creativecommons.org/publicdomain/zero/1.0/
+Every file here is CC0 (public domain) except the cat model, which is CC-BY 4.0 and needs the credit line below.
+The game shows that line on the intro page and in the save menu.
+CC0: https://creativecommons.org/publicdomain/zero/1.0/ · CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
 ## Models (`models/`)
 
 | File | Source | Author | Licence |
 |---|---|---|---|
-| `cat.glb` | https://poly.pizza/m/qKICY6xla2 ("Cat") | Quaternius | CC0 |
+| `cat.glb`, `cat.jpg` | https://sketchfab.com/3d-models/a79da8187fc145a4b6766a402f6505fc ("Free Pack - Cartoon Dog, Cat"). Only the cat was kept: exported from the FBX to GLB with three.js r128, rest pose baked, 1584 vertices; its 4096 px texture shrunk to a 1024 px JPEG. | PolyOne Studio (sketchfab.com/polyone) | CC-BY 4.0. Credit: "Cartoon Cat by PolyOne Studio (sketchfab.com/polyone), CC-BY 4.0" |
 | `furniture/lampRoundFloor.glb`, `bookcaseClosedDoors.glb`, `cardboardBoxOpen.glb`, `kitchenCabinetDrawer.glb`, `rugRound.glb`, `pottedPlant.glb` | https://opengameart.org/content/furniture-kit (Kenney Furniture Kit, OBJ converted to GLB with three.js r128) | Kenney (kenney.nl) | CC0 |
 | `food/bowl.glb`, `food/carton.glb`, `food/bag.glb`, `food/Textures/colormap.png` | https://opengameart.org/content/food-kit (Kenney Food Kit) | Kenney (kenney.nl) | CC0 |
 | `holiday/present-a-cube.glb`, `holiday/Textures/colormap.png` | https://opengameart.org/content/holiday-kit (Kenney Holiday Kit) | Kenney (kenney.nl) | CC0 |
