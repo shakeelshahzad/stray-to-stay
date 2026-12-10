@@ -244,6 +244,7 @@ body.is3d .wrap{padding-bottom:14px}
 body.building .tools button[data-tool="build"]{border-color:var(--lamp);color:var(--lamp)}
 .settings{position:absolute;right:12px;top:72px;display:none;flex-direction:column;gap:4px;background:var(--room);border:1px solid var(--line);border-radius:12px;padding:6px;pointer-events:auto;z-index:5;min-width:180px}
 .settings.open{display:flex}
+.settings .credit{font-size:11px;line-height:1.35;color:var(--ink);opacity:.75;padding:4px 6px 2px;max-width:200px}
 .settings button{background:var(--room-2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 12px;text-align:left;cursor:pointer;font-size:14px}
 .missions{position:absolute;right:12px;top:72px;width:min(300px,34%);pointer-events:auto}
 .mhead3{width:100%;display:flex;align-items:center;gap:6px;background:rgba(23,22,42,.86);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 10px;font-weight:700;cursor:pointer;font-size:13px}
@@ -2381,8 +2382,10 @@ function makeDog(furKey,look,preg){
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.45,24),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.22}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.008;shadow.scale.set(1.2,.7,1);root.add(shadow);
   return {root:root,tilt:tilt,body:body,torso:torso,legs:legs,tail:tail,head:head,eyes:eyes,ears:ears,tongue:tongue,shadow:shadow};
 }
-/* collar, tag and head-worn things, in the head's frame (x forward, y up); shared by both dog models */
-function headWear(head,l,wc){
+/* collar, tag and head-worn things, in the head's frame (x forward, y up); shared by both dog models.
+   neck: an optional frame for the collar, tag and bandana */
+function headWear(head,l,wc,neck){
+  const hh=head;if(neck)head=neck;
   const col=mesh(new THREE.TorusGeometry(.17,.034,8,24),WCOLORS[l.collar]||'#d9534f');col.rotation.y=Math.PI/2;col.rotation.x=.0;col.position.set(-.06,-.1,0);col.rotation.z=.5;head.add(col);
   if(l.wear==='bandana'){const b=mesh(new THREE.ConeGeometry(.17,.26,3),wc);b.rotation.z=Math.PI;b.position.set(.02,-.28,0);b.rotation.y=Math.PI/6;head.add(b);}
   else if(l.tag!=='none'){const tc=WCOLORS[l.tagColor]||'#f3b354',tg=grp();tg.position.set(.06,-.26,0);
@@ -2391,6 +2394,7 @@ function headWear(head,l,wc){
     else if(l.tag==='star'){const st=mesh(new THREE.OctahedronGeometry(.055),tc);st.scale.set(.35,1,1);tg.add(st);}
     else if(l.tag==='bone'){const c=cyl(.016,.016,.08,tc,8);c.rotation.x=Math.PI/2;tg.add(c,at(sph(.022,tc),0,.012,.04),at(sph(.022,tc),0,-.012,.04),at(sph(.022,tc),0,.012,-.04),at(sph(.022,tc),0,-.012,-.04));}
     head.add(tg);}
+  head=hh;
   if(l.wear==='bow'){const bw=grp();bw.position.set(.0,.38,.12);const c1=mesh(new THREE.ConeGeometry(.07,.12,8),wc),c2=mesh(new THREE.ConeGeometry(.07,.12,8),wc);c1.rotation.z=Math.PI/2;c1.position.x=.06;c2.rotation.z=-Math.PI/2;c2.position.x=-.06;bw.add(c1,c2,sph(.035,shade(wc,.8)));head.add(bw);}
   if(l.wear==='hat'){const h=mesh(new THREE.ConeGeometry(.12,.3,16),wc);h.position.set(.02,.5,0);h.rotation.z=-.15;head.add(h,at(sph(.045,'#f4efe6'),.0,.66,0));}
 }
@@ -2422,10 +2426,12 @@ function poseDog(d,pose,leg,t,mood,trick,p){
     case 'shiver':d.tilt.rotation.x=Math.sin(t*60)*.05;d.ears.forEach(e=>e.rotation.z=-.5);d.tail.rotation.z=2.4;break;
   }
 }
-/* ---------- the dog model: Quaternius "Dog" (CC0), painted in each coat in code ----------
-   Loads assets/models/dog.glb. Until it loads, or if it fails, the shape-built dog above is used. */
-const DOGM={st:'',g:null,clips:{},part:null,geo:{},mat:null,eyes:[]};
-const DOGK=.5;/* model units to room units */
+/* ---------- the dog model: "Cartoon Dog" by PolyOne Studio (CC-BY 4.0), each coat painted in code ----------
+   Loads assets/models/dog.glb: the dog from PolyOne's "Free Pack - Cartoon Dog, Cat", bone names without "Dog_".
+   It has no animations, so every pose, walk and trick below is coded on its bones.
+   Until it loads, or if it fails, the shape-built dog above is used. */
+const DOGM={st:'',g:null,img:null,enc:null,eyes:[],spots:[],tex:{},c:null};
+const DOGK=.0085;/* model units to room units */
 function loadDogModel(){
   if(DOGM.st||!G3.on||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;DOGM.st='loading';
   try{new THREE.GLTFLoader().load('assets/models/dog.glb',g=>{try{prepDogModel(g);DOGM.st='ok';}catch(e){DOGM.st='failed';}},undefined,()=>{DOGM.st='failed';});}catch(e){DOGM.st='failed';}
@@ -2442,89 +2448,85 @@ function prop(k,h,byH){
   const s=PROPM[k];if(!s)return null;const bb=new THREE.Box3().setFromObject(s),z=bb.getSize(new THREE.Vector3()),f=h/(byH?z.y:Math.max(z.x,z.y,z.z)),c=s.clone(true),g=grp();
   c.scale.setScalar(f);c.position.set(-(bb.min.x+bb.max.x)/2*f,-bb.min.y*f,-(bb.min.z+bb.max.z)/2*f);g.add(c);return g;
 }
-/* sort every vertex into a coat part, from the model's colour atlas and the bone it follows */
-const DP={coat:0,belly:1,ear:2,dark:3,paw:4,chest:5,tip:6,brow:7,leg:8,muzzle:9};
+/* find the eyes in the texture, places for spots, the nose, and the body's middle */
 function prepDogModel(g){
   let sk=null;g.scene.traverse(o=>{if(o.isSkinnedMesh&&!sk)sk=o;});
-  const geo=sk.geometry,uv=geo.attributes.uv,pos=geo.attributes.position,nor=geo.attributes.normal,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,n=pos.count,img=sk.material.map.image;
-  const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const cx=cv.getContext('2d');cx.drawImage(img,0,0);const px=cx.getImageData(0,0,cv.width,cv.height).data;
   g.scene.updateMatrixWorld(true);
-  const mw=sk.matrixWorld,nm=new THREE.Matrix3().getNormalMatrix(mw),v=new THREE.Vector3(),nv=new THREE.Vector3(),part=new Uint8Array(n),bones=sk.skeleton.bones,eyes=[[],[]];
+  const map=sk.material.map,img=map.image,N=img.width,cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d');cx.drawImage(img,0,0);const px=cx.getImageData(0,0,N,N).data;
+  /* the eyes: the centres of their white sparkles */
+  const E=[[0,0,0],[0,0,0]];
+  for(let i=0;i<N*N;i++)if(px[i*4]>230&&px[i*4+1]>230&&px[i*4+2]>225){const s=(i%N)<N/2?0:1;E[s][0]+=i%N;E[s][1]+=(i/N|0);E[s][2]++;}
+  DOGM.eyes=E.filter(e=>e[2]).map(e=>[e[0]/e[2],e[1]/e[2]]);
+  /* spots go on the back and sides (texture places of body vertices); the nose is the head's most forward point (the head follows the Neck bone) */
+  const geo=sk.geometry,uv=geo.attributes.uv,nor=geo.attributes.normal,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,n=uv.count,bones=sk.skeleton.bones,v=new THREE.Vector3(),spots=[];
+  let nose=null;
   for(let i=0;i<n;i++){
-    const ux=Math.min(cv.width-1,Math.max(0,Math.floor(uv.getX(i)*cv.width))),uy=Math.min(cv.height-1,Math.max(0,Math.floor(uv.getY(i)*cv.height))),k=(uy*cv.width+ux)*4,l=px[k]+px[k+1]+px[k+2];
-    const cls=l>330?0:l>230?1:2;/* 0 light trim, 1 main coat, 2 eyes and nose */
     let bi=0,bw=-1;for(let j=0;j<4;j++){const w=sw.array[i*4+j];if(w>bw){bw=w;bi=si.array[i*4+j];}}
     const bn=bones[bi].name;
-    v.fromBufferAttribute(pos,i).applyMatrix4(mw);nv.fromBufferAttribute(nor,i).applyMatrix3(nm).normalize();
-    let pt=DP.coat;
-    if(cls===2){pt=DP.dark;if(v.y>1.4)eyes[v.x>0?0:1].push(v.clone());}
-    else if(/Leg/.test(bn))pt=cls===0?DP.paw:DP.leg;
-    else if(bn==='Tail')pt=v.y>1.45?DP.tip:DP.coat;
-    else if(bn==='Head')pt=cls===1?DP.coat:v.y>1.7?DP.ear:(v.z>.95&&v.y<1.45)?DP.muzzle:DP.brow;
-    else if(nv.y<-.6)pt=DP.belly;
-    else if(nv.z>.6&&v.z>.5)pt=DP.chest;
-    part[i]=pt;
+    if(/^(Spine|Root)/.test(bn)&&nor.getY(i)>-.2)spots.push([uv.getX(i)*N,uv.getY(i)*N,nor.getY(i)]);
+    if(bn==='Neck'){sk.boneTransform(i,v);v.applyMatrix4(sk.matrixWorld);if(!nose||v.z>nose.z)nose=v.clone();}
   }
-  DOGM.eyes=eyes.filter(e=>e.length).map(e=>{const b=new THREE.Box3().setFromPoints(e);return {c:b.getCenter(new THREE.Vector3()),s:b.getSize(new THREE.Vector3())};});
-  DOGM.part=part;DOGM.g=g;
-  g.animations.forEach(a=>{DOGM.clips[a.name.split('|').pop()]=a;});
-  DOGM.mat=new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,roughness:.85,metalness:0});
+  const pick=[];for(let i=0;i<9&&spots.length;i++)pick.push(spots[Math.floor((i*.618034%1)*spots.length)]);
+  DOGM.spots=pick;
+  const P=k=>{const b=g.scene.getObjectByName(k);return b.getWorldPosition(new THREE.Vector3());};
+  const hip=P('LeftUpLeg'),sh=P('LeftArm'),root=P('Root');
+  DOGM.c={x:root.x,z:(hip.z+sh.z)/2,head:P('Head'),neck:P('Neck'),spine:P('Spine1'),nose:nose,hip:hip};
+  DOGM.g=g;DOGM.img=img;DOGM.enc=map.encoding;
 }
-function lumOf(hex){const n=parseInt(hex.slice(1),16);return (((n>>16)&255)*.3+((n>>8)&255)*.59+(n&255)*.11)/255;}
-/* the colour of each coat part, from the game's coats in FURS */
-function dogPal(fk){
-  const f=FURS[fk]||FURS.golden,b=f.base,dark=lumOf(b)<.3,tan=fk==='tan',solid=dark&&!tan&&!f.tux;
-  const ear=f.patches?f.patches[0]:shade(b,dark?1:.8);
-  return [b,f.belly,ear,'#1d1a26',solid?b:f.belly,f.belly,(f.tux||f.patches)?f.belly:b,tan?f.belly:shade(b,dark?1.25:.88),tan?f.belly:b,solid?shade(b,1.7):f.belly];
-}
-function dogGeo(fk){
-  if(DOGM.geo[fk])return DOGM.geo[fk];
-  let src=null;DOGM.g.scene.traverse(o=>{if(o.isSkinnedMesh&&!src)src=o;});
-  const geo=src.geometry.clone(),n=geo.attributes.position.count,col=new Float32Array(n*3),pal=dogPal(fk).map(h=>new THREE.Color(h));
-  for(let i=0;i<n;i++){const c=pal[DOGM.part[i]];col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;}
-  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
-  return DOGM.geo[fk]=geo;
-}
-/* patches and stripes for the patterned coats, on the body in room units (torso: x -.36..36, y -.14..14, z -.21..21) */
-function coatMarks(bd,f,fk){
-  const pc=f.patches?f.patches[0]:null,flat=(w,h,d,c,x,y,z)=>{const m=box(w,h,d,c);m.position.set(x,y,z);bd.add(m);};
-  if(fk==='beagle'){flat(.44,.012,.4,pc,-.02,.143,0);[1,-1].forEach(s=>flat(.42,.13,.012,pc,-.02,.08,.214*s));}
-  else if(pc){const sp=fk==='merle'?[[-.2,.143,0,.14],[.12,.143,-.06,.1],[-.05,.04,.214,.12],[.2,.0,-.214,.09],[-.24,-.02,-.214,.1]]:[[-.14,.143,.04,.18],[.18,.143,-.05,.12],[.05,.03,.214,.16],[-.22,-.01,-.214,.14],[.2,.05,-.214,.1]];
-    sp.forEach(q=>{if(Math.abs(q[1])>.14)flat(q[3]*1.2,.012,q[3],pc,q[0],q[1],q[2]);else flat(q[3]*1.2,q[3],.012,pc,q[0],q[1],q[2]);});}
-  else if(f.stripe){[-.26,-.15,-.04,.07,.18].forEach((x,i)=>flat(.03,.22,.432,f.stripe,x+(i%2?.01:0),.03,0));}
+function hexRGB(h){const n=parseInt(h.slice(1),16);return [(n>>16)&255,(n>>8)&255,n&255];}
+/* the dog's texture repainted in a coat: orange becomes the coat, cream the belly colour, brown the ear colour.
+   The eyes, nose, mouth and pink cheeks keep their colours. closed: sleepy closed eyes. */
+function coatTex(fk,closed){
+  const key=fk+(closed?'|z':'');if(DOGM.tex[key])return DOGM.tex[key];
+  const f=FURS[fk]||FURS.golden,img=DOGM.img,N=img.width,cv=document.createElement('canvas');cv.width=cv.height=N;const cx=cv.getContext('2d');cx.drawImage(img,0,0);
+  const id=cx.getImageData(0,0,N,N),p=id.data,ER=N*.045,eyes=DOGM.eyes;
+  const base=hexRGB(f.base),belly=hexRGB(f.belly),dark=f.patches?hexRGB(f.patches[0]):base.map(c=>c*.5),Ld=.3,Lo=.72,Lc=.88;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const k=(y*N+x)*4,r=p[k],g=p[k+1],b=p[k+2];
+    let eye=false;for(let i=0;i<eyes.length;i++){const dx=x-eyes[i][0],dy=y-eyes[i][1];if(dx*dx+dy*dy<ER*ER)eye=true;}
+    const L=(r*.3+g*.59+b*.11)/255;
+    if(eye||L<.2||(r-g>70&&g-b<40&&L>.5))continue;
+    let a,c,t;if(L<Lo){a=dark;c=base;t=Math.max(0,(L-Ld)/(Lo-Ld));}else{a=base;c=belly;t=Math.min(1,(L-Lo)/(Lc-Lo));}
+    p[k]=a[0]+(c[0]-a[0])*t;p[k+1]=a[1]+(c[1]-a[1])*t;p[k+2]=a[2]+(c[2]-a[2])*t;
+  }
+  cx.putImageData(id,0,0);
+  /* spots for spotted, merle and beagle coats; streaks for brindle */
+  if(f.patches||f.stripe)DOGM.spots.forEach((s,i)=>{
+    if(f.patches){const big=fk==='beagle'?(s[2]>.5?.09:0):.035+.02*(i%3);if(!big)return;const rg=cx.createRadialGradient(s[0],s[1],0,s[0],s[1],N*big);rg.addColorStop(0,f.patches[0]);rg.addColorStop(.75,f.patches[0]);rg.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=rg;cx.beginPath();cx.arc(s[0],s[1],N*big,0,7);cx.fill();}
+    else{cx.save();cx.globalAlpha=.55;cx.strokeStyle=f.stripe;cx.lineWidth=N*.012;cx.lineCap='round';cx.translate(s[0],s[1]);cx.rotate(.3+i*.2);[-1,0,1].forEach(o=>{cx.beginPath();cx.moveTo(o*N*.03,-N*.04);cx.lineTo(o*N*.03+N*.008,N*.04);cx.stroke();});cx.restore();}
+  });
+  if(closed){cx.strokeStyle='#2a1a10';cx.lineWidth=N*.008;cx.lineCap='round';
+    cx.fillStyle='rgb('+base.map((c,i)=>Math.round(c*.65+belly[i]*.35))+')';
+    eyes.forEach(e=>{cx.beginPath();cx.arc(e[0],e[1],ER*1.05,0,7);cx.fill();cx.beginPath();cx.arc(e[0],e[1]-ER*.5,ER*.75,.25*Math.PI,.75*Math.PI);cx.stroke();});}
+  const tx=new THREE.CanvasTexture(cv);tx.flipY=false;if(DOGM.enc)tx.encoding=DOGM.enc;
+  return DOGM.tex[key]=tx;
 }
 function makeDogGLB(fk,look,preg){
-  const f=FURS[fk]||FURS.golden,l=look||LOOK0,wc=WCOLORS[l.wearColor]||'#5b8def';
+  const f=FURS[fk]||FURS.golden,l=look||LOOK0,wc=WCOLORS[l.wearColor]||'#5b8def',c=DOGM.c;
   const root=grp(),tilt=grp(),body=grp();root.add(tilt);tilt.add(body);
-  const m=THREE.SkeletonUtils.clone(DOGM.g.scene);m.scale.setScalar(DOGK);m.rotation.y=Math.PI/2;body.add(m);
+  /* the model faces +z with her left at +x; turn it to face the room's +x and centre it */
+  const m=THREE.SkeletonUtils.clone(DOGM.g.scene);m.scale.setScalar(DOGK);m.rotation.y=Math.PI/2;m.position.set(-c.z*DOGK,0,c.x*DOGK);body.add(m);
   const B={};let sk=null;m.traverse(o=>{if(o.isBone)B[o.name]=o;if(o.isSkinnedMesh&&!sk)sk=o;});
-  sk.geometry=dogGeo(fk);sk.material=DOGM.mat;sk.castShadow=true;sk.receiveShadow=true;sk.frustumCulled=false;
+  const mat=new THREE.MeshStandardMaterial({map:coatTex(fk),skinning:true,roughness:.9,metalness:0});
+  sk.material=mat;sk.castShadow=true;sk.receiveShadow=true;sk.frustumCulled=false;
   const rest={};for(const k in B)rest[k]={q:B[k].quaternion.clone(),p:B[k].position.clone(),s:B[k].scale.clone()};
   m.updateMatrixWorld(true);
-  /* frames in room units that follow a bone: x forward, y up (model point mx,my,mz) */
-  const anchor=(bone,my,mz,k)=>{const a=grp();a.position.set(0,my,mz);a.rotation.y=-Math.PI/2;a.scale.setScalar((k||1)/DOGK);m.add(a);a.updateMatrixWorld(true);B[bone].attach(a);return a;};
-  const hd=anchor('Head',1.17,.535,.8),bd=anchor('Body',.7,0,1);
-  headWear(hd,l,wc);
-  coatMarks(bd,f,fk);
-  if(preg){const bl=sph(.2,f.belly);bl.scale.set(1.5,.6,1.05);bl.position.set(-.02,-.14,0);bd.add(bl);}
-  if(l.wear==='sweater'||l.wear==='dress'){bd.add(at(box(.46,.3,.46,wc),.06,0,0));for(let i=0;i<3;i++)bd.add(at(box(.035,.31,.47,shade(wc,.8)),-.1+i*.14,0,0));
-    if(l.wear==='dress'){const sk2=mesh(new THREE.CylinderGeometry(.27,.36,.26,24,1,true),shade(wc,.85));sk2.material.side=THREE.DoubleSide;sk2.rotation.z=Math.PI/2;sk2.position.set(-.26,-.02,0);bd.add(sk2);
-      [[.12,.155,.12],[.12,.155,-.12],[-.02,.155,0]].forEach(p=>bd.add(at(sph(.03,'#f4efe6'),p[0],p[1],p[2])));}}
-  /* eyelids for sleepy and happy faces, a tongue for panting (model units, on the head bone) */
-  const lids=[],lm=M(shade(f.base,.95));
-  DOGM.eyes.forEach(e=>{const lid=new THREE.Mesh(new THREE.BoxGeometry(e.s.x*1.25+.02,e.s.y*1.2+.02,.03),lm);lid.position.set(e.c.x,e.c.y,e.c.z+e.s.z/2+.02);m.add(lid);lid.updateMatrixWorld(true);B.Head.attach(lid);lid.visible=false;lids.push(lid);});
-  const tongue=new THREE.Mesh(new THREE.BoxGeometry(.16,.04,.2),M('#e58a98'));tongue.position.set(0,1.16,1.22);m.add(tongue);tongue.updateMatrixWorld(true);B.Head.attach(tongue);tongue.visible=false;
+  /* frames that follow a bone, in room units: x forward, y up (placed at model point p) */
+  const anchor=(bone,p,k)=>{const a=grp();a.position.copy(p);a.rotation.y=-Math.PI/2;a.scale.setScalar((k||1)/DOGK);m.add(a);a.updateMatrixWorld(true);B[bone].attach(a);return a;};
+  const hd=anchor('Head',new THREE.Vector3(c.x,c.head.y-5,c.head.z-2),1),bd=anchor('Spine1',new THREE.Vector3(c.x,c.spine.y,c.spine.z),1);
+  const nk=anchor('Neck',new THREE.Vector3(c.x,c.neck.y+3,c.neck.z+12),1.1);
+  headWear(hd,l,wc,nk);
+  nk.children.forEach(o=>{if(o.geometry&&o.geometry.type==='ConeGeometry'){o.position.set(.1,-.17,0);o.scale.setScalar(.8);}});/* the bandana sits higher on this chest */
+  if(preg){const bl=sph(.16,f.belly);bl.scale.set(1.5,.7,1.05);bl.position.set(-.04,-.1,0);bd.add(bl);}
+  if(l.wear==='sweater'||l.wear==='dress'){const sw=sph(.5,wc);sw.scale.set(.5,.33,.36);sw.position.set(.03,.02,0);bd.add(sw);
+    for(let i=0;i<3;i++){const t=mesh(new THREE.TorusGeometry(.17,.014,6,24),shade(wc,.8));t.rotation.y=Math.PI/2;t.position.set(-.08+i*.08,.02,0);t.scale.set(1,1,1.08);bd.add(t);}
+    if(l.wear==='dress'){const sk2=mesh(new THREE.CylinderGeometry(.17,.24,.18,24,1,true),shade(wc,.85));sk2.material.side=THREE.DoubleSide;sk2.rotation.z=Math.PI/2;sk2.position.set(-.18,-.01,0);bd.add(sk2);
+      [[.08,.18,.08],[.08,.18,-.08],[-.02,.19,0]].forEach(p=>bd.add(at(sph(.022,'#f4efe6'),p[0],p[1],p[2])));}}
+  /* a little pink tongue for panting, just under the nose */
+  const tongue=sph(.5,'#e58a98');tongue.scale.set(9,3,7);tongue.position.set(c.nose.x,c.nose.y-10,c.nose.z-4);m.add(tongue);tongue.updateMatrixWorld(true);B.Head.attach(tongue);tongue.visible=false;
   root.traverse(o=>{if(o.isMesh&&o!==sk)o.castShadow=true;});
-  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.45,24),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.22}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.008;shadow.scale.set(1.3,.7,1);root.add(shadow);
-  return {glb:true,root:root,tilt:tilt,body:body,model:m,B:B,rest:rest,mixer:new THREE.AnimationMixer(m),acts:{},cur:null,head:hd,lids:lids,tongue:tongue,shadow:shadow,ex:{}};
-}
-/* play one of the model's own animations (Idle, Walk, Run, Idle_Eating, Jump_Loop...), or none */
-function useClip(d,name,ts){
-  if(d.cur!==name){const old=d.acts[d.cur];if(old)old.fadeOut(.2);
-    let a=name?d.acts[name]:null;if(name&&!a&&DOGM.clips[name])a=d.acts[name]=d.mixer.clipAction(DOGM.clips[name]);
-    if(a){a.reset();a.setEffectiveWeight(1);a.fadeIn(.2);a.play();}
-    d.cur=name;}
-  const a=name&&d.acts[name];if(a)a.timeScale=ts||1;
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.45,24),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.22}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.008;shadow.scale.set(1.05,.62,1);root.add(shadow);
+  return {glb:true,fk:fk,root:root,tilt:tilt,body:body,model:m,B:B,rest:rest,mat:mat,head:hd,tongue:tongue,shadow:shadow,ex:{}};
 }
 /* turn a bone around an axis given in the model's own frame (x: her left, y: up, z: forward) */
 const _bq=new THREE.Quaternion(),_bq2=new THREE.Quaternion(),_bq3=new THREE.Quaternion(),_bv=new THREE.Vector3();
@@ -2534,45 +2536,52 @@ function rotB(d,name,ax,ay,az,ang){const b=d.B[name];if(!b||!ang)return;
   b.quaternion.premultiply(_bq3.setFromAxisAngle(_bv,ang));b.updateMatrixWorld(true);}
 /* tip the whole body nose-up (a>0) around a point (px,py) in room units */
 function pivotBody(d,px,py,a,drop){const c=Math.cos(a),s=Math.sin(a);d.body.rotation.z=a;d.body.position.set(px-(px*c-py*s),py-(px*s+py*c)-(drop||0),0);}
-const LEGS=['FrontLegL','FrontLegR','BackLegL','BackLegR'];
-function legX(d,which,ang,stretch){LEGS.forEach(n=>{if(n.indexOf(which)===0){rotB(d,n,1,0,0,ang);if(stretch)d.B[n].scale.y*=stretch;}});}
+const LEGS={Front:['LeftArm','RightArm'],Back:['LeftUpLeg','RightUpLeg']},SHIN={LeftArm:'LeftForeArm',RightArm:'RightForeArm',LeftUpLeg:'LeftLeg',RightUpLeg:'RightLeg'};
+/* swing both front or both back legs (a>0 swings the feet back); bend: the lower leg too */
+function legX(d,which,ang,stretch,bend){LEGS[which].forEach(n=>{rotB(d,n,1,0,0,ang);if(bend)rotB(d,SHIN[n],1,0,0,bend);if(stretch)d.B[n].scale.y*=stretch;});}
+function tailR(d,ax,ay,az,ang){['Tail','Tail1','Tail2','Tail3'].forEach((n,i)=>rotB(d,n,ax,ay,az,ang*[.4,.25,.2,.15][i]));}
+function earsR(d,ang,out){['LeftEar','RightEar'].forEach((n,i)=>{rotB(d,n,1,0,0,ang);if(out)rotB(d,n,0,0,1,(i?-1:1)*out);});}
+function hipX(){return (DOGM.c.hip.z-DOGM.c.z)*DOGK;}
 function poseGLB(d,pose,leg,t,mood,trick,p){
   const x=d.ex||{},dt=d.lt===undefined?0:Math.min(.1,Math.max(0,t-d.lt));d.lt=t;
-  const rate=d.lleg===undefined||!dt?0:(leg-d.lleg)/dt;d.lleg=leg;
+  const rate=d.lleg===undefined||!dt?d.lrate||0:(leg-d.lleg)/dt;d.lleg=leg;d.lrate=rate;
   for(const k in d.B){const b=d.B[k],r=d.rest[k];b.quaternion.copy(r.q);b.position.copy(r.p);b.scale.copy(r.s);}
   d.body.rotation.set(0,0,0);d.body.position.set(0,0,0);d.tilt.rotation.set(0,0,0);d.tilt.position.set(0,0,0);
-  const e=Math.min(1,Math.max(0,p||0)),wave=Math.sin(e*Math.PI);
-  const own=trick==='roll'||trick==='dead'||trick==='beg'||trick==='bow';
-  let clip='Idle',ts=1;
-  if(trick==='spin'){clip='Run';ts=1.2;}
-  else if(own)clip=null;
-  else if(pose==='walk'){clip=rate>19?'Run':'Walk';ts=clip==='Run'?1:Math.max(.6,Math.min(1.8,rate/8||1));}
-  else if((x.hop||0)>8)clip='Jump_Loop';
-  else if(x.eat&&!trick)clip='Idle_Eating';
-  else if(pose==='lie'||pose==='sleep')clip=null;
-  useClip(d,clip,ts);d.mixer.update(dt);
   d.model.updateMatrixWorld(true);
-  if(x.headK&&x.headK!==1)d.B.Head.scale.multiplyScalar(x.headK);
-  let lids=pose==='sleep'||mood==='sleep',tongue=mood==='happy'&&pose!=='sleep',wag=mood==='happy'?.55:.25,wagF=mood==='happy'?16:9,tailDown=0;
-  const sit=a=>{pivotBody(d,-.36,.215,a,.2);legX(d,'Back',-(Math.PI/2-a)*.95);legX(d,'Front',a,1.25+a*.4);rotB(d,'Head',1,0,0,a*.9);};
-  const lie=()=>{d.body.position.y=-.2;legX(d,'Front',-1.45);legX(d,'Back',-1.25,.9);};
-  if(own||pose==='walk'){}
-  else if(pose==='lie'||pose==='sleep'){lie();tailDown=1.2;if(pose==='sleep'){rotB(d,'Head',1,0,0,.38);d.body.position.y=-.21;tailDown=1.5;wag=0;}}
-  else if(clip!=='Jump_Loop'&&clip!=='Idle_Eating')sit(.45);
-  if(mood==='sad'||mood==='sick'){rotB(d,'Head',1,0,0,.25);tailDown=Math.max(tailDown,.9);wag=.1;}
+  if(x.headK&&x.headK!==1)d.B.Neck.scale.multiplyScalar(x.headK);
+  const e=Math.min(1,Math.max(0,p||0)),wave=Math.sin(e*Math.PI),hx=hipX(),hy=DOGM.c.hip.y*DOGK;
+  const own=trick==='roll'||trick==='dead'||trick==='beg'||trick==='bow';
+  let lids=pose==='sleep'||mood==='sleep',tongue=mood==='happy'&&pose!=='sleep',wag=mood==='happy'?.9:.4,wagF=mood==='happy'?16:9,tailDown=0;
+  const sit=a=>{pivotBody(d,hx,hy,a,.13);legX(d,'Back',-(Math.PI/2-a)*.95,0,Math.PI/2*.9);legX(d,'Front',a,.92);rotB(d,'Neck',1,0,0,a*.8);};
+  const lie=()=>{d.body.position.y=-.17;legX(d,'Front',-1.4,0,.2);legX(d,'Back',-1.3,0,1.2);};
+  const gait=(run)=>{const ph=leg*Math.PI/2,s=Math.sin(ph),c=Math.cos(ph),A=run?.85:.55;
+    if(run){legX(d,'Front',-s*A,0,Math.max(0,c)*.9);legX(d,'Back',s*A,0,-Math.max(0,-c)*.8);rotB(d,'Spine1',1,0,0,s*.12);d.body.position.y=Math.abs(c)*.04;}
+    else{rotB(d,'LeftArm',1,0,0,s*A);rotB(d,'RightUpLeg',1,0,0,s*A*.9);rotB(d,'RightArm',1,0,0,-s*A);rotB(d,'LeftUpLeg',1,0,0,-s*A*.9);
+      rotB(d,'LeftForeArm',1,0,0,Math.max(0,-c)*.7);rotB(d,'RightForeArm',1,0,0,Math.max(0,c)*.7);
+      d.body.position.y=Math.abs(c)*.012;}
+    rotB(d,'Neck',1,0,0,Math.sin(ph*2)*.05);earsR(d,Math.sin(ph*2)*.15);};
+  if(trick==='spin')gait(true);
+  else if(own){}
+  else if(pose==='walk')gait(rate>19);
+  else if((x.hop||0)>8){legX(d,'Front',-.9,0,.6);legX(d,'Back',.9,0,-.3);earsR(d,-.35);tailDown=-.4;}
+  else if(x.eat&&!trick){pivotBody(d,hx,hy,-.2,0);legX(d,'Front',.2,1.06);rotB(d,'Neck',1,0,0,.8+Math.sin(t*12)*.08);}
+  else if(pose==='lie'||pose==='sleep'){lie();tailDown=.4;if(pose==='sleep'){rotB(d,'Neck',1,0,0,.4);rotB(d,'Neck',0,0,1,.15);d.body.position.y=-.18;tailR(d,0,1,0,2.2);wag=0;}}
+  else{sit(.45);rotB(d,'Neck',0,0,1,Math.sin(t*.9)*.08);}
+  if(mood==='sad'||mood==='sick'){rotB(d,'Neck',1,0,0,.25);earsR(d,.3,-.3);tailDown=Math.max(tailDown,1.1);wag=.15;}
   switch(trick){
-    case 'roll':lie();d.tilt.position.y=.25*wave;d.tilt.rotation.x=Math.PI*2*e;tongue=true;break;
-    case 'dead':{const k=Math.min(1,wave*1.6);d.tilt.rotation.x=Math.PI/2*k;d.tilt.position.y=.2*Math.sin(Math.PI/2*k);LEGS.forEach(n=>rotB(d,n,0,0,1,(n.indexOf('L')>0?-.15:.15)*k));lids=k>.5;tongue=k>.5;wag=0;break;}
-    case 'paw':rotB(d,'FrontLegR',1,0,0,-1.5+Math.sin(t*9)*.25);rotB(d,'Head',0,0,1,.25);tongue=true;break;
-    case 'beg':{const a=1.1;pivotBody(d,-.36,.215,a,.19);legX(d,'Back',-(Math.PI/2-a));legX(d,'Front',a-.3+Math.sin(t*8)*.15,.8);rotB(d,'Head',1,0,0,a*.85);tongue=true;break;}
-    case 'bow':{const a=-.38;pivotBody(d,-.265,.215,a,0);legX(d,'Front',-(Math.PI/2+a)*.95);legX(d,'Back',-a);rotB(d,'Head',1,0,0,a-.25);wag=.8;wagF=20;tongue=true;break;}
-    case 'speak':rotB(d,'Head',1,0,0,-.15-.25*Math.abs(Math.sin(t*9)));tongue=true;break;
+    case 'roll':lie();d.tilt.position.y=.2*wave;d.tilt.rotation.x=Math.PI*2*e;tongue=true;break;
+    case 'dead':{const k=Math.min(1,wave*1.6);lie();d.tilt.rotation.x=Math.PI/2*k;d.tilt.position.y=.13*Math.sin(Math.PI/2*k);legX(d,'Front',.6*k);legX(d,'Back',-.5*k);lids=k>.5;tongue=k>.5;wag=0;break;}
+    case 'paw':rotB(d,'RightArm',1,0,0,-1.35+Math.sin(t*9)*.25);rotB(d,'RightForeArm',1,0,0,.3);rotB(d,'Neck',0,0,1,.25);tongue=true;break;
+    case 'beg':{const a=1.05;pivotBody(d,hx,hy,a,.12);legX(d,'Back',-(Math.PI/2-a),0,Math.PI/2*.9);legX(d,'Front',-.6+Math.sin(t*8)*.15,0,1.4);rotB(d,'Neck',1,0,0,a*.8);tongue=true;break;}
+    case 'bow':{const a=-.42;pivotBody(d,hx,hy,a,0);legX(d,'Front',-(Math.PI/2+a)*.9,0,.2);legX(d,'Back',-a);rotB(d,'Neck',1,0,0,a-.2);wag=1.1;wagF=20;tongue=true;break;}
+    case 'speak':rotB(d,'Neck',1,0,0,-.15-.25*Math.abs(Math.sin(t*9)));tongue=true;break;
     case 'stay':wag=0;break;
-    case 'shiver':d.tilt.rotation.x=Math.sin(t*60)*.05;tailDown=1.3;wag=0;break;
+    case 'shiver':d.tilt.rotation.x=Math.sin(t*60)*.05;earsR(d,.2,-.3);tailDown=1.3;wag=0;break;
   }
-  if(tailDown)rotB(d,'Tail',1,0,0,-tailDown);
-  if(wag)rotB(d,'Tail',0,0,1,Math.sin(t*wagF)*wag);
-  d.lids.forEach(o=>o.visible=lids);d.tongue.visible=tongue&&!lids;
+  if(tailDown)tailR(d,1,0,0,-tailDown*2);
+  if(wag)tailR(d,0,1,0,Math.sin(t*wagF)*wag*2);
+  const map=coatTex(d.fk,lids&&!x.noLids);if(d.mat.map!==map){d.mat.map=map;d.mat.needsUpdate=true;}
+  d.tongue.visible=tongue&&!lids;
 }
 function headingFromDir(dir){return dir>0?-2.356:.785;}
 function angLerp(a,b,k){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return a+d*k;}
@@ -2948,7 +2957,7 @@ function menuCmd(k){
 /* ---------- journal and settings, opened from icons in the box ---------- */
 function openJournal(){const s=R();openModal('<h2>Journal</h2><p class="small">'+esc(s.name)+'\'s story so far, newest first.</p><ol class="jlist">'+s.log.slice(0,80).map(e=>'<li class="'+e.kind+'"><span>Day '+e.day+'</span><p>'+esc(e.text)+'</p></li>').join('')+'</ol><div class="row"><button class="btn primary" data-do="close">Close</button></div>');}
 function openSettings(){const s=R(),m=$('#settings');if(m.classList.contains('open')){m.classList.remove('open');return;}
-  m.innerHTML='<button data-set="sound">'+(s.sound===false?'Sound: off':'Sound: on')+'</button><button data-set="music">'+(s.music===false?'Music: off':'Music: on')+'</button><button data-set="full">'+(document.body.classList.contains('focus')?'Exit full screen':'Full screen')+'</button><button data-set="save">Save and load</button><button data-set="new">New game</button>';m.classList.add('open');}
+  m.innerHTML='<button data-set="sound">'+(s.sound===false?'Sound: off':'Sound: on')+'</button><button data-set="music">'+(s.music===false?'Music: off':'Music: on')+'</button><button data-set="full">'+(document.body.classList.contains('focus')?'Exit full screen':'Full screen')+'</button><button data-set="save">Save and load</button><button data-set="new">New game</button><div class="credit">Cartoon Dog by PolyOne Studio (sketchfab.com/polyone), CC-BY 4.0</div>';m.classList.add('open');}
 
 /* =====================================================================
    Room layout and building, missions, random events.

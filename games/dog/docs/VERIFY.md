@@ -40,6 +40,6 @@ Test hooks or copies with a shim stay out of `games/dog/`. Before committing, `g
 11. Missions tick and pay out.
 12. Zoom: wheel and pinch, limits, Reset, a modal while zoomed stays normal size.
 13. Menu: sound off and on, music off and on, full screen, save code, load code, New game.
-14. Models and sounds: every trick animates on the model, puppies have big heads, sounds come at random times. Rename `assets/` for a moment → the coded dog, room and sounds work with zero console errors; rename it back.
+14. Models and sounds: every trick animates on the model (sit, beg, bow, paw, roll over, play dead, spin, jump, eat, walk, run, sleep with closed eyes), every coat paints its colours and keeps the face, collar, tag, bandana, bow and hat sit on the dog, puppies have big heads, sounds come at random times. The Menu shows the PolyOne Studio CC-BY credit line. Rename `assets/` for a moment → the coded dog, room and sounds work with zero console errors; rename it back.
 15. Old save loads.
 16. At 375x812: no overlaps with the ring open, an event banner, the shop and build mode.

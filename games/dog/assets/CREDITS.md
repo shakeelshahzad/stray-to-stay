@@ -1,17 +1,21 @@
 # Asset credits
 
-Every file here is CC0 (public domain). No credit is required, but we list the makers with thanks.
-Sounds were trimmed, mixed to mono and re-encoded as OGG. Kenney furniture came as OBJ and was converted to GLB with plain colours; nothing else was changed.
+Every file here is CC0 (public domain) except the dog model, which is CC-BY 4.0 and needs the credit below. The game also shows that credit in its Menu.
+Sounds were trimmed, mixed to mono and re-encoded as OGG. Kenney furniture came as OBJ and was converted to GLB with plain colours.
 
 ## Models (`models/`)
 
 | File | Source | Author | License |
 |---|---|---|---|
-| `dog.glb` | https://poly.pizza/m/2kUk0QqpCg ("Dog") | Quaternius | CC0 |
+| `dog.glb` | https://sketchfab.com/3d-models/a79da8187fc145a4b6766a402f6505fc ("Free Pack - Cartoon Dog, Cat") | PolyOne Studio (https://sketchfab.com/polyone) | CC-BY 4.0 |
 | `bone.glb` | https://poly.pizza/m/uMs0lDp1u3 ("Bone") | Quaternius | CC0 |
 | `room/lampRoundFloor.glb`, `room/bookcaseClosedDoors.glb`, `room/cardboardBoxOpen.glb`, `room/pottedPlant.glb` | https://opengameart.org/content/furniture-kit (Furniture Kit) | Kenney (kenney.nl) | CC0 |
 | `food/bowl.glb`, `food/can.glb`, `food/carton.glb`, `food/bag.glb`, `food/honey.glb`, `food/Textures/colormap.png` | https://opengameart.org/content/food-kit (Food Kit) | Kenney (kenney.nl) | CC0 |
 | `holiday/present-a-cube.glb`, `holiday/Textures/colormap.png` | https://opengameart.org/content/holiday-kit (Holiday Kit) | Kenney (kenney.nl) | CC0 |
+
+Changes to `dog.glb`: only the dog was taken from the pack (no cat, no ground plane), its bones were renamed without the `Dog_` prefix, and its texture was shrunk from 4096 to 1024 pixels. The game repaints the texture in code for each coat.
+
+Credit text (CC-BY 4.0): "Cartoon Dog by PolyOne Studio (sketchfab.com/polyone), CC-BY 4.0", from "Free Pack - Cartoon Dog, Cat", https://sketchfab.com/3d-models/a79da8187fc145a4b6766a402f6505fc, license https://creativecommons.org/licenses/by/4.0/. Changed as described above.
 
 ## Sounds (`sounds/`)
 
