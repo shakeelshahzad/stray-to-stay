@@ -37,7 +37,7 @@ function randomSteps(){
     case 'potty':return pottySteps();
     case 'toy':return toySteps(rnd(state.toys),true);
     case 'walk':{const p=randomFloor();return [{t:'walk',x:p[0],y:p[1]}];}
-    case 'zoom':{const a=fp(rr(240,310),rr(50,110)),b=fp(rr(60,120),rr(230,300));const p=anim.x<400?[a,b]:[b,a];return [{t:'walk',x:p[0].x,y:p[0].y,speed:3},{t:'walk',x:p[1].x,y:p[1].y,speed:3}];}
+    case 'zoom':{const k=FL/340,a=fp(rr(240,310)*k,rr(50,110)*k),b=fp(rr(60,120)*k,rr(230,300)*k);const p=anim.x<400?[a,b]:[b,a];return [{t:'walk',x:p[0].x,y:p[0].y,speed:3},{t:'walk',x:p[1].x,y:p[1].y,speed:3}];}
     case 'drink':return [walkTo(CATSPOT.drink),{t:'wait',ms:2500,dir:-1,bob:true}];
     case 'eat':return [walkTo(CATSPOT.eat),{t:'wait',ms:2500,dir:-1,bob:true}];
     case 'sleep':return [walkTo(CATSPOT.bed),{t:'wait',ms:7000+Math.random()*7000,pose:'sleep'}];
@@ -104,9 +104,9 @@ function tick(now){
 }
 
 /* ---------- room layout: every piece of furniture has a spot (U,V) and a quarter turn ---------- */
-const ROOM_SIZES=[{fl:340,price:0,name:'Cosy room'},{fl:420,price:150,name:'Comfy room'},{fl:500,price:300,name:'Big room'},{fl:600,price:500,name:'Grand room'}];
-const DEF_LAYOUT={lamp:[30,30,0],post:[300,120,0],bed:[160,58,0],litter:[40,290,0],nest:[170,300,0],food:[90,120,0],water:[90,190,0],kitchen:[30,150,0],wardrobe:[92,22,1],basket:[304,186,0],shop:[332,34,1],
-  'toy:teddy':[232,118,0],'toy:fish':[300,248,0],'toy:giraffe':[262,170,0],'toy:crinkle':[112,248,0],'toy:mouse':[180,214,0],'toy:spring':[236,252,0]};
+const ROOM_SIZES=[{fl:460,price:0,name:'Cosy room'},{fl:540,price:150,name:'Comfy room'},{fl:620,price:300,name:'Big room'},{fl:720,price:500,name:'Grand room'}];
+const DEF_LAYOUT={lamp:[30,115,0],post:[410,140,0],bed:[220,110,0],litter:[130,420,0],nest:[260,400,0],food:[110,150,0],water:[110,240,0],kitchen:[30,365,0],wardrobe:[40,30,1],basket:[410,250,0],shop:[410,40,1],
+  'toy:teddy':[310,150,0],'toy:fish':[400,350,0],'toy:giraffe':[310,250,0],'toy:crinkle':[130,330,0],'toy:mouse':[210,300,0],'toy:spring':[200,200,0]};
 const MOVABLE=['lamp','post','bed','litter','nest','food','water','kitchen','wardrobe','basket','shop'];
 const ITEM_NAMES={lamp:'Lamp',post:'Scratching post',bed:'Bed',litter:'Litter house',nest:'Kitten nest',food:'Food bowl',water:'Water bowl',kitchen:'Kitchen',wardrobe:'Wardrobe',basket:'Toy basket',shop:'Shop sign'};
 /* Where a cat stands to use a piece: an offset in the piece's own frame (front is +U before turning). */

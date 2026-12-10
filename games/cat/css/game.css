@@ -160,10 +160,6 @@ textarea.code{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .hidden{display:none!important}
 body.big .journal{display:none}
-body.big .wrap{padding:8px 12px 12px}
-body.big header.top{margin-bottom:6px}
-body.big h1{font-size:24px}
-body.big .chapter{display:none}
 body.big .scene svg{max-height:calc(100vh - 140px)}
 .leaf{transition:transform .35s ease}
 .lclosed .leaf{transform:none!important}
@@ -201,8 +197,8 @@ body.big .scene svg{max-height:calc(100vh - 140px)}
 .nbcard{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
 .nbcard svg{width:64px;height:54px}
 /* ---- the 3D room and everything shown inside it ---- */
-.stage{position:relative;height:clamp(460px,calc(100vh - 104px),1000px);border-radius:18px;overflow:hidden;background:#151330;border:1px solid var(--line);user-select:none;-webkit-user-select:none}
-body.big .stage{height:calc(100vh - 58px)}
+#game{position:fixed;inset:0}
+.stage{position:absolute;inset:0;overflow:hidden;background:#151330;user-select:none;-webkit-user-select:none}
 #scene{position:absolute;inset:0;touch-action:none}
 #scene canvas{display:block;cursor:pointer}
 .layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -231,6 +227,8 @@ body.big .stage{height:calc(100vh - 58px)}
 #nightFx{position:absolute;inset:0;background:#070614;opacity:0;transition:opacity 1.2s;pointer-events:none;z-index:6}
 .hud{position:absolute;z-index:4}
 #hudStatus{left:12px;top:12px;max-width:min(380px,calc(100% - 250px));background:linear-gradient(#5e4634,#4a3628);border:2px solid #80603f;border-radius:12px;padding:7px 12px 8px;color:#f8ecd6;font-size:13px;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#hudStatus h1{font-size:22px;color:#ffe2a8}
+#hudStatus .chapter{font-size:13px;margin:2px 0 3px}
 #hudStatus .sgn-top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 #hudStatus .day{font:600 18px var(--font-display);color:#ffe2a8}
 #hudStatus .sgn-mid{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:3px;font-size:14px}
@@ -304,4 +302,4 @@ body.editing #thought{display:none}
 .fx3.sneeze{color:#bfe6ff;font:700 16px var(--font-body)}
 .fx3.flea{color:#2b1d08;font-size:14px;text-shadow:0 0 2px #fff}
 @media (max-width:640px){#hudGoals{top:auto;bottom:54px;left:8px;right:auto;width:min(250px,70%)}#eventBanner{top:auto;bottom:100px;flex-wrap:wrap;gap:4px 8px;padding:6px 10px;width:calc(100% - 24px)}#eventBanner>div{flex:1;min-width:0}#eventBanner i{font-size:22px}#eventBanner b{font-size:15px}#eventBanner span{font-size:12px;line-height:1.3}#eventBanner .btn{flex-basis:100%;white-space:normal;padding:6px 10px}}
-@media (max-width:640px){.stage{height:clamp(540px,calc(100vh - 96px),700px)}#hudStatus{top:50px;left:8px;max-width:calc(100% - 16px);font-size:12px}#hudTools{top:8px;right:8px;max-width:none;flex-wrap:nowrap;gap:5px}#hudTools .iconbtn{width:34px;height:34px;font-size:15px}#thought{font-size:13px}.ring3 .rbtn{width:58px;height:58px}.nd{padding:1px 4px;font-size:11px;gap:2px}#needs3{gap:3px}}
+@media (max-width:640px){#hudStatus{top:50px;left:8px;max-width:calc(100% - 16px);font-size:12px}#hudStatus h1{font-size:18px}#hudStatus .chapter{display:none}#hudTools{top:8px;right:8px;max-width:none;flex-wrap:nowrap;gap:5px}#hudTools .iconbtn{width:34px;height:34px;font-size:15px}#thought{font-size:13px}.ring3 .rbtn{width:58px;height:58px}.nd{padding:1px 4px;font-size:11px;gap:2px}#needs3{gap:3px}}

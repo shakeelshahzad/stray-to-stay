@@ -190,7 +190,9 @@ How the layers fit:
 - Verify: with kittens, tap a chip and tap a kitten. The hint goes away for good, and the ring opens on the right animal.
 
 ### Build mode and room sizes
-- 🛠️ tool: tap a piece or toy, then tap the floor to move it; ↻ turns a quarter. "Default places" resets. Sizes in `ROOM_SIZES`: 340, 420 (150 coins), 500 (300), 600 (500).
+- 🛠️ tool: tap a piece or toy, then tap the floor to move it; ↻ turns a quarter. "Default places" resets. Sizes in `ROOM_SIZES`: 460 Cosy, 540 Comfy (150 coins), 620 Big (300), 720 Grand (500).
+- `DEF_LAYOUT` is spread for the 460 Cosy floor: every piece and toy sits inside `[30, 436]`, at least 80 units from the others, off the doormat (U 260-320, V under 50), clear of the windowsill (U 168-228) and away from the phone (V 162 on the left wall). New games and "Default places" both use it. Old saves keep their moved pieces exactly.
+- The window (U 190), door and doormat (U 290), picture (V 278) and phone (V 162) stay at fixed spots on the walls at every size. Wander and activity spots (`randomFloor`, the `zoom` run, kitten wandering, household cat spawn, the mother's `teach` walk) scale with `FL/340`.
 - Verify: move and turn the bed, grow the room, reload. The layout and size persist and the camera refits.
 
 ### Missions
@@ -220,16 +222,17 @@ How the layers fit:
 - Verify: by ear in a real browser (tap the cat, then mute with 🔊 and tap again). In the pane you can only check that no errors appear.
 
 ### Journal and chapters
-- 📖 tool opens the journal drawer (hidden by default, last 60 entries, colour by kind). The header shows the chapter from `chapterOf`.
+- 📖 tool opens the journal drawer (hidden by default, last 60 entries, colour by kind). The cat's name (`#hTitle`) and chapter (`#hChapter`, from `chapterOf`) sit at the top of the status sign `#hudStatus`; `render` fills them. There is no page header.
 - Verify: open and close the journal after an action. The newest entry is on top.
 
 ### Camera and zoom
-- `fitCam` frames the whole room inside the HUD gaps. On screens narrower than 600 px it measures the status sign and goals list.
+- `fitCam` frames the whole room inside the HUD gaps. On screens narrower than 600 px it measures the status sign and goals list. It is unchanged by the bigger rooms; at zoom 1 the cats look about a quarter smaller than in the old 340 room.
 - Zoom and pan move only the camera (`R3.zoom` clamped .4-1.15, `R3.pan` limited). Wheel zooms toward the cursor; two-finger pinch zooms on touch. 🔍 resets and shows only when the view has moved. Ctrl+wheel and Safari gesture events are blocked so the page and pop-ups never scale.
 - Verify: wheel in and out to both limits, open a pop-up while zoomed (normal size), then press 🔍.
 
 ### Phone layout
-- Media queries at 640 px: tools on a top row, status sign below it, goals and event banner at the bottom, edit bar full width, goals hidden while editing. The stage is `clamp(540px, 100vh - 96px, 700px)` high.
+- The room fills the browser window on every screen: `#game` is `position:fixed; inset:0` and `.stage` is `position:absolute; inset:0`, with no page padding, border or height clamp. The page does not scroll while the room shows.
+- Media queries at 640 px: tools on a top row, status sign below it (name only, the chapter is hidden), goals and event banner at the bottom, edit bar full width, goals hidden while editing.
 - Verify at 375x812: nothing overlaps the sign, the room fits between the HUD pieces, and the ring and needs bubble stay on screen.
 
 ### No-WebGL fallback
@@ -284,6 +287,7 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 - Zoom changes only the camera; the page and pop-ups never scale.
 - Within one litter, no two kittens share a coat. Old saves with repeats stay as they are.
 - Old saves must always load: same key, additive fields only.
+- The room was made bigger (Cosy 460 up to Grand 720) and fills the whole window, with the name and chapter on the status sign (issue #7, December 2026).
 
 ## Known gaps and ideas
 

@@ -16,8 +16,6 @@ function render(){
   if(s.phase==='intro'){R3.key='';renderIntro();return;}
   $('#intro').classList.add('hidden');$('#game').classList.remove('hidden');
   const st=stageOf(s);
-  $('#hTitle').textContent=s.name;
-  $('#hChapter').textContent=chapterOf(s);
   r3Sync(s);
   if(!selA||actorList().indexOf(selA)<0)selA=mom;
   {const want=s.litter&&s.litter.kittens.length&&!(s.hints&&s.hints.kit)?'Tap a kitten, or its name on the sign, to care for it.':'';if(want!==coachText)coach(want);}
@@ -26,7 +24,7 @@ function render(){
   const cnt=[['','🍽 '+s.pantry+(s.pantry===1?' meal':' meals')],['','🍼 '+s.inv.milk+' milk'],['','🍬 '+s.inv.treats+' treats']];
   if(s.pantry<3&&st!=='baby')cnt[0][0]='bad';
   if(s.inv.toys)cnt.push(['','🪶 feather wand']);
-  $('#hudStatus').innerHTML='<div class="sgn-top"><span class="day">Day '+s.day+'</span><span>'+STAGES[st].label+' · '+ageText(s)+'</span></div>'
+  $('#hudStatus').innerHTML='<h1 id="hTitle">'+esc(s.name)+'</h1><div class="chapter" id="hChapter">'+esc(chapterOf(s))+'</div><div class="sgn-top"><span class="day">Day '+s.day+'</span><span>'+STAGES[st].label+' · '+ageText(s)+'</span></div>'
     +'<div class="sgn-mid"><span title="Coins">🪙 <b>'+s.money+'</b> coins</span><span title="Friendship with the neighbours">🤝 <b>'+(s.friends||0)+'</b></span><span class="nrg" title="Energy left today: '+s.ap+'">⚡'+pips+'</span></div>'
     +'<div class="sgn-low">'+cnt.concat(hudChips(s)).map(c=>'<span class="'+c[0]+'">'+esc(c[1])+'</span>').join('')+(s.household.length?'<span>🏠 '+s.household.length+' at home</span>':'')+'</div>'+petChips(s);
   const jOpen=$('#journalBox').classList.contains('open');

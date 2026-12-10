@@ -98,7 +98,7 @@ function syncKits(){
 }
 function syncHH(){
   const H=state.household||[];
-  if(!mom.hh||mom.hh.length!==H.length)mom.hh=H.map((c,i)=>{fixHH(c,i);const q=fp(rr(110,300),rr(150,300));return {x:q.x,y:q.y,dir:i%2?1:-1,leg:0,task:null,tx:null,ty:null,wait:rr(1,4),hop:0,jump:0,key:'',kid:100+i,hid:i,queue:[],step:null,sx:1,sy:1,pose:'sit',ball:null,hidden:false,spin:0,faceAt:null,idleAt:0,sc:1,sill:false};});
+  if(!mom.hh||mom.hh.length!==H.length)mom.hh=H.map((c,i)=>{fixHH(c,i);const k=FL/340,q=fp(rr(110,300)*k,rr(150,300)*k);return {x:q.x,y:q.y,dir:i%2?1:-1,leg:0,task:null,tx:null,ty:null,wait:rr(1,4),hop:0,jump:0,key:'',kid:100+i,hid:i,queue:[],step:null,sx:1,sy:1,pose:'sit',ball:null,hidden:false,spin:0,faceAt:null,idleAt:0,sc:1,sill:false};});
 }
 /* Cats who live here have their own day: they wander, nap, eat, drink, play and sit on the windowsill. */
 function hhPlan(e,i){
@@ -155,7 +155,7 @@ function updateKits(dt,now){
     let tx=null,ty=null,speed=30+60*sc;
     if(k.task){if(k.task.follow!==undefined){const lead=k.task.follow<0?mom:mom.kits[k.task.follow];tx=lead.x+(lead.dir===1?24:-24);ty=lead.y+3;speed*=1.7;}else{tx=k.task.x;ty=k.task.y;speed*=k.task.speed||1.2;}}
     else if(d<DAYS_PER_MONTH){const p=nestSlot(i,n);tx=p.x;ty=p.y;}
-    else{if(k.tx===null){if(k.wait>0)k.wait-=dt;else{const q=fp(rr(110,300),rr(190,320));k.tx=q.x;k.ty=q.y;}}tx=k.tx;ty=k.ty;}
+    else{if(k.tx===null){if(k.wait>0)k.wait-=dt;else{const q=fp(rr(110,300)*FL/340,rr(190,320)*FL/340);k.tx=q.x;k.ty=q.y;}}tx=k.tx;ty=k.ty;}
     let moving=false;
     if(tx!==null){const dx=tx-k.x,dy=ty-k.y,dist=Math.hypot(dx,dy);
       if(dist>1.5){const stp=Math.min(dist,speed*dt);k.x+=dx/dist*stp;k.y+=dy/dist*stp;if(Math.abs(dx)>2)k.dir=dx<0?1:-1;k.leg+=dt*12;moving=true;}
@@ -183,7 +183,7 @@ function momRound(){
     case 'play':{const kx=k.x,ky=k.y;return [{t:'fn',fn:()=>{k.task={x:kx,y:ky};}},{t:'walk',x:kx+44,y:ky+3},
       {t:'jump',x:kx+26,y:ky+3,h:22,ms:380,quiet:true,on:()=>{SFX.pop();k.jump=.45;}},{t:'wait',ms:450},
       {t:'fn',fn:()=>{const r=clampFloor(kx-60,ky+14);k.task={x:r[0],y:r[1],speed:2.6};SFX.mew();}},{t:'jump',x:kx-10,y:ky+8,h:26,ms:420,quiet:true,on:()=>SFX.pop()},{t:'wait',ms:900,on:()=>spawnFx('heart',kx,ky-30,2)},{t:'fn',fn:()=>{clear();momCare('social');}}];}
-    case 'teach':{const p1=fp(150,230),p2=fp(260,250),p3=fp(220,312);return [{t:'fn',fn:()=>{ks.forEach((q,i)=>{q.task={follow:i-1};});}},
+    case 'teach':{const f=FL/340,p1=fp(150*f,230*f),p2=fp(260*f,250*f),p3=fp(220*f,312*f);return [{t:'fn',fn:()=>{ks.forEach((q,i)=>{q.task={follow:i-1};});}},
       {t:'walk',x:p1.x,y:p1.y,speed:.6},{t:'walk',x:p2.x,y:p2.y,speed:.6},{t:'walk',x:p3.x,y:p3.y,speed:.6},{t:'wait',ms:500,sy:.9},
       {t:'jump',x:p3.x-30,y:p3.y,h:50,ms:520,on:()=>SFX.chirp()},{t:'fn',fn:()=>{ks.forEach((q,i)=>{q.task={x:q.x,y:q.y};setTimeout(()=>{q.jump=.45;SFX.mew();},300+i*280);});}},
       {t:'wait',ms:400+ks.length*300,on:()=>spawnFx('note',p3.x,p3.y-50,2)},{t:'fn',fn:()=>{clear();momCare('social');}}];}
