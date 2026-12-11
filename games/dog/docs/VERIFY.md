@@ -23,6 +23,7 @@ Useful edits:
 - Household dog: `s.household=[{name:'Rex',fur:'brown',sex:'boy',born:s.day-60}]`.
 - Event: `s.event={id:'storm',day:s.day}` (or mud, squirrel, tummy, stuck with a litter, parcel).
 - Old save: delete `room`, `missions`, `kitchen` and `toys`, put `inv={treats:0,food:3,milk:1,toys:1}`, set `v:2`. It must load, keep its dogs and move food and milk into the kitchen (`migrate`).
+- Old save with a moved piece: set `v:3` and `room={size:1,layout:{bed:[0.3,0.6]},rot:{}}`. It must load in the One-bed flat (floor 9.2) with the bed by the same walls; after the next save `room.layout.bed` is `[0.235,0.687]` and `v` is 4, and a reload does not change it again.
 
 The browser tests' three.js wrapper lives only in `tests/helpers.js` (`WRAP_3D`); it is added to `three.min.js` when the tests load the page. `index.html` and `js/` get no test hook, and copies with a shim stay out of `games/dog/`. Before committing, `grep -n "__dbg\|requestAnimationFrame=\|__dogTest" index.html js/` returns nothing.
 
@@ -41,5 +42,6 @@ The browser tests' three.js wrapper lives only in `tests/helpers.js` (`WRAP_3D`)
 12. Zoom: wheel and pinch, limits, Reset, a modal while zoomed stays normal size.
 13. Menu: sound off and on, music off and on, full screen, save code, load code, New game.
 14. Models and sounds: every trick animates on the model (sit, beg, bow, paw, roll over, play dead, spin, jump, eat, walk, run, sleep with closed eyes), every coat paints its colours and keeps the face, collar, tag, bandana, bow and hat sit on the dog, puppies have big heads, sounds come at random times. The Menu shows the PolyOne Studio CC-BY credit line. Rename `assets/` for a moment → the coded dog, room and sounds work with zero console errors; rename it back.
-15. Old save loads.
+15. Old save loads, and the moved-piece old save keeps its bed by its walls.
 16. At 375x812: no overlaps with the ring open, an event banner, the shop and build mode.
+17. Full-window room, at desktop and at 375x812: the room touches every edge of the window with no frame or margin, the page does not scroll, and on the phone the floor sits below the plaque. Menu → "Full screen" and "Exit full screen" keep it filling the window.
