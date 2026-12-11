@@ -145,7 +145,6 @@ const TOYS={
 const TOY_KEYS=Object.keys(TOYS);
 function depthF(){return .8;}
 function clampFloor(x,y){const p=toUV(x,y);const q=fp(clamp(p.U,36,FL-18),clamp(p.V,36,FL-18));return [q.x,q.y];}
-function shade(hex,k){const n=parseInt(hex.slice(1),16);const r=Math.min(255,Math.round(((n>>16)&255)*k)),g=Math.min(255,Math.round(((n>>8)&255)*k)),b=Math.min(255,Math.round((n&255)*k));return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);}
 function item(id,x,y,inner,sc){return '<g data-item="'+id+'" data-y="'+y.toFixed(1)+'" class="hot" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')'+(sc&&sc!==1?' scale('+sc+')':'')+'">'+inner+'</g>';}
 function drawBowl(kind,full){
   const rim=kind==='food'?'#d9c8b3':'#cfd8e3',inner=kind==='food'?(full?'#9c6b40':'#efe6d8'):(full?'#7fb0e6':'#efe6d8');
