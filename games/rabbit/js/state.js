@@ -1,10 +1,5 @@
 'use strict';
-/* Shared helpers, constants and the saved state: newState, save, load, toast. */
-const $=s=>document.querySelector(s);
-const clamp=(v,a,b)=>Math.max(a===undefined?0:a,Math.min(b===undefined?100:b,v));
-const rnd=a=>a[Math.floor(Math.random()*a.length)];
-const chance=p=>Math.random()<p;
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Constants and the saved state: newState, save, load, toast. */
 const DAYS_PER_MONTH=5;
 const SAVE_KEY='stray-to-stay-rabbit-v1';
 const GESTATION=6;      /* rabbits carry for about a month */

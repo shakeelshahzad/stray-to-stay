@@ -27,4 +27,11 @@ function boot(hot){
   start3D();
   setInterval(()=>{if(state&&state.phase==='home'&&!sleeping&&!$('#modal').classList.contains('open'))maybeEvent('day');},90000);
 }
-if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
+/* shared/helpers.js did not load: show a friendly message and leave the save alone. */
+if([typeof $,typeof clamp,typeof rnd,typeof chance,typeof esc,typeof shade].some(t=>t!=='function')){
+  const box=document.querySelector('#modalBox'),h=document.createElement('h2'),p=document.createElement('p');
+  h.textContent='The game could not load';
+  p.textContent='A game file did not load. Check your connection and reload the page. Your rabbit and your save are safe.';
+  box.append(h,p);document.querySelector('#modal').classList.add('open');
+}
+else if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(boot);else boot((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
