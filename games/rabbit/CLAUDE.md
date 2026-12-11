@@ -1,6 +1,30 @@
 # Stray to Stay: Rabbit
 
-Everything lives in one file: `index.html` (CSS, HTML, then one script in an IIFE). The shared rules for git, testing and saves are in the root `CLAUDE.md`. This file covers only this game.
+The shared rules for git, testing and saves are in the root `CLAUDE.md`. This file covers only this game.
+
+## Files
+
+- `index.html`: the page shell. Head with the import map, the HTML shell, then the `<script src>` includes in load order. No inline CSS or game script.
+- `css/game.css`: all the styles.
+- `js/`: the game script, split by section (see the code map):
+  - `state.js`: shared helpers, constants and the saved state.
+  - `drawing.js`: flat SVG art for rabbits, kits, outfits and moods.
+  - `flat-yard.js`: the farm seen from above (the flat yard for the no-WebGL view).
+  - `actions.js`: care actions and the day cycle.
+  - `modals.js`: pop-ups, the shop, the vet and the kit decisions.
+  - `visits-games.js`: visiting the neighbours, ball on a string (with `fixState`) and the clover mini-game.
+  - `render.js`: the intro and the HTML HUD.
+  - `sound.js`: sound effects and music.
+  - `animation.js`: rabbit animation and the game loop.
+  - `play.js`: playing in the yard.
+  - `walk.js`: exploring the farm.
+  - `farm3d.js`: the farm in 3D, the rabbits and the real 3D models.
+  - `yard3d.js`: the 3D yard: layout, building, starting the view, each frame, taps, tags and needs.
+  - `hud.js`: who is selected, the in-scene HUD, tapping animals, the stations and all activities.
+  - `missions-events.js`: missions, random farm events and building the yard.
+  - `save-file.js`: save to a file, load from a file, paste code, drag and drop.
+  - `boot.js`: `boot`. Loads last.
+- `assets/`: `models/`, `sounds/` and `music/`. `assets/CREDITS.md` lists the source, author and licence of every file.
 
 ## The game
 
@@ -11,43 +35,45 @@ Everything lives in one file: `index.html` (CSS, HTML, then one script in an IIF
 
 ## Code map
 
-Find code by grepping the section banners `/* ---------- <name> ---------- */` and the names below.
+Find code by grepping the section banners `/* ---------- <name> ---------- */` and the names below. Rows are in load order.
 
-| Banner | What lives there |
-|---|---|
-| (top of script) | Constants `SAVE_KEY`, `DAYS_PER_MONTH`, `GESTATION`, `WEANING`, `MAX_WARREN`, `KIT_DECIDE`. Tables `FURS`, `STAGES`, `KIT_NAMES`, `IDLE`, `STAGE_TEXT`, `EVENTS` (overnight news). `newState`, `stageOf`, `ageMonths`, `log`, `save`, `load`, `toast` |
-| drawing | Flat SVG art: `rabbitSVG` (poses), `rabbitHead`, `wearBody` / `wearHead` (outfits), `kitSVG`, `moodOf` |
-| the farm seen from above | Flat isometric yard for the no-WebGL view: `P` / `UV` (tile to SVG coords), `TOYS`, `SPOTS`, `RSPOT`, `sceneSVG`, `thoughtOf` |
-| actions | `ACTIONS` (every care action for the main rabbit), `doAction`, `pickCarrot` |
-| day cycle | `endDay` (overnight changes, births, illness, conception, the 3-month choice), `gameOver` |
-| modals | `openModal` / `closeModal`, `openShop`, `openShed`, `openVet`, `NEIGHBOURS`, `birth`, `suggestNames`, `ensureKitNames`, `openKitDecision`, `kitPrice`, `giftTarget` |
-| visiting the neighbours | `openVisit`, `playVisit`, `finishVisit` |
-| ball on a string | `catchChance`, `openString`, `stringTick`, `finishString`. Then `fixState` (save migration) |
-| clover mini-game | `openClover`, `finishClover` |
-| intro / render | `renderIntro`, `render`, `toggleFull`, the Escape key handler |
-| sound | `audio`, `tone`, `noise`, `SFX` (code-made). Then `ASSET`, `SND_FILES`, `loadSounds`, `playBuf`, `SFX_FILE` (each recorded sound wraps its `SFX` method and falls back to it), `MUSIC`, `musicTick` |
-| rabbit animation | Agents: `mkAgent`, `anim` (main), `kitAg`, `houseAg`, `syncAgents`, step queue (`enqueueA`, `runStep`), `pickActivity`, `randomSteps`, `toySteps`, `privySteps`, `motherSteps`, `LESSONS`, `kitSteps`, `houseSteps`, `tick` (the game loop) |
-| playing in the yard | `playBonus`, `sceneCommand`, `goToBed`, `itemTap`, `HOUSE_DEF`, `houseRec`, `houseCare`, `openHouseVet`, `openWardrobe`, `kitCare`, `kitCue`, `cueFor` |
-| exploring the farm | The walk: `WEATHER`, `FARM_PLACES`, `MOVER`, `openExplore`, `exploreTick`, `finishExplore` |
-| the farm in 3D | `THREE_URL`, `T`, `V3`, `sel`, mesh helpers (`ell`, `bx`, `cyl`, ...) |
-| rabbits | `makeRabbit` (uses the model when loaded), `makeBean`, `POSES`, `poseRabbit`, `dressRabbit` |
-| real 3D models | `MODEL_FILES`, `MODELS`, `loadModels`, `loadModel`, `modelReady`, `modelOr` (a model or the code-made fallback), `playClip`, the rabbit rig: `prepRabbit`, `furMat`, `boneMount`, `paintTorso`, `kitHead`, `makeRabbitGLB`, `boneTurn`, `poseGLB`. Also `openCredits` (in modals) |
-| the yard layout | `FURN`, `place`, `foot`, `applyLayout`, `YARD_SIZES`, `YARD_COST`, `setYard` |
-| building the 3D yard | `buildGround`, the `*Mesh` makers, `buildItems`, `syncWorld` |
-| starting the 3D view | `webglOK`, `start3D`, `no3D`, `note3d`, `init3D`, `fitCamera`, `setZoom` |
-| rabbits in 3D / each frame | `ag3Scale`, `updateAgent3`, `agObj`, `frame3D`, `lights3D` |
-| tapping the 3D yard | `tap3D`, `agentAt`, `hover3D` |
-| labels, name tags, needs | `overlay3D`, `fitTag`, `buildLabelEls`, `tagEl`, `fx3`, `overlaySvg`, `prop3D` |
-| who is selected | `PLAY`, `actor`, `asKit`, `endPlay`, `forA`, `gainA` |
-| the in-scene HUD | `renderHUD`, `renderNeeds`, `renderRoster`, `renderCoach` |
-| tapping animals | `CMDS`, `tapAgent`, `cmdSteps`, `runCmd`, `groundTap`, `careItems`, `openCare` |
-| the stations | `tapItem`, `laneHtml`, `stationAction`, `openKitVet` |
-| all activities | `openActivities` |
-| missions | `MISSIONS`, `track`, `TRACK_ALIAS`, `checkMissions`, `nightMissions`, `renderTodo` |
-| random farm events | `FEVENTS`, `maybeEvent`, `resolveEvent`, `nightEvent`, `renderEvent`, `event3D` |
-| building the yard | `buildMode`, `renderBuild`, `buildTap`, `fits`, `tryPlace` |
-| save to a file | `saveBlob`, `parseSave`, `loadFromText`, `openSaveMenu` |
-| boot | `boot`: load or new state, `fixState`, button wiring, `start3D`, the 90-second event timer |
+The `js/` files are classic scripts (not modules) that share one global scope, so every top-level name is visible to every file. The load order in `index.html` matters: code that runs when a file loads (for example an `addEventListener` call or a `for` loop at the top level) may only use names from its own file or an earlier file. Code inside a function can use any name, because it runs later. Three.js loads at run time through `import(THREE_URL)` and `import('three/addons/...')`, which the import map in `index.html` resolves.
+
+| File | Banner | What lives there |
+|---|---|---|
+| `js/state.js` | (top of `js/state.js`, no banner) | Constants `SAVE_KEY`, `DAYS_PER_MONTH`, `GESTATION`, `WEANING`, `MAX_WARREN`, `KIT_DECIDE`. Tables `FURS`, `STAGES`, `KIT_NAMES`, `IDLE`, `STAGE_TEXT`, `EVENTS` (overnight news). `newState`, `stageOf`, `ageMonths`, `log`, `save`, `load`, `toast` |
+| `js/drawing.js` | drawing | Flat SVG art: `rabbitSVG` (poses), `rabbitHead`, `wearBody` / `wearHead` (outfits), `kitSVG`, `moodOf` |
+| `js/flat-yard.js` | the farm seen from above | Flat isometric yard for the no-WebGL view: `P` / `UV` (tile to SVG coords), `TOYS`, `SPOTS`, `RSPOT`, `sceneSVG`, `thoughtOf` |
+| `js/actions.js` | actions | `ACTIONS` (every care action for the main rabbit), `doAction`, `pickCarrot` |
+| `js/actions.js` | day cycle | `endDay` (overnight changes, births, illness, conception, the 3-month choice), `gameOver` |
+| `js/modals.js` | modals | `openModal` / `closeModal`, `openShop`, `openShed`, `openVet`, `NEIGHBOURS`, `birth`, `suggestNames`, `ensureKitNames`, `openKitDecision`, `kitPrice`, `giftTarget` |
+| `js/visits-games.js` | visiting the neighbours | `openVisit`, `playVisit`, `finishVisit` |
+| `js/visits-games.js` | ball on a string | `catchChance`, `openString`, `stringTick`, `finishString`. Then `fixState` (save migration) |
+| `js/visits-games.js` | clover mini-game | `openClover`, `finishClover` |
+| `js/render.js` | intro / render | `renderIntro`, `render`, `toggleFull`, the Escape key handler |
+| `js/sound.js` | sound | `audio`, `tone`, `noise`, `SFX` (code-made). Then `ASSET`, `SND_FILES`, `loadSounds`, `playBuf`, `SFX_FILE` (each recorded sound wraps its `SFX` method and falls back to it), `MUSIC`, `musicTick` |
+| `js/animation.js` | rabbit animation | Agents: `mkAgent`, `anim` (main), `kitAg`, `houseAg`, `syncAgents`, step queue (`enqueueA`, `runStep`), `pickActivity`, `randomSteps`, `toySteps`, `privySteps`, `motherSteps`, `LESSONS`, `kitSteps`, `houseSteps`, `tick` (the game loop) |
+| `js/play.js` | playing in the yard | `playBonus`, `sceneCommand`, `goToBed`, `itemTap`, `HOUSE_DEF`, `houseRec`, `houseCare`, `openHouseVet`, `openWardrobe`, `kitCare`, `kitCue`, `cueFor` |
+| `js/walk.js` | exploring the farm | The walk: `WEATHER`, `FARM_PLACES`, `MOVER`, `openExplore`, `exploreTick`, `finishExplore` |
+| `js/farm3d.js` | the farm in 3D | `THREE_URL`, `T`, `V3`, `sel`, mesh helpers (`ell`, `bx`, `cyl`, ...) |
+| `js/farm3d.js` | rabbits | `makeRabbit` (uses the model when loaded), `makeBean`, `POSES`, `poseRabbit`, `dressRabbit` |
+| `js/farm3d.js` | real 3D models | `MODEL_FILES`, `MODELS`, `loadModels`, `loadModel`, `modelReady`, `modelOr` (a model or the code-made fallback), `playClip`, the rabbit rig: `prepRabbit`, `furMat`, `boneMount`, `paintTorso`, `kitHead`, `makeRabbitGLB`, `boneTurn`, `poseGLB`. Also `openCredits` (in modals) |
+| `js/yard3d.js` | the yard layout | `FURN`, `place`, `foot`, `applyLayout`, `YARD_SIZES`, `YARD_COST`, `setYard` |
+| `js/yard3d.js` | building the 3D yard | `buildGround`, the `*Mesh` makers, `buildItems`, `syncWorld` |
+| `js/yard3d.js` | starting the 3D view | `webglOK`, `start3D`, `no3D`, `note3d`, `init3D`, `fitCamera`, `setZoom` |
+| `js/yard3d.js` | rabbits in 3D / each frame | `ag3Scale`, `updateAgent3`, `agObj`, `frame3D`, `lights3D` |
+| `js/yard3d.js` | tapping the 3D yard | `tap3D`, `agentAt`, `hover3D` |
+| `js/yard3d.js` | labels, name tags, needs | `overlay3D`, `fitTag`, `buildLabelEls`, `tagEl`, `fx3`, `overlaySvg`, `prop3D` |
+| `js/hud.js` | who is selected | `PLAY`, `actor`, `asKit`, `endPlay`, `forA`, `gainA` |
+| `js/hud.js` | the in-scene HUD | `renderHUD`, `renderNeeds`, `renderRoster`, `renderCoach` |
+| `js/hud.js` | tapping animals | `CMDS`, `tapAgent`, `cmdSteps`, `runCmd`, `groundTap`, `careItems`, `openCare` |
+| `js/hud.js` | the stations | `tapItem`, `laneHtml`, `stationAction`, `openKitVet` |
+| `js/hud.js` | all activities | `openActivities` |
+| `js/missions-events.js` | missions | `MISSIONS`, `track`, `TRACK_ALIAS`, `checkMissions`, `nightMissions`, `renderTodo` |
+| `js/missions-events.js` | random farm events | `FEVENTS`, `maybeEvent`, `resolveEvent`, `nightEvent`, `renderEvent`, `event3D` |
+| `js/missions-events.js` | building the yard | `buildMode`, `renderBuild`, `buildTap`, `fits`, `tryPlace` |
+| `js/save-file.js` | save to a file | `saveBlob`, `parseSave`, `loadFromText`, `openSaveMenu` |
+| `js/boot.js` | boot | `boot`: load or new state, `fixState`, button wiring, `start3D`, the 90-second event timer |
 
 **Two views, one set of rules.** Rabbits move in the old flat-yard SVG coordinates (x, y). `UV()` turns them into tiles; in 3D, x = u, z = v, y is up. The 3D layer only draws what the rules decide. When `V3` is null (no WebGL), `render()` draws the flat SVG yard in `#scene` and `tick()` animates it. Keep both views working when you change a rule.
 
@@ -222,20 +248,20 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
    - **3-month choice:** `born:17`, then sleep.
    - **Births:** remove `litter` and add `pregnant:{since:25,count:4,nest:3,scanned:false}`, then sleep.
    - **An event:** add `event:{id:'fox',day:31,done:false}` (or storm, tunnel, sniffle, thief, hen).
-4. **Hooks.** For anything the page does not expose (`V3`, `state`, `endDay`), add a temporary line `window.__rabbit={...}; /*TESTHOOK*/` just before `/* ---------- boot ---------- */`. Before committing, `grep -n TESTHOOK games/rabbit/index.html` must print nothing.
+4. **Hooks.** For anything the page does not expose (`V3`, `state`, `endDay`), add a temporary line `window.__rabbit={...}; /*TESTHOOK*/` in `js/boot.js`, just before `/* ---------- boot ---------- */`. Before committing, `grep -rn TESTHOOK games/rabbit/` must print nothing.
 5. Run the "Verify" step of every feature you touched, and of every feature that shares its code.
 6. **Overlap check.** Run this a few times with kits on screen; it must return `[]`:
    ```js
    (()=>{const r=[...document.querySelectorAll('.tag3,.lbl3,#needs')].filter(e=>e.offsetParent&&getComputedStyle(e).visibility!=='hidden'&&e.style.display!=='none').map(e=>[e.textContent.trim().slice(0,14),e.getBoundingClientRect()]);const o=[];for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++){const a=r[i][1],b=r[j][1];if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)o.push(r[i][0]+' / '+r[j][0]);}return o;})()
    ```
 7. **Phone.** Repeat the main checks at 375x812. Then set the viewport back to desktop.
-8. **Syntax and console.** Extract the `<script>` block to a scratch file, run `node --check` on it, and confirm the console shows zero errors.
+8. **Syntax and console.** Run `node --check` on each file in `games/rabbit/js/` (`for f in games/rabbit/js/*.js; do node --check "$f"; done`), and confirm the console shows zero errors.
 
 ## Browser tests
 
 Playwright tests in `tests/`, each run at desktop and phone size (`npx playwright test games/rabbit/`):
 
-- `smoke.spec.js`: a fresh game through the intro, and the old test save loading.
+- `smoke.spec.js`: a fresh game through the intro, the old test save loading, and the split files loading (no inline code left, an old save gets the newer keys, a pasted save code loads).
 - `care.spec.js`: feed, water, brush and sit with her from "All activities"; the saved needs, energy, hay stock, the energy pips and the shed chip.
 - `night.spec.js`: the "Bedtime?" prompt and "Not yet"; "Put her to bed" and the next morning's needs and health against the `endDay` formulas.
 - `shop.spec.js`: buying the big hay sack, treats and the wooden hutch at the feed store, the "Stacked in the feed shed." toast, and the new count in the feed shed.
