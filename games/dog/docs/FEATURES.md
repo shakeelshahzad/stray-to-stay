@@ -1,6 +1,6 @@
 # Dog game: features, rules and checks
 
-Each section gives where the feature lives (names to grep in `index.html`), its rules and numbers, and a **Check**: steps and what you should see. Run a feature's check after touching it, and after touching anything it calls. Test-save recipes are in [VERIFY.md](VERIFY.md).
+Each section gives where the feature lives (names to grep in `js/`), its rules and numbers, and a **Check**: steps and what you should see. Run a feature's check after touching it, and after touching anything it calls. Test-save recipes are in [VERIFY.md](VERIFY.md).
 
 Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `ageD(inf)` gives any dog's age: main dog `5+(day-1)` (she arrives at about a month old), puppies `day-litter.born`, household dogs `day-born`.
 

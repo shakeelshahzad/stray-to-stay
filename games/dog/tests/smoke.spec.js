@@ -59,3 +59,39 @@ test('old save from before the newer fields still loads', async ({ page }) => {
   await expect(page.locator('body')).not.toHaveClass(/flat/); // 3D room, not the flat fallback
   expect(errors).toEqual([]);
 });
+
+test('split files load and an old save and a pasted code still load', async ({ page }) => {
+  const errors = watchErrors(page);
+  // The same old shape as the old-save test, with its own name and day.
+  const seed = {
+    v: 2, phase: 'home', intro: 2, day: 12, ap: 5, apMax: 5, name: 'Splitty', fur: 'golden',
+    stats: { food: 60, water: 60, fun: 50, clean: 50, bond: 40 },
+    health: 80, money: 120, inv: { treats: 0, food: 3, milk: 1, toys: 1 },
+    vaccinated: true, sick: false, pregnant: null, litter: null, household: [],
+    spayed: false, litters: 0, cooldown: 0, dayBond: 0, log: [],
+  };
+  await page.addInitScript(([k, s]) => {
+    if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, s); sessionStorage.setItem('seeded', '1'); }
+  }, [KEY, JSON.stringify(seed)]);
+  await page.goto(URL);
+  await expect(page.getByText('Splitty').filter({ visible: true }).first()).toBeVisible();
+  // No inline code is left apart from the two three.js loader lines, and the CSS is a linked file.
+  expect(await page.locator('style').count()).toBe(0);
+  expect(await page.locator('script[src^="js/"]').count()).toBe(16);
+  expect(await page.locator('link[href="css/game.css"]').count()).toBe(1);
+  const inline = await page.locator('script:not([src])').evaluateAll(els => els.map(e => e.textContent));
+  expect(inline).toHaveLength(2);
+  for (const t of inline) expect(t).toContain('document.write');
+  // Paste the save as a code (with a new name and day so the load shows) and load it.
+  const code = JSON.stringify({ game: 'stray-to-stay-dog', version: 1, state: { ...seed, name: 'Pasty', day: 9 } });
+  // Something can sit over the menu buttons on a phone, so send the clicks straight to them.
+  await page.locator('[data-tool="settings"]').dispatchEvent('click');
+  await page.locator('[data-set="save"]').dispatchEvent('click');
+  await page.locator('#loadCode').fill(code);
+  await page.getByRole('button', { name: 'Load code' }).click();
+  const replace = page.getByRole('button', { name: 'Load it' });
+  if (await replace.isVisible()) await replace.click();
+  await expect.poll(async () => (await saved(page))?.name).toBe('Pasty');
+  expect((await saved(page)).day).toBe(9);
+  expect(errors).toEqual([]);
+});
