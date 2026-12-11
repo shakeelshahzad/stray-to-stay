@@ -5,6 +5,7 @@ Three browser rescue-and-care games for kids: cat, dog and rabbit. Each one is b
 ## Where things are
 
 - `games/cat/`, `games/dog/`, `games/rabbit/`: one game each. **Before touching a game, read its own `CLAUDE.md`.** It has the code map, save format, every feature with its rules, how to verify each one, and the user's decisions.
+- `shared/`: code shared by the games. `helpers.js` holds small helpers that are word-for-word identical in every game (`$`, `clamp`, `rnd`, `chance`, `esc`, `shade`). A game loads it by relative path (`../../shared/helpers.js`), with no build and no CDN. Today only the cat loads it; dog and rabbit keep their own copies until their follow-up issues.
 - `index.html`: the home page that links to the three games.
 - `README.md`: how to run and host the games, for people.
 - `.ai/`: private progress notes (ignored by git).
@@ -21,7 +22,7 @@ The live site is GitHub Pages: https://shakeelshahzad.github.io/stray-to-stay/. 
 
 ## How to work
 
-1. **Scope.** Work in one game folder. A change that should apply to all three games goes to each game separately, adapted to that animal, and each game stays self-contained.
+1. **Scope.** Work in one game folder. A change that should apply to all three games goes to each game separately, adapted to that animal, and each game stays self-contained. The one exception is `shared/`: code that is identical across games may go there, and everything game-specific stays in the game's folder. A change to `shared/` affects every game that loads it (today only the cat), and the checks then run every game's tests.
 2. **Branch.** Start each piece of work on a new branch from the latest `origin/main`, named `<animal>/<short-task>` (for example `cat/kitten-tap-area`), or `shared/<short-task>` for repo-wide files. `main` is protected: changes reach it only through a pull request that the user merges. A session in its own worktree is already on its own branch.
 3. **Saves.** Keep old saves loading. Add new state fields with defaults in the game's migration function, and never rename or remove existing fields. Test with an old save every time.
 4. **Test** in your own browser pane against a local server. Start it from the repo root with `python3 -m http.server 8770 --bind 127.0.0.1` (or the `stray-to-stay` entry in `.claude/launch.json`), then open `http://127.0.0.1:8770/games/<animal>/`. Check desktop and a 375x812 window, and finish with zero console errors. Run the verification steps in the game's `CLAUDE.md` for every feature you touched, and for anything that shares code with it. Then run the browser tests: `npm ci` once in a fresh checkout, then `npx playwright test games/<animal>/` (or `npx playwright test` for all). They run headless and start their own server; `PORT=<n>` picks its port (default 8780). Add a test for each new feature.

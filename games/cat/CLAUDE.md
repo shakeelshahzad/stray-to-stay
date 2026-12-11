@@ -15,7 +15,7 @@ A cosy care game for a young child (the user designed it to be easy for a 6-year
 - `index.html`: the page shell. Head, HTML shell, then the `<script src>` includes in load order. No inline CSS or script.
 - `css/game.css`: all the styles.
 - `js/`: the game script, split by section (see the code map):
-  - `state.js`: shared helpers, constants and the saved state.
+  - `state.js`: constants and the saved state.
   - `drawing.js`: old 2D SVG art and the floor maths.
   - `actions.js`: care actions and the day cycle.
   - `modals.js`: pop-ups, the laser mini-game and the intro.
@@ -29,6 +29,7 @@ A cosy care game for a young child (the user designed it to be easy for a 6-year
   - `outings.js`: the walk, wardrobe, ball on a string and neighbours.
   - `save-file.js`: save to a file, load from a file.
   - `boot.js`: `boot`, `start` and the test hook. Loads last.
+- `../../shared/helpers.js`: the six small helpers `$`, `clamp`, `rnd`, `chance`, `esc` and `shade`, shared word for word with the other games. Loaded after `three.min.js` and before `js/state.js`.
 - `three.min.js`: three.js r128, bundled so the game works offline. `start()` falls back to cdnjs if `window.THREE` is missing.
 - `GLTFLoader.js`: the r128 GLTFLoader (non-module). `loadModels` adds it on first 3D start.
 - `assets/`: `models/` (the cat GLB and its texture `cat.jpg`, Kenney furniture, food and parcel GLBs), `sounds/`, `music/`. `assets/CREDITS.md` lists the source, author and licence of every file. Add new assets there.
@@ -41,6 +42,7 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 
 | File | Section | Key names |
 |---|---|---|
+| `../../shared/helpers.js` | helpers | `$`, `clamp`, `rnd`, `chance`, `esc` (HTML-escapes `&`, `<`, `>`, `"`), `shade` |
 | `js/state.js` | Constants | `DAYS_PER_MONTH` (5), `SAVE_KEY`, `GESTATION` (10), `KITTEN_DECIDE` (15), `FURS` (11 coats), `STAGES`, `KITTEN_NAMES`, `IDLE`, `STAGE_TEXT`, `EVENTS` (nightly journal flavour) |
 | `js/state.js` | State | `newState`, `migrate`, `fixKitten`, `fixHH`, `newKitStats`, `stageOf`, `ageMonths`, `hhStage`, `chapterOf`, `himify`, `log`, `save`, `load` |
 | `js/drawing.js` | drawing | Old 2D SVG art. Still used for portraits in pop-ups (`catSVG`, `meSVG`), walk and playdate scenes. `sceneSVG` and `drawToy` are dead leftovers from the 2.5D version. Also holds the floor maths (`fp`, `toUV`, `onFloor`, `clampFloor`), `SPOTS`, `CATSPOT`, `TOYS`, `nestSlot`, `thoughtOf` |
@@ -239,6 +241,10 @@ How the layers fit:
 - `r3Init` shows `#no3d` with a friendly message if three.js fails to load or WebGL is missing. The save is untouched.
 - Verify: block `three.min.js` and `cdnjs.cloudflare.com` (or use a browser with WebGL off) and reload. The message shows and no errors loop.
 
+### Missing shared file
+- If `shared/helpers.js` fails to load, `start()` shows `#no3d` with "The game could not load" and a gentle line, then stops before `boot()`: no load, save or game loop, so the save is untouched. `modals.js`, `render.js`, `selection.js` and `goals-events.js` each throw one `ReferenceError` while loading (4 in all); nothing repeats after that.
+- Verify: block `shared/helpers.js` in DevTools and reload with a save. The message shows and no new errors appear. Unblock and reload: the same cat and day are back.
+
 ## Test saves and the `__stray` hook
 
 On localhost only, `start()` exposes `window.__stray` (state getter, `R3`, `mom`, `withActor`, `trick`, `openRing`, `actorList`, `selectActor`, `fitCam`, `render`, `kick`, `GLB`, `BUF`, `MUS`, `SFX`). It is gated by hostname, so it stays in the committed file. Keep any other test code out of commits.
@@ -260,7 +266,7 @@ If the browser pane is hidden, it never fires `requestAnimationFrame`, so nothin
 
 Playwright tests in `tests/`, each run at desktop and phone size (`npx playwright test games/cat/`):
 
-- `smoke.spec.js`: a fresh game through the intro, an old day-17 save loading, and the split `js/` files loading with the test hook.
+- `smoke.spec.js`: a fresh game through the intro, an old day-17 save loading, the split `js/` files and `shared/helpers.js` loading with the test hook, a name with `<`, `>`, `&` and `"` showing as plain text, and the friendly message (save untouched, no repeating errors) when `shared/helpers.js` is blocked.
 - `room.spec.js`: the room sizes, the full-window room, the default furniture places, an old save's room and growing the room.
 - `care.spec.js`: food bowl, water bowl and litter house taps; pet, cuddle and brush from the Care ring.
 - `night.spec.js`: the "Bedtime?" prompt and "Just a nap"; a bed tap at 0 energy and the next morning's needs and health against the `endDay` formulas.
