@@ -64,7 +64,8 @@ function newState(){
     vaccinated:false,sick:false,pregnant:null,litter:null,household:[],
     spayed:false,litters:0,cooldown:0,dayBond:0,log:[],
     pantry:0,toys:[],friends:0,catches:0,giftThanks:0,
-    layout:{},roomSize:0,missions:{},counts:{},event:null,music:false
+    layout:{},roomSize:0,missions:{},counts:{},event:null,music:false,
+    clothes:{small:[],medium:[],large:[]}
   };
 }
 /* Fill in anything an older save does not have. Old food tins move into the new kitchen. */
@@ -75,6 +76,10 @@ function migrate(st){
   if(!FURS[st.fur])st.fur='grey';
   if(st.litter){st.litter.kittens.forEach((k,i)=>fixKitten(k,i,st));if(st.litter.momCare===undefined)st.litter.momCare=0;}
   (st.household||[]).forEach((c,i)=>fixHH(c,i,st));
+  if(!st.clothes||typeof st.clothes!=='object')st.clothes={};
+  SIZE_KEYS.forEach(z=>{if(!Array.isArray(st.clothes[z]))st.clothes[z]=[];});
+  /* whatever a cat already wears counts as bought in its size, so nothing comes off on load */
+  allCats(st).forEach(c=>{const o=c.look&&c.look.outfit,a=o&&st.clothes[catSize(st,c)];if(a&&a.indexOf(o.kind)<0)a.push(o.kind);});
   return st;
 }
 function fixHH(c,i,st){st=st||state;if(!c.sex)c.sex=chance(.5)?'f':'m';if(!FURS[c.fur])c.fur=rnd(FUR_KEYS);if(c.born===undefined)c.born=st.day-90;
@@ -85,6 +90,12 @@ function petChips(s){
     return '<button class="petchip'+(a.hid===undefined&&a!==mom?' kit':'')+(a===selA?' on':'')+'" data-pet="'+id+'" title="Care for '+esc(nameOf(a))+'"><i style="background:linear-gradient(135deg,'+F.base+' 55%,'+F.belly+' 55%)"></i>'+esc(nameOf(a))+'</button>';}).join('')+'</div>';
 }
 function hhStage(c){return stageOf({day:state.day-c.born-4});}
+/* Clothes sizes by age: Small up to 5 months, Medium 6-11, Large a year and up. */
+const SIZE_KEYS=['small','medium','large'],SIZE_LABEL={small:'Small',medium:'Medium',large:'Large'};
+function sizeOf(stage){return stage==='adult'?'large':stage==='young'?'medium':'small';}
+/* The size of the main cat (st itself), a kitten or a household cat, read from st so it works inside migrate. */
+function catSize(st,c){return sizeOf(stageOf({day:c===st?st.day:c.born!==undefined?st.day-c.born-4:st.day-st.litter.born-4}));}
+function allCats(st){return [st].concat(st.litter?st.litter.kittens:[],st.household||[]);}
 function newKitStats(){return {food:70,water:70,fun:50,clean:70,bond:15};}
 function fixKitten(k,i,st){if(!k.sex)k.sex=chance(.5)?'f':'m';if(!FURS[k.fur])k.fur=rnd(FUR_KEYS);if(!k.st)k.st=newKitStats();if(k.st.water===undefined)k.st.water=70;if(!k.name)k.name=KITTEN_NAMES[((st||state).day+i*3)%KITTEN_NAMES.length];}
 function sexLabel(k){return k.sex==='m'?'boy \u2642':'girl \u2640';}

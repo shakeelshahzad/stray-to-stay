@@ -192,6 +192,10 @@ body.big .scene svg{max-height:calc(100vh - 140px)}
 .kname{font-weight:700;font-size:16px}
 .kitten-card .choice{flex-wrap:wrap}
 .shophead{font-family:var(--font-display);font-size:17px;margin:14px 0 0;color:var(--lamp)}
+.item.clothes{flex-wrap:wrap}
+.item.clothes>div:first-child{flex:1}
+.item.clothes .swrow{flex-basis:100%;margin-top:0}
+.wnote{color:var(--muted);font-size:13px;margin:8px 0 0}
 #strStage svg,#playStage svg{width:100%;height:auto;display:block;border-radius:12px;touch-action:none}
 #strStage svg{cursor:grab}
 .nbcard{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}

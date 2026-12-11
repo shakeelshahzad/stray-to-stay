@@ -44,8 +44,8 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 |---|---|---|
 | `../../shared/helpers.js` | helpers | `$`, `clamp`, `rnd`, `chance`, `esc` (HTML-escapes `&`, `<`, `>`, `"`), `shade` |
 | `js/state.js` | Constants | `DAYS_PER_MONTH` (5), `SAVE_KEY`, `GESTATION` (10), `KITTEN_DECIDE` (15), `FURS` (11 coats), `STAGES`, `KITTEN_NAMES`, `IDLE`, `STAGE_TEXT`, `EVENTS` (nightly journal flavour) |
-| `js/state.js` | State | `newState`, `migrate`, `fixKitten`, `fixHH`, `newKitStats`, `stageOf`, `ageMonths`, `hhStage`, `chapterOf`, `himify`, `log`, `save`, `load` |
-| `js/drawing.js` | drawing | Old 2D SVG art. Still used for portraits in pop-ups (`catSVG`, `meSVG`), walk and playdate scenes. `sceneSVG` and `drawToy` are dead leftovers from the 2.5D version. Also holds the floor maths (`fp`, `toUV`, `onFloor`, `clampFloor`), `SPOTS`, `CATSPOT`, `TOYS`, `nestSlot`, `thoughtOf` |
+| `js/state.js` | State | `newState`, `migrate`, `fixKitten`, `fixHH`, `newKitStats`, `stageOf`, `ageMonths`, `hhStage`, `SIZE_KEYS`, `SIZE_LABEL`, `sizeOf(stage)` (clothes size of a stage), `catSize(st, cat)` (clothes size of the main cat, a kitten or a household cat, read from `st` so it works inside `migrate`), `allCats(st)`, `chapterOf`, `himify`, `log`, `save`, `load` |
+| `js/drawing.js` | drawing | Old 2D SVG art. Still used for portraits in pop-ups (`catSVG`, `meSVG`), walk and playdate scenes. `sceneSVG` and `drawToy` are dead leftovers from the 2.5D version. Clothes data: `WEAR_COLORS`, `TAG_SHAPES`, `OUTFITS`, `OUTFIT_PRICE` (shop price of each design), `lite` (a lighter shade), `wear` (2D clothes). Also holds the floor maths (`fp`, `toUV`, `onFloor`, `clampFloor`), `SPOTS`, `CATSPOT`, `TOYS`, `nestSlot`, `thoughtOf` |
 | `js/actions.js` | actions | `ACTIONS` (care, outings, work, vet, shop), `doAction`, `act(id)` |
 | `js/actions.js` | day cycle | `endDay` (all nightly maths), `birth`, `openNaming`, `pickNames`, `gameOver` |
 | `js/modals.js` | modals | `openModal(html, handlers, {lock})`, `closeModal`, `openShop`, `openVet`, `kitPrice`, `openAdoption` |
@@ -90,8 +90,9 @@ How the layers fit:
   - Household cats: `household[{name, fur, sex, look, born, vaccinated, spayed, st {food, water, fun, clean, bond, health}}]`.
   - Room: `layout` (id → [U, V, quarter turns]), `roomSize` (index into `ROOM_SIZES`).
   - Goals and events: `missions` (id → day done), `counts` (bump counters, `streak`, `bestStreak`), `event {kind, who, day}`, `hints {kit}`.
+  - Clothes: `clothes {small:[], medium:[], large:[]}`, the outfit kinds bought in each size. Every cat of that size can wear them.
   - Other: `friends`, `catches`, `giftThanks`, `sound` (false = muted), `music` (true = on, default false), `log` (journal, max 120), `phase` (`intro`, `home`, `over`), `intro` (intro page 0-2).
-- `migrate(st)` fills every missing top-level field from `newState()`, then repairs kittens (`fixKitten`) and household cats (`fixHH`). It runs on boot and on every loaded file.
+- `migrate(st)` fills every missing top-level field from `newState()`, then repairs kittens (`fixKitten`) and household cats (`fixHH`). It makes sure all three `clothes` arrays exist, then adds every outfit a cat already wears to `clothes[<that cat's size>]`, so an old save keeps every outfit and nothing comes off on load. It runs on boot and on every loaded file.
 - Rule for new fields: add them to `newState()` (or the `fix*` helper for nested records) with a default, and read them with a fallback. Never rename or remove a field. The user's real save is past day 17 and must keep loading.
 - File format (💾 button, `saveBlob`): `{"game":"stray-to-stay","version":1,"savedAt":"<ISO>","state":{...}}`, named `stray-to-stay-<name>-day<N>.json`. `parseSave` also accepts a bare state object. Load by file picker, paste code, or drag and drop a `.json` file.
 
@@ -116,6 +117,7 @@ How the layers fit:
 
 ### Shop and kitchen
 - Shop (`openShop`, the shop sign in the room or the kitchen): milk 5 (1 bottle, babies only), tin 10 (3 meals), bag 30 (10), sack 75 (30), treats 6 (3), feather wand 15, toys 8-20 each (`TOYS`), bed 40 then 90, litter box 35 then 120, scratching post 30, kitten nest basket 45.
+- Clothes section: one row per design with Small, Medium and Large buttons (`data-do="cl_<kind>_<size>"`). Prices (`OUTFIT_PRICE`), the same in every size: bow 10, bandana 12, party hat 12, sweater 18, striped shirt 18, dress 20, star pyjamas 22, flower dress 25. An owned size shows "✓" and is disabled. Buying adds the kind to `clothes[size]` and writes a journal line.
 - The kitchen model shows up to 4 sacks and 4 milk bottles, or "empty".
 - Verify: buy each item. Coins drop, the HUD counts change, and bought furniture appears in the room.
 
@@ -162,8 +164,12 @@ How the layers fit:
 - Verify: open the vet for the mother, a kitten and a household cat. Prices and greyed-out rows follow the rules, and a boy shows "Neuter".
 
 ### Wardrobe
-- Free. Collar colour (`WEAR_COLORS`), neck tag (`TAG_SHAPES` with a colour), outfit (`OUTFITS` with a colour), saved as `look` on each animal and drawn in 3D by `dressCat`.
-- Verify: dress the mother, a kitten and a household cat. The 3D model updates at the right size, and the choice survives a reload.
+- Collar colour (`WEAR_COLORS`) and neck tag (`TAG_SHAPES` with a colour) are free. Outfits (`OUTFITS` with a free colour) are bought at the corner shop per design and size. Saved as `look` on each animal and drawn in 3D by `dressCat` and in 2D by `wear`.
+- 8 designs, all code-made: sweater, dress, bandana, bow, party hat, striped shirt, star pyjamas, flower dress. The last three are body outfits drawn with `band`/`ctex` in 3D.
+- Sizes by age (`catSize`): Small up to 5 months (baby and kitten), Medium 6-11 months (young), Large 12 months and up (adult). Kittens are always Small before the 3-month choice.
+- The Outfit row shows every design. One not owned in the cat's size is disabled with 🔒, and its handler does nothing. A line under it names the size and points to the corner shop.
+- Outgrowing: in `endDay`, right after `s.day++`, a cat whose outfit is not owned in its new size has `look.outfit` set to `null` and a journal line ("Mittens has outgrown her sweater."). Collar, tag, smaller sizes, needs and coins stay as they are.
+- Verify: buy a design in Large and dress the mother in it; a Small-only design is locked for her. Dress a 3-month household cat in a Small design. Put a Medium-only outfit on a day-55 mother and sleep: it comes off. The 3D model updates at the right size, and the choice survives a reload.
 
 ### Pregnancy, birth, naming, gender and coats
 - Pregnancy check each night: adult, not spayed, no litter or pregnancy, `cooldown` 0, trust 50+, then 25%. `GESTATION` is 10 days. The journal warns at 5 days and 1 day left.
@@ -271,6 +277,7 @@ Playwright tests in `tests/`, each run at desktop and phone size (`npx playwrigh
 - `care.spec.js`: food bowl, water bowl and litter house taps; pet, cuddle and brush from the Care ring.
 - `night.spec.js`: the "Bedtime?" prompt and "Just a nap"; a bed tap at 0 energy and the next morning's needs and health against the `endDay` formulas.
 - `shop.spec.js`: buying a tin, treats and the cosy bed at the shop sign; "Fill her bowl" in the kitchen.
+- `wardrobe.spec.js`: buying a Large sweater and wearing it with a colour; a Small-only outfit locked for an adult and worn by a 3-month household cat; outgrowing a Medium outfit at night; an old save without `clothes` keeping every worn outfit.
 - `kittens.spec.js`: birth with 2 and with 5 kittens, unique coats and the locked naming pop-up; the 3-month choice (sell, gift, keep); a household cats' night (decay, the health floor of 25, 3 coins upkeep each).
 - `surprises.spec.js`: the mouse surprise banner; the first goal paying 10 coins. One test is marked `test.fail()`: the sign shows the old coins right after a goal pays out (see Known gaps).
 
@@ -303,7 +310,7 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 - The cat is the cute PolyOne Studio "Cartoon Cat" (CC-BY 4.0, with its credit line in the game). The user's children found the earlier Quaternius cat ugly, so it was removed.
 - The bed replaces the sleep button. The "sleep now?" prompt appears only when energy is left.
 - Food is bought in bulk at the shop and stored in the kitchen; feeding uses kitchen stock.
-- Wardrobe is free.
+- Collars, tags and colours are free. Outfits are bought at the corner shop per design and size (Small/Medium/Large by age), once for every cat of that size (issue #19).
 - The game is full 3D (three.js r128, bundled) with needs, status, goals, journal and activities inside the room. The needs show numbers, not bars.
 - Furniture moves by tap-then-tap, not by dragging.
 - Kept cats live in the room with the full ring. Their needs drop gently each night, health never goes below 25, and each costs 3 coins a night.
