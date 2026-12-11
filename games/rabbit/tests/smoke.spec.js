@@ -67,3 +67,49 @@ test('old save from before the newer fields still loads', async ({ page }) => {
   await expect(page.getByText('Bramble').filter({ visible: true }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('split files load, an old save and a pasted code load', async ({ page }) => {
+  const errors = watchErrors(page);
+  // The same old save as above, missing every newer key (mis, layout, yardLvl, outfit...).
+  const seed = {
+    phase: 'home', name: 'Splitty', day: 31, ap: 5, apMax: 5, fur: 'agouti', money: 500,
+    stats: { food: 60, water: 60, fun: 60, clean: 60, bond: 50 }, health: 80,
+    inv: { milk: 6, food: 12, toys: 1, treats: 10 },
+    litter: {
+      kittens: [
+        { fur: 'white', name: 'Pip', sex: 'doe', decision: '' },
+        { fur: 'dutch', name: 'Acorn', sex: 'buck', decision: '' },
+        { fur: 'sandy', name: 'Fern', sex: 'doe', decision: '' },
+      ],
+      born: 23, clean: 60, social: 20, health: 70, runt: 2, runtStr: 45, runtFed: false, checked: false,
+    },
+    household: [{ name: 'Bramble', fur: 'lop', sex: 'buck', born: 1 }], log: [],
+  };
+  await page.addInitScript(([k, s]) => {
+    if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, s); sessionStorage.setItem('seeded', '1'); }
+  }, [KEY, JSON.stringify(seed)]);
+  await page.goto(URL);
+  await expect(page.getByText('Splitty').filter({ visible: true }).first()).toBeVisible();
+  // No inline code is left: only the import map is inline, and the CSS is a linked file.
+  expect(await page.locator('script:not([src]):not([type="importmap"])').count()).toBe(0);
+  expect(await page.locator('style').count()).toBe(0);
+  expect(await page.locator('script[type="importmap"]').count()).toBe(1);
+  expect(await page.locator('script[src^="js/"]').count()).toBe(17);
+  expect(await page.locator('link[href="css/game.css"]').count()).toBe(1);
+  // The game fills in the newer keys in memory and saves on the next action:
+  // turn the sound off and on again to save, then check them.
+  await page.locator('#soundBtn').click();
+  await page.locator('#soundBtn').click();
+  await expect.poll(async () => (await saved(page))?.mis).toBeDefined();
+  expect((await saved(page)).layout).toBeDefined();
+  // Paste the save as a code (with a new name and day so the load shows) and load it.
+  const code = JSON.stringify({ game: 'stray-to-stay-rabbit', version: 1, state: { ...seed, name: 'Pasty', day: 9 } });
+  await page.locator('#saveBtn').click();
+  await page.locator('#loadCode').fill(code);
+  await page.getByRole('button', { name: 'Load code' }).click();
+  const replace = page.getByRole('button', { name: 'Load it' });
+  if (await replace.isVisible()) await replace.click();
+  await expect.poll(async () => (await saved(page))?.name).toBe('Pasty');
+  expect((await saved(page)).day).toBe(9);
+  expect(errors).toEqual([]);
+});
