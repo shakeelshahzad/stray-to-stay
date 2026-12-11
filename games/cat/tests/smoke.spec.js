@@ -78,6 +78,8 @@ test('split files load and the test hook works', async ({ page }) => {
   expect(await page.locator('script:not([src])').count()).toBe(0);
   expect(await page.locator('style').count()).toBe(0);
   expect(await page.locator('script[src^="js/"]').count()).toBe(14);
+  // The six small helpers come from the one shared file at the repo root.
+  expect(await page.locator('script[src="../../shared/helpers.js"]').count()).toBe(1);
   expect(await page.locator('link[href="css/game.css"]').count()).toBe(1);
   expect(await page.evaluate(() => !!window.__stray)).toBe(true);
   expect(await page.evaluate(() => window.__stray.state.day)).toBe(12);
@@ -93,4 +95,47 @@ test('split files load and the test hook works', async ({ page }) => {
   expect((await saved(page)).day).toBe(9);
   expect(await page.evaluate(() => window.__stray.state.day)).toBe(9);
   expect(errors).toEqual([]);
+});
+
+test('a name with <, >, & and " shows as plain text', async ({ page }) => {
+  const errors = watchErrors(page);
+  const name = '<i>Al</i> & "B"';
+  await page.goto(URL);
+  await page.locator('#iNext').click();
+  await page.locator('#iNext').click();
+  await page.locator('#catName').fill(name);
+  await page.locator('#iStart').click();
+  await expect.poll(async () => (await saved(page))?.phase).toBe('home');
+  expect((await saved(page)).name).toBe(name);
+  await expect(page.getByText(name, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  expect(await page.locator('i', { hasText: 'Al' }).count()).toBe(0);
+  await page.waitForTimeout(1000);
+  expect(errors).toEqual([]);
+});
+
+test('missing shared helpers file: friendly message, save untouched, no repeating errors', async ({ page }) => {
+  const seed = JSON.stringify({
+    phase: 'home', intro: 2, day: 12, ap: 5, apMax: 5, name: 'Safey', fur: 'grey',
+    stats: { food: 60, water: 60, fun: 50, clean: 50, bond: 40 },
+    health: 80, money: 120, inv: { milk: 1, food: 4, toys: 0, treats: 2 },
+    vaccinated: true, sick: false, pregnant: null, litter: null, household: [],
+    spayed: false, litters: 0, cooldown: 0, dayBond: 0, log: [],
+  });
+  // The one-off load errors are expected here, so count them instead of failing on them.
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/shared/helpers.js', route => route.abort());
+  await page.addInitScript(([k, s]) => {
+    if (!sessionStorage.getItem('seeded')) { localStorage.setItem(k, s); sessionStorage.setItem('seeded', '1'); }
+  }, [KEY, seed]);
+  await page.goto(URL);
+  await expect(page.getByText('The game could not load')).toBeVisible();
+  await expect(page.getByText('Your cat and your save are safe.')).toBeVisible();
+  await page.waitForTimeout(1000);
+  const early = errors.length;
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(k => localStorage.getItem(k), KEY)).toBe(seed);
+  await page.waitForTimeout(1000);
+  expect(errors.length).toBe(early);
+  expect(await page.evaluate(() => !!window.__stray)).toBe(false);
 });
