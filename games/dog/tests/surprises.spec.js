@@ -1,6 +1,6 @@
 // Dog game: a room event and the first mission.
 const { test, expect } = require('@playwright/test');
-const { watchErrors, seed, fixRandom, saved, open, openCareRing, adultSave } = require('./helpers');
+const { watchErrors, seed, fixRandom, saved, open, openCareRing, ringTap, adultSave } = require('./helpers');
 
 test('thunderstorm: curtains and music calm her', async ({ page }) => {
   const errors = watchErrors(page);
@@ -31,7 +31,7 @@ test('first mission: one meal pays 10 coins', async ({ page }) => {
   await open(page);
 
   await openCareRing(page);
-  await page.locator('#ring [data-rk="feed"]').click();
+  await ringTap(page, '[data-rk="feed"]');
   await expect(page.locator('#toast')).toHaveText('Mission done: First meal · 10 coins');
   const s = await saved(page);
   expect(s.missions.done.feed1).toBe(true);

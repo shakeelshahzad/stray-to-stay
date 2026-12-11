@@ -1,6 +1,6 @@
 // Dog game: daily care of the main dog, through the Care ring and the pad booth.
 const { test, expect } = require('@playwright/test');
-const { watchErrors, seed, fixRandom, saved, open, tapItem, openCareRing, adultSave } = require('./helpers');
+const { watchErrors, seed, fixRandom, saved, open, tapItem, openCareRing, ringTap, adultSave } = require('./helpers');
 
 test('baby feed: a bottle from the Care ring uses 1 milk', async ({ page }) => {
   const errors = watchErrors(page);
@@ -12,7 +12,7 @@ test('baby feed: a bottle from the Care ring uses 1 milk', async ({ page }) => {
 
   await openCareRing(page);
   await expect(page.locator('#ring [data-rk="feed"]')).toContainText('Bottle');
-  await page.locator('#ring [data-rk="feed"]').click();
+  await ringTap(page, '[data-rk="feed"]');
   await expect.poll(async () => (await saved(page)).kitchen.milk).toBe(before.kitchen.milk - 1);
   const s = await saved(page);
   expect(s.stats.food).toBe(before.stats.food + 45);
@@ -32,7 +32,7 @@ test('adult feed: the Care ring uses 1 kitchen meal', async ({ page }) => {
   await open(page);
 
   await openCareRing(page);
-  await page.locator('#ring [data-rk="feed"]').click();
+  await ringTap(page, '[data-rk="feed"]');
   await expect.poll(async () => (await saved(page)).kitchen.food).toBe(before.kitchen.food - 1);
   const s = await saved(page);
   expect(s.stats.food).toBe(before.stats.food + 40);
@@ -51,14 +51,14 @@ test('water, cuddle and brush from the Care ring', async ({ page }) => {
 
   // Water: +50, 1 energy.
   await openCareRing(page);
-  await page.locator('#ring [data-rk="water"]').click();
+  await ringTap(page, '[data-rk="water"]');
   await expect.poll(async () => (await saved(page)).stats.water).toBe(before.stats.water + 50);
   let s = await saved(page);
   expect(s.ap).toBe(before.ap - 1);
 
   // Cuddle with trust 20 or more: trust +8, fun +6, 1 energy.
   await openCareRing(page);
-  await page.locator('#ring [data-rk="cuddle"]').click();
+  await ringTap(page, '[data-rk="cuddle"]');
   await expect.poll(async () => (await saved(page)).stats.bond).toBe(before.stats.bond + 8);
   s = await saved(page);
   expect(s.stats.fun).toBe(before.stats.fun + 6);
@@ -66,7 +66,7 @@ test('water, cuddle and brush from the Care ring', async ({ page }) => {
 
   // Brush: clean +25, trust +2, 1 energy.
   await openCareRing(page);
-  await page.locator('#ring [data-rk="brush"]').click();
+  await ringTap(page, '[data-rk="brush"]');
   await expect.poll(async () => (await saved(page)).stats.clean).toBe(before.stats.clean + 25);
   s = await saved(page);
   expect(s.stats.bond).toBe(before.stats.bond + 8 + 2);

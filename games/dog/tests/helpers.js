@@ -172,8 +172,17 @@ async function tapItem(page, id, changed, wait = 4000) {
 // to the Care tab.
 async function openCareRing(page) {
   await page.locator('#selcard [data-hud="ring"]').click();
-  await page.locator('#ring [data-rtab="care"]').click();
+  await ringTap(page, '[data-rtab="care"]');
   await expect(page.locator('#ring [data-rtab="care"]')).toHaveClass(/on/);
+}
+
+// Clicks a button in the open ring. The ring follows the dog as she walks,
+// so it is never "stable" for Playwright; `force` clicks it where it is now.
+// Callers check what the click changed.
+async function ringTap(page, sel) {
+  const b = page.locator(`#ring ${sel}`);
+  await expect(b).toBeVisible();
+  await b.click({ force: true });
 }
 
 const MISSION_IDS = ['feed1', 'trick3', 'dress1', 'toy3', 'walk1', 'move1', 'visit1', 'events3', 'string3',
@@ -217,4 +226,4 @@ function dogNight(s) {
 }
 const clampN = v => Math.max(0, Math.min(100, v));
 
-module.exports = { KEY, URL, watchErrors, seed, fixRandom, saved, modalOpen, open, itemPoint, tapItem, openCareRing, adultSave, dogNight };
+module.exports = { KEY, URL, watchErrors, seed, fixRandom, saved, modalOpen, open, itemPoint, tapItem, openCareRing, ringTap, adultSave, dogNight };
