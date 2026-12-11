@@ -127,11 +127,17 @@ async function tapItem(page, id, changed, wait = 4000) {
 
 // Opens the lone mother's ring and switches it to the Care tab. A lone cat has
 // no chip on the sign, and she moves, so the hook opens her ring.
+// The ring follows her, so while she walks its buttons never hold still for a
+// click, and on a busy machine a walk can outlast the click timeout. So first
+// wait (reading only) until she is between activities with at least 1.5 s
+// before her next one, the gap `finishStep` leaves after every activity.
 async function openCareRing(page) {
+  await page.waitForFunction(() => {
+    const m = window.__stray.mom;
+    return !m.step && !m.queue.length && m.idleAt - performance.now() > 1500;
+  }, null, { timeout: 30_000 });
   await page.evaluate(() => { window.__stray.selectActor(window.__stray.mom); window.__stray.openRing(window.__stray.mom); });
-  // The ring follows her while she walks, so a slow machine may never see the
-  // tab hold still for a normal click. Send the click straight to the tab.
-  await page.locator('#ring [data-tab="care"]').dispatchEvent('click');
+  await page.locator('#ring [data-tab="care"]').click();
   await expect(page.locator('#ring [data-tab="care"]')).toHaveClass(/on/);
 }
 
