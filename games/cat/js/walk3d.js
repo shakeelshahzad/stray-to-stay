@@ -154,7 +154,7 @@ function walkTap(e){
   if(w.hintOn){w.hintOn=false;setHint('');}
 }
 function walkFrame(now){
-  const w=walk3,dt=Math.min(.2,(now-w.last)/1000)||0,t=now/1000;w.last=now;
+  const w=walk3,dt=Math.min(.5,(now-w.last)/1000)||0,t=now/1000;w.last=now;
   let left=WALK_SPEED*dt;const moving=w.path.length>0;
   while(left>0&&w.path.length){const p=w.path[0],dx=p.x-w.x,dz=p.z-w.z,d=Math.hypot(dx,dz);w.e=p.e;if(d>1e-3)w.head=Math.atan2(-dz,dx);
     if(d<=left){w.x=p.x;w.z=p.z;left-=d;w.path.shift();}else{w.x+=dx/d*left;w.z+=dz/d*left;left=0;}}

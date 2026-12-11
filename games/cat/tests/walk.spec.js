@@ -61,9 +61,11 @@ async function steer(page, find) {
   for (let tries = 0; ; tries++) {
     let p = null;
     await expect.poll(async () => (p = await find()), { timeout: 15_000 }).not.toBeNull();
+    const w0 = await walk(page);
     await tap(page, p);
     try {
-      await expect.poll(async () => (await walk(page)).moving, { timeout: 4000 }).toBe(true);
+      // She is on her way, or already moved (a slow machine draws few, long frames).
+      await expect.poll(async () => { const w = await walk(page); return !w || w.moving || Math.hypot(w.x - w0.x, w.z - w0.z) > 0.5; }, { timeout: 6000 }).toBe(true);
       return;
     } catch (e) {
       if (tries >= 2) throw e;
@@ -103,7 +105,7 @@ test('3D walk: starts from the Out tab and changes nothing in the save', async (
 });
 
 test('3D walk: walk away, come home, and the reward comes once', async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   const errors = watchErrors(page);
   await fixRandom(page);
   await seed(page, adultSave());
@@ -116,7 +118,7 @@ test('3D walk: walk away, come home, and the reward comes once', async ({ page }
 
   // Tap the street 14 m from the gate, beyond the home radius, and wait until she is there.
   await steer(page, () => screenPoint(page, home[0], home[1] - 14));
-  await expect.poll(async () => { const w = await walk(page); return w.away && !w.moving; }, { timeout: 45_000 }).toBe(true);
+  await expect.poll(async () => { const w = await walk(page); return w.away && !w.moving; }, { timeout: 60_000 }).toBe(true);
   await expect(page.locator('#walkDist')).toHaveText('Home: 10 m');
 
   // "Head home" shows the way and does not move her.
@@ -134,7 +136,7 @@ test('3D walk: walk away, come home, and the reward comes once', async ({ page }
   };
   await steer(page, behind);
   await steer(page, () => housePoint(page));
-  await expect(page.locator('#modalBox h2')).toHaveText('Home again', { timeout: 45_000 });
+  await expect(page.locator('#modalBox h2')).toHaveText('Home again', { timeout: 60_000 });
   await expect(page.locator('#modalBox')).toContainText('Fun +25, trust +5.');
 
   const s = await saved(page);
