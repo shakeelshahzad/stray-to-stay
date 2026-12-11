@@ -133,13 +133,13 @@ function spotAt(u,v){const p=isoP(u,v);return {x:Math.round(p[0]),y:Math.round(p
 const SPOTS={lamp:spotAt(.06,.1),post:spotAt(.12,.42),toybox:spotAt(.36,.07),bed:spotAt(.5,.38),litter:spotAt(.06,.86),door:spotAt(.16,.96),nest:spotAt(.4,.85),food:spotAt(.82,.32),water:spotAt(.88,.44),kitchen:spotAt(.56,.15)};
 const DOGSPOT={eat:{x:SPOTS.food.x-42,y:SPOTS.food.y+2,dir:-1},drink:{x:SPOTS.water.x-42,y:SPOTS.water.y+2,dir:-1},litter:{x:SPOTS.litter.x,y:SPOTS.litter.y+17,dir:1},bed:{x:SPOTS.bed.x,y:SPOTS.bed.y+2},post:{x:SPOTS.post.x+42,y:SPOTS.post.y+6,dir:1},nest:{x:SPOTS.nest.x+56,y:SPOTS.nest.y+4,dir:1},toybox:{x:SPOTS.toybox.x-30,y:SPOTS.toybox.y+22,dir:-1}};
 function depthF(y){return .78+.3*(y-ISO.top)/ISO.h;}
-/* Keep a point on the floor and out of the kitchen counter and the toilet booth. */
-function clampFloor(x,y){
-  const uv=isoUV(x,y),m=.48/roomS();let u=clamp(uv[0],m,1-m),v=clamp(uv[1],m,1-m);
-  const K=kitchenZone(),B=boothZone();
+/* Keep a point on the floor and out of the kitchen counter and the toilet booth. S is the room size (default: the current room). */
+function clampFloor(x,y,S){
+  S=S||roomS();const uv=isoUV(x,y),m=.48/S;let u=clamp(uv[0],m,1-m),v=clamp(uv[1],m,1-m);
+  const K=kitchenZone(S),B=boothZone(S);
   if(u>K.u&&v<K.v){if(u-K.u<K.v-v)u=K.u;else v=K.v;}
   if(u<B.u&&v>B.v){if(B.u-u<v-B.v)u=B.u;else v=B.v;}
-  u=Math.max(u,.62/roomS());
+  u=Math.max(u,.62/S);
   const p=isoP(u,v);return [p[0],p[1]];
 }
 function onFloor(x,y){const uv=isoUV(x,y);return uv[0]>-.03&&uv[0]<1.03&&uv[1]>-.03&&uv[1]<1.03;}

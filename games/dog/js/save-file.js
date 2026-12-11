@@ -23,7 +23,7 @@ function parseSave(text){
   let obj;try{obj=JSON.parse(text);}catch(e){return null;}
   const st=obj&&obj.game==='stray-to-stay-dog'&&obj.state?obj.state:(obj&&obj.day&&obj.stats?obj:null);
   if(!st||typeof st.day!=='number'||!st.stats||!st.inv)return null;
-  const base=newState();for(const k in base)if(st[k]===undefined)st[k]=base[k];
+  const base=newState();for(const k in base)if(st[k]===undefined&&k!=='v')st[k]=base[k];
   if(FUR_KEYS.indexOf(st.fur)<0)st.fur='golden';
   return migrate(st);
 }

@@ -113,7 +113,10 @@ Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `age
 
 ## Build mode and room sizes
 - `setBuild`, `renderBuild`, `buildPick`, `buildCmd`, `MOVABLE`, `LAYOUT0`, `applyLayout`, `ROOM_SIZES`.
-- Sizes: Studio flat 6, One-bed flat 7.2 (150 coins), Garden flat 8.4 (400), Little house 9.8 (900). Growing keeps furniture against its walls. Movable: bed, toy box, both bowls, nest, lamp, chew bone. Rotate in 45° steps.
+- Sizes: Studio flat 8, One-bed flat 9.2 (150 coins), Garden flat 10.4 (400), Little house 11.8 (900). Growing keeps furniture against its walls. Movable: bed, toy box, both bowls, nest, lamp, chew bone. Rotate in 45° steps.
+- Defaults (`LAYOUT0`) are floor fractions for the 8-unit Studio flat, spread out at least 1.5 units apart: lamp and toy box by the back walls, bowls by the kitchen, nest by the booth, bed in the middle, chew bone by the left wall. `applyLayout` scales them from `ROOM_SIZES[0].s` for bigger flats. "Reset layout" brings them back.
+- Standing spots next to furniture (`DOGSPOT`, the household dogs' bed line, greet and play circle, the nest slots) are pixel offsets times `roomK()`, so dogs stand the same world distance from a bowl or bed in every size. `roomK()` is `SPEED_REF_S/roomS()` (6), which also keeps walking speed the same. Room-wide ranges (wander, zoomies, frisbee) are floor fractions, so dogs use the bigger floor.
+- Save conversion: saves below `v:4` were made with the old sizes (6, 7.2, 8.4, 9.8). `migrate` converts each moved piece once with the "Make bigger" rule (`x*f+(x>.5?1-f:0)`, `f=old/new`), then `clampFloor`, and sets `v:4`. `room.size` stays.
 - Check: Build → pick the bed → tap the floor → it moves; "Make bigger" → the room grows and the furniture stays by its walls.
 
 ## Missions
@@ -143,6 +146,7 @@ Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `age
 
 ## Camera and zoom
 - `fitCam` frames the whole room; `zoomInit`, `zoomBy`, `clampView`, `placeCam`, `resetView`. Wheel and pinch (and Safari gesture events) on the canvas zoom the camera 1×–2.2× (`ZMIN`, `ZMAX`) toward the pointer. The canvas blocks page zoom (`touch-action:none`, `preventDefault`). Reset button `#resetView` shows only while zoomed.
+- In 3D mode the room fills the whole window (`body.is3d #game` and `.stage` are fixed to the window, no border, no page scroll). On a canvas under 600px wide, `fitCam` fits the room in the band below the plaque and re-centres, so the floor is never under the plaque; `renderHUD` refits when the plaque height changes.
 - Check: Ctrl+wheel over the room → camera zooms, `visualViewport.scale` stays 1, a modal opens at normal size; Reset returns to 1×.
 
 ## Phone layout

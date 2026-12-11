@@ -73,6 +73,7 @@ function renderHUD(){
   $('#needs').innerHTML=n?NEED_DEF.map(d=>{const v=Math.round(n[d[0]]);return '<span class="nd'+(v<30?' low':'')+'" title="'+d[3]+' '+v+'">'+ic(d[1],d[2])+'<b>'+v+'</b></span>';}).join(''):'';
   $('#needs').style.display=n?'':'none';
   const ph=$('#plaque').offsetHeight;if(ph)$('#hud').style.setProperty('--ph',ph+'px');
+  if(G3.base&&G3.W<600&&$('#plaque').offsetTop+ph!==G3.plq)fitCam();
   if(typeof renderMissions==='function')renderMissions();
   if(typeof renderEvent==='function')renderEvent();
 }
@@ -250,16 +251,18 @@ function openSettings(){const s=R(),m=$('#settings');if(m.classList.contains('op
    Room layout and building, missions, random events.
    ===================================================================== */
 const MOVABLE={bed:'Bed',toybox:'Toy box',food:'Food bowl',water:'Water bowl',nest:'Puppy nest',lamp:'Lamp',post:'Chew bone'};
-const LAYOUT0={bed:[.5,.38],toybox:[.36,.07],food:[.82,.32],water:[.88,.44],nest:[.4,.85],lamp:[.06,.1],post:[.12,.42]};
-function kitchenZone(){const S=roomS();return {u:1-3.0/S,v:1.44/S};}
-function boothZone(){const S=roomS();return {u:1.32/S,v:1-1.44/S};}
+/* default spots for the Studio flat (ROOM_SIZES[0]), as floor fractions */
+const LAYOUT0={bed:[.48,.4],toybox:[.34,.06],food:[.82,.26],water:[.8,.46],nest:[.4,.86],lamp:[.06,.08],post:[.12,.64]};
+function kitchenZone(S){S=S||roomS();return {u:1-3.0/S,v:1.44/S};}
+function boothZone(S){S=S||roomS();return {u:1.32/S,v:1-1.44/S};}
 function roomOf(s){s=s.__real||s;if(!s.room||typeof s.room!=='object')s.room={};if(typeof s.room.size!=='number')s.room.size=0;if(!s.room.layout)s.room.layout={};if(!s.room.rot)s.room.rot={};return s.room;}
 function applyLayout(s){
-  const rm=roomOf(s),S=roomS(),K=kitchenZone(),B=boothZone();
+  const rm=roomOf(s),S=roomS(),S0=ROOM_SIZES[0].s,K=kitchenZone(),B=boothZone(),rk=roomK();
   /* a bigger room keeps furniture the same distance from the walls it stands by */
-  for(const k in LAYOUT0){const uv=rm.layout[k]||LAYOUT0[k].map(x=>x*6/S+(x>.5?1-6/S:0));SPOTS[k]=spotAt(uv[0],uv[1]);}
+  for(const k in LAYOUT0){const uv=rm.layout[k]||LAYOUT0[k].map(x=>x*S0/S+(x>.5?1-S0/S:0));SPOTS[k]=spotAt(uv[0],uv[1]);}
   SPOTS.kitchen=spotAt(K.u+.06,K.v*.6);SPOTS.litter=spotAt(B.u*.45,(B.v+1)/2);SPOTS.door=spotAt(B.u*.7,.97);
-  Object.assign(DOGSPOT,{eat:{x:SPOTS.food.x-42,y:SPOTS.food.y+2,dir:-1},drink:{x:SPOTS.water.x-42,y:SPOTS.water.y+2,dir:-1},litter:{x:SPOTS.litter.x,y:SPOTS.litter.y+17,dir:1},bed:{x:SPOTS.bed.x,y:SPOTS.bed.y+2},post:{x:SPOTS.post.x+42,y:SPOTS.post.y+6,dir:1},nest:{x:SPOTS.nest.x+56,y:SPOTS.nest.y+4,dir:1},toybox:{x:SPOTS.toybox.x-30,y:SPOTS.toybox.y+22,dir:-1}});
+  /* standing spots keep the same world distance from their furniture in every room size */
+  Object.assign(DOGSPOT,{eat:{x:SPOTS.food.x-42*rk,y:SPOTS.food.y+2*rk,dir:-1},drink:{x:SPOTS.water.x-42*rk,y:SPOTS.water.y+2*rk,dir:-1},litter:{x:SPOTS.litter.x,y:SPOTS.litter.y+17*rk,dir:1},bed:{x:SPOTS.bed.x,y:SPOTS.bed.y+2*rk},post:{x:SPOTS.post.x+42*rk,y:SPOTS.post.y+6*rk,dir:1},nest:{x:SPOTS.nest.x+56*rk,y:SPOTS.nest.y+4*rk,dir:1},toybox:{x:SPOTS.toybox.x-30*rk,y:SPOTS.toybox.y+22*rk,dir:-1}});
 }
 function afterBuild(s){const rm=roomOf(s);G3.pick.forEach(o=>{const id=o.userData.item;if(MOVABLE[id]&&rm.rot[id])o.rotation.y=rm.rot[id];if(G3.build&&G3.bsel===id)o.position.y=.06;});}
 

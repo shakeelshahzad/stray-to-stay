@@ -6,11 +6,13 @@
    a real 3D room, draws every dog as a small 3D model, and puts the
    status, needs, menus and journal inside the box.
    ===================================================================== */
-const ROOM_SIZES=[{s:6,price:0,name:'Studio flat'},{s:7.2,price:150,name:'One-bed flat'},{s:8.4,price:400,name:'Garden flat'},{s:9.8,price:900,name:'Little house'}];
-const G3={on:false,failed:'',r:null,scene:null,cam:null,root:null,dogs:{},pick:[],S:6,door:null,doorA:-1.5,fx:[],selRing:null,ballM:null,propM:null,propKind:'',sky:null,sun:null,hemi:null,lamp:null,W:0,H:0,last:0,endT:0,storm:null,mud:null,squirrel:null};
+const ROOM_SIZES=[{s:8,price:0,name:'Studio flat'},{s:9.2,price:150,name:'One-bed flat'},{s:10.4,price:400,name:'Garden flat'},{s:11.8,price:900,name:'Little house'}];
+const G3={on:false,failed:'',r:null,scene:null,cam:null,root:null,dogs:{},pick:[],S:ROOM_SIZES[0].s,door:null,doorA:-1.5,fx:[],selRing:null,ballM:null,propM:null,propKind:'',sky:null,sun:null,hemi:null,lamp:null,W:0,H:0,last:0,endT:0,storm:null,mud:null,squirrel:null};
 let sel='main';
 function roomS(){const r=(state&&(state.__real||state).room)||{size:0};return ROOM_SIZES[r.size||0].s;}
-function roomK(){return 6/roomS();}
+/* walking speed and standing spots are set for a 6-unit room; roomK keeps them the same in world units at every size */
+const SPEED_REF_S=6;
+function roomK(){return SPEED_REF_S/roomS();}
 const HOPK=.012;
 function w3(x,y){const uv=isoUV(x,y);return [uv[0]*G3.S,uv[1]*G3.S];}
 function fromW(X,Z){return isoP(X/G3.S,Z/G3.S);}
@@ -59,14 +61,19 @@ function init3D(){
   }catch(e){G3.failed='webgl';return false;}
 }
 function size3D(){const host=$('#scene');if(!G3.r||!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;G3.W=w;G3.H=h;G3.r.setSize(w,h,false);G3.cam.aspect=w/h;fitCam();}
-/* camera high on the front corner, looking down at the room; distance found so the whole room fits */
+/* camera high on the front corner, looking down at the room; distance and aim found so the whole room fits.
+   On a narrow screen the room fits in the band below the plaque, so the floor is never under it. */
 function fitCam(){
   const S=G3.S,c=G3.cam,tgt=new THREE.Vector3(S*.5,.2,S*.5),dirv=new THREE.Vector3(1,1.05,1).normalize();
   const pts=[[0,0,0],[S,0,0],[0,0,S],[S,0,S],[0,2.7,0],[S,2.7,0],[0,2.7,S]].map(p=>new THREE.Vector3(p[0],p[1],p[2]));
-  let d=S*2.4;
+  let d=S*2.4,top=.95,bot=-.86;
+  const pl=$('#plaque');G3.plq=pl?pl.offsetTop+pl.offsetHeight:0;
+  if(G3.W<600&&G3.plq&&G3.H){const bt=1-2*(G3.plq+10)/G3.H;if(bt-bot>=.8)top=bt;}
   for(let i=0;i<8;i++){c.position.copy(tgt).addScaledVector(dirv,d);c.lookAt(tgt);c.updateMatrixWorld();c.updateProjectionMatrix();
-    let mx=0,my=0;pts.forEach(p=>{const q=p.clone().project(c);mx=Math.max(mx,Math.abs(q.x));my=Math.max(my,q.y,-q.y*1.1);});
-    d*=Math.max(mx/.985,my/.95);}
+    let x0=9,x1=-9,y0=9,y1=-9;pts.forEach(p=>{const q=p.clone().project(c);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);});
+    d*=Math.max((x1-x0)/(2*.985),(y1-y0)/(top-bot));
+    const right=new THREE.Vector3().setFromMatrixColumn(c.matrixWorld,0),up=new THREE.Vector3().setFromMatrixColumn(c.matrixWorld,1),hh=Math.tan(c.fov*Math.PI/360)*d;
+    tgt.addScaledVector(right,(x0+x1)/2*hh*c.aspect).addScaledVector(up,((y0+y1)/2-(top+bot)/2)*hh);}
   G3.base={tgt:tgt,dirv:dirv,d:d};if(!G3.zoom){G3.zoom=1;G3.pan=new THREE.Vector3();}
   clampView();placeCam();
   G3.sun.position.set(S*1.3,S*1.9,S*.7);G3.sun.target.position.set(S*.5,0,S*.5);
@@ -75,7 +82,7 @@ function fitCam(){
 
 /* zoom only moves the camera: wheel or pinch on the room, never the page */
 const ZMIN=1,ZMAX=2.2;
-function clampView(){const S=G3.S||6,z=G3.zoom,lim=S*.5*(1-1/z);G3.pan.x=Math.max(-lim,Math.min(lim,G3.pan.x));G3.pan.z=Math.max(-lim,Math.min(lim,G3.pan.z));G3.pan.y=0;}
+function clampView(){const S=G3.S||ROOM_SIZES[0].s,z=G3.zoom,lim=S*.5*(1-1/z);G3.pan.x=Math.max(-lim,Math.min(lim,G3.pan.x));G3.pan.z=Math.max(-lim,Math.min(lim,G3.pan.z));G3.pan.y=0;}
 function placeCam(){const b=G3.base,c=G3.cam;if(!b)return;const tg=b.tgt.clone().add(G3.pan);c.position.copy(tg).addScaledVector(b.dirv,b.d/G3.zoom);c.lookAt(tg);c.updateProjectionMatrix();const rb=$('#resetView');if(rb)rb.hidden=G3.zoom<=1.001;}
 function floorAt(cx,cy){rayAt(cx,cy);const p=new THREE.Vector3();return G3.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)?p:null;}
 function zoomBy(f,cx,cy){if(!G3.base)return;const z0=G3.zoom,z1=Math.max(ZMIN,Math.min(ZMAX,z0*f));if(z1===z0)return;
