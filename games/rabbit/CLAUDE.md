@@ -231,6 +231,24 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
 7. **Phone.** Repeat the main checks at 375x812. Then set the viewport back to desktop.
 8. **Syntax and console.** Extract the `<script>` block to a scratch file, run `node --check` on it, and confirm the console shows zero errors.
 
+## Browser tests
+
+Playwright tests in `tests/`, each run at desktop and phone size (`npx playwright test games/rabbit/`):
+
+- `smoke.spec.js`: a fresh game through the intro, and the old test save loading.
+- `care.spec.js`: feed, water, brush and sit with her from "All activities"; the saved needs, energy, hay stock, the energy pips and the shed chip.
+- `night.spec.js`: the "Bedtime?" prompt and "Not yet"; "Put her to bed" and the next morning's needs and health against the `endDay` formulas.
+- `shop.spec.js`: buying the big hay sack, treats and the wooden hutch at the feed store, the "Stacked in the feed shed." toast, and the new count in the feed shed.
+- `kits.spec.js`: birth of 4 kits from the pregnancy save (sex text, unique coats, an empty name taking its suggestion); a bottle for a kit from the picture row; the 3-month choice (sell, gift to the lowest friend, keep); a household night (needs, 2 coins upkeep each, coins stop at 0).
+- `surprises.spec.js`: the fox surprise and its to-do going to 1/3; the water to-do paying 10 coins.
+
+`helpers.js` holds the shared parts, copied from the cat's and adapted: `watchErrors`, `seed` (writes a save once), `fixRandom`, `saved`, `open` (loads the page and waits for the "Hutch (bedtime)" label; it passes requests on 4 at a time and retries reset connections, because `python3 -m http.server` resets some when the yard loads all its files at once), `openActivities` and `doActivity` (the "All activities" list), `tapHutch`, `sleep` (taps the hutch, presses "Put her to bed" and waits for the saved day to go up), `waitNight` (waits up to 45 s for that save, because her hop to the hutch slows with the frame rate on a busy machine), `adultSave` (the test save as a day-31 adult with no litter, no household and every to-do done, so rewards do not change coins) and `adultNight` (the nightly formulas).
+
+- Randomness: `fixRandom(page, value)` replaces `Math.random` before the game loads. The default is 0.99, so no `chance()` roll fires (no sickness, conception, overnight news or surprise). The birth test uses the cycle `[0.99, 0.99, 0.45]`, so the litter has both does and bucks.
+- No test hook: the tests never call game code or write state from the page. Every test starts from a seeded save and acts through real controls: "All activities", the picture row, the care bubble, the event button and the pop-up cards. They only read `localStorage` and measure the page.
+- The hutch: it can only be reached on the canvas. `tapHutch` clicks just under the "Hutch (bedtime)" label (the label layer lets clicks through), trying a few nearby points in case a rabbit is in front, until "Bedtime?" shows.
+- The picture row chips hold a breathing rabbit picture, so the kit care test clicks its chip with `force: true`.
+
 ## Decisions the user made
 
 - **Real 3D.** The 3D view uses three.js 0.170.0 as an ES module from jsdelivr. It replaced the earlier 2.5D isometric view, which now serves only as the no-WebGL fallback.
@@ -247,6 +265,7 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
 ## Known gaps and ideas
 
 - **Not tested:** real phones and touch, and multi-day missions over many real days.
+- **No browser tests yet:** the walk, neighbours and visits, vet, wardrobe, clover hunt, ball on a string, toys, commands, privy door, build mode and yard sizes, name tag layout and the overlap check, zoom, sounds and music, 3D models, save to a file, the flat no-WebGL view, game over, and pregnancy itself (conception, nesting hay, the scan).
 - **Clover end:** `finishClover` takes energy with `s.ap-=1` without flooring it at 0, unlike the other mini-games. It also never calls `track`. It saves when its result card closes.
 - **Decision night:** on the night the 3-month choice opens, `endDay` returns early, so that night has no overnight news, conception check or morning animation.
 - **Dead code:** `openPetMenu`, `openKitMenu` and `openHouseMenu` hand off to `tapAgent` at once. The old bodies after the `return` are dead code.
