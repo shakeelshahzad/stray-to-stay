@@ -260,7 +260,8 @@ If the browser pane is hidden, it never fires `requestAnimationFrame`, so nothin
 
 Playwright tests in `tests/`, each run at desktop and phone size (`npx playwright test games/cat/`):
 
-- `smoke.spec.js`: a fresh game through the intro, and an old day-17 save loading.
+- `smoke.spec.js`: a fresh game through the intro, an old day-17 save loading, and the split `js/` files loading with the test hook.
+- `room.spec.js`: the room sizes, the full-window room, the default furniture places, an old save's room and growing the room.
 - `care.spec.js`: food bowl, water bowl and litter house taps; pet, cuddle and brush from the Care ring.
 - `night.spec.js`: the "Bedtime?" prompt and "Just a nap"; a bed tap at 0 energy and the next morning's needs and health against the `endDay` formulas.
 - `shop.spec.js`: buying a tin, treats and the cosy bed at the shop sign; "Fill her bowl" in the kitchen.
@@ -308,7 +309,7 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 ## Known gaps and ideas
 
 - Not tested yet: a real phone pinch, trackpad pinch, audible sound, the no-WebGL message, game over, loading through the file picker.
-- Bug: when a goal pays coins, the status sign keeps the old number until the next redraw, because `render` draws the sign before `checkMissions` pays. `surprises.spec.js` marks it with `test.fail()`.
+- Bug: when a goal pays coins, the status sign keeps the old number until the next redraw, because `render` (`js/render.js`) draws the sign before `checkMissions` (`js/goals-events.js`) pays. `surprises.spec.js` marks it with `test.fail()`.
 - Household cats never have litters and share the mother's pantry and treats.
 - Kittens have no own health; they share `litter.health`.
 - The 2D drawing section holds dead code from the 2.5D version (`sceneSVG`, `drawToy`, the `hh:` branch in `itemTap`). Remove it only with a full test pass.
