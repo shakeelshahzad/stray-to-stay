@@ -107,7 +107,7 @@ let strg=null,visit=null,bedtime=false,crowd=[];
 
 function newState(){
   return {
-    v:2,phase:'intro',intro:0,day:1,music:true,ap:5,apMax:5,name:'',fur:rnd(FUR_KEYS),
+    v:4,phase:'intro',intro:0,day:1,music:true,ap:5,apMax:5,name:'',fur:rnd(FUR_KEYS),
     stats:{food:45,water:40,fun:30,clean:30,bond:8},
     health:55,money:60,inv:{treats:0},kitchen:{food:0,milk:2},toys:{},
     vaccinated:false,sick:false,pregnant:null,litter:null,household:[],
@@ -131,7 +131,11 @@ function migrate(st){
   if(typeof st.stringXP!=='number')st.stringXP=0;
   roomOf(st);msOf(st);if(st.event===undefined)st.event=null;
   if(st.litter)(st.litter.kittens||[]).forEach(k=>ensurePupStats(k));
-  st.v=3;return st;
+  /* v4: the flats got bigger (Studio 6 to 8 units). Moved pieces keep their place by their walls, like "Make bigger". */
+  if(!(st.v>=4)){const rm=st.room,So=[6,7.2,8.4,9.8][rm.size]||6,Sn=ROOM_SIZES[rm.size].s,f=So/Sn;
+    for(const k in rm.layout){const uv=rm.layout[k].map(x=>+(x*f+(x>.5?1-f:0)).toFixed(3)),p=isoP(uv[0],uv[1]),c=clampFloor(p[0],p[1],Sn),q=isoUV(c[0],c[1]);
+      rm.layout[k]=[+q[0].toFixed(3),+q[1].toFixed(3)];}}
+  st.v=4;return st;
 }
 function ageMonths(s){if(s.__pupAge!==undefined)return Math.floor(s.__pupAge/DAYS_PER_MONTH);return 1+Math.floor((s.day-1)/DAYS_PER_MONTH);}
 function stageOf(s){if(s.__pupAge!==undefined){const a=s.__pupAge;return a<10?'baby':a<30?'kitten':a<60?'young':'adult';}const m=ageMonths(s);return m<2?'baby':m<6?'kitten':m<12?'young':'adult';}

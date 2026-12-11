@@ -153,7 +153,7 @@ const GROW=[[0,.24],[5,.38],[10,.48],[15,.56],[30,.72],[60,.9],[90,1]];
 function growScale(dd){if(dd<=0)return GROW[0][1];for(let i=1;i<GROW.length;i++)if(dd<=GROW[i][0]){const a=GROW[i-1],b=GROW[i];return a[1]+(b[1]-a[1])*(dd-a[0])/(b[0]-a[0]);}return 1;}
 function entAge(e){const s=state;return e.kind==='pup'?(s.litter?s.day-s.litter.born:0):s.day-(e.ref.born||0);}
 function entScale(e){return growScale(entAge(e))*depthF(e.y);}
-function nestSlot(i,n){const sp=SPOTS.nest;return [sp.x-34+(n>1?i*68/(n-1):34),sp.y+((i%2)?5:-3)];}
+function nestSlot(i,n){const sp=SPOTS.nest,k=roomK();return [sp.x+(-34+(n>1?i*68/(n-1):34))*k,sp.y+((i%2)?5:-3)*k];}
 function syncCrowd(){
   const s=state,list=[];
   if(s.litter)s.litter.kittens.forEach((k,i)=>list.push({key:'p'+i,kind:'pup',i:i,ref:k}));
@@ -176,7 +176,7 @@ function pupBrain(e,now,n){
   if(a.care==='nurse'){e.tx=a.x+(e.i-(n-1)/2)*16*sc;e.ty=a.y+7;e.restPose='lie';e.wob=true;return;}
   if(a.care==='groom'&&a.careTarget===e.i){e.tx=e.x;e.ty=e.y;e.restPose='lie';return;}
   if(a.care==='teach'&&a.careTarget===e.i){e.tx=a.x+48*sc*a.dir;e.ty=a.y+3;e.restPose='sit';e.speed=1.7;return;}
-  if(a.care==='play'&&age>=5){const ang=now/650+e.i*Math.PI*2/n,c=clampFloor(a.x+Math.cos(ang)*70*sc,a.y+Math.sin(ang)*24);e.tx=c[0];e.ty=c[1];e.speed=2.2;e.bouncy=true;e.restPose='sit';return;}
+  if(a.care==='play'&&age>=5){const ang=now/650+e.i*Math.PI*2/n,k=roomK(),c=clampFloor(a.x+Math.cos(ang)*70*sc*k,a.y+Math.sin(ang)*24*k);e.tx=c[0];e.ty=c[1];e.speed=2.2;e.bouncy=true;e.restPose='sit';return;}
   if(age<5){e.tx=slot[0];e.ty=slot[1];e.restPose='lie';e.wob=true;return;}
   if(now<e.until){if(e.beh==='chase'){const o=pupEnt(e.chase);if(o){e.tx=o.x+(o.x>e.x?-18:18);e.ty=o.y;}e.speed*=1.3;e.bouncy=true;}return;}
   const R=age<10?80:230,r=Math.random();
@@ -187,14 +187,14 @@ function pupBrain(e,now,n){
 }
 function houseBrain(e,now){
   const age=entAge(e);e.wob=false;e.bouncy=false;e.speed=age<30?1.3:1;
-  if(bedtime){if(e.beh!=='bed'){e.beh='bed';const c=clampFloor(SPOTS.bed.x+(e.i-1)*80,SPOTS.bed.y+44);e.tx=c[0];e.ty=c[1];}e.restPose='sleep';return;}
-  if(now<e.until){if(e.beh==='greet'){const c=clampFloor(anim.x+(e.i%2?60:-60),anim.y+8);e.tx=c[0];e.ty=c[1];}if(e.beh==='zoom'){e.speed=2.4;e.bouncy=true;}if(e.beh==='play'&&Math.hypot(e.tx-e.x,e.ty-e.y)<2){e.bouncy=true;const c=clampFloor(DOGSPOT.toybox.x+rr(-90,30),DOGSPOT.toybox.y+rr(-20,30));e.tx=c[0];e.ty=c[1];}return;}
+  if(bedtime){if(e.beh!=='bed'){e.beh='bed';const k=roomK(),c=clampFloor(SPOTS.bed.x+(e.i-1)*80*k,SPOTS.bed.y+44*k);e.tx=c[0];e.ty=c[1];}e.restPose='sleep';return;}
+  if(now<e.until){if(e.beh==='greet'){const k=roomK(),c=clampFloor(anim.x+(e.i%2?60:-60)*k,anim.y+8*k);e.tx=c[0];e.ty=c[1];}if(e.beh==='zoom'){e.speed=2.4;e.bouncy=true;}if(e.beh==='play'&&Math.hypot(e.tx-e.x,e.ty-e.y)<2){e.bouncy=true;const c=clampFloor(DOGSPOT.toybox.x+rr(-90,30),DOGSPOT.toybox.y+rr(-20,30));e.tx=c[0];e.ty=c[1];}return;}
   const r=Math.random();
   if(r<.3){e.beh='wander';const p=randomFloor();e.tx=p[0];e.ty=p[1];e.restPose='sit';e.until=now+rr(3000,6000);}
   else if(r<.5){e.beh='nap';const p=randomFloor();e.tx=p[0];e.ty=p[1];e.restPose='sleep';e.until=now+rr(7000,14000);}
-  else if(r<.56){e.beh='drink';e.tx=DOGSPOT.drink.x-30;e.ty=DOGSPOT.drink.y+14;e.restPose='sit';e.until=now+rr(3000,5000);}
-  else if(r<.64){e.beh='eat';e.tx=DOGSPOT.eat.x-30;e.ty=DOGSPOT.eat.y+14;e.restPose='sit';e.until=now+rr(3000,5000);}
-  else if(r<.72){e.beh='play';e.tx=DOGSPOT.toybox.x-20;e.ty=DOGSPOT.toybox.y+10;e.restPose='sit';e.until=now+rr(3000,5000);}
+  else if(r<.56){e.beh='drink';e.tx=DOGSPOT.drink.x-30*roomK();e.ty=DOGSPOT.drink.y+14*roomK();e.restPose='sit';e.until=now+rr(3000,5000);}
+  else if(r<.64){e.beh='eat';e.tx=DOGSPOT.eat.x-30*roomK();e.ty=DOGSPOT.eat.y+14*roomK();e.restPose='sit';e.until=now+rr(3000,5000);}
+  else if(r<.72){e.beh='play';e.tx=DOGSPOT.toybox.x-20*roomK();e.ty=DOGSPOT.toybox.y+10*roomK();e.restPose='sit';e.until=now+rr(3000,5000);}
   else if(r<.8){e.beh='greet';e.restPose='sit';e.until=now+rr(3000,5000);}
   else if(r<.9&&age<60){e.beh='zoom';const p=randomFloor();e.tx=p[0];e.ty=p[1];e.restPose='sit';e.until=now+rr(1500,2500);}
   else{e.beh='lie';e.tx=e.x;e.ty=e.y;e.restPose='lie';e.until=now+rr(4000,8000);}
