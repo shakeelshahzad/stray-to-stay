@@ -256,9 +256,26 @@ For the 3-month choice, take a save with a litter, set `s.litter.born = s.day - 
 
 If the browser pane is hidden, it never fires `requestAnimationFrame`, so nothing moves or redraws. Replace it before testing: `window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 16)`, then `__stray.kick()`.
 
+## Browser tests
+
+Playwright tests in `tests/`, each run at desktop and phone size (`npx playwright test games/cat/`):
+
+- `smoke.spec.js`: a fresh game through the intro, an old day-17 save loading, and the split `js/` files loading with the test hook.
+- `room.spec.js`: the room sizes, the full-window room, the default furniture places, an old save's room and growing the room.
+- `care.spec.js`: food bowl, water bowl and litter house taps; pet, cuddle and brush from the Care ring.
+- `night.spec.js`: the "Bedtime?" prompt and "Just a nap"; a bed tap at 0 energy and the next morning's needs and health against the `endDay` formulas.
+- `shop.spec.js`: buying a tin, treats and the cosy bed at the shop sign; "Fill her bowl" in the kitchen.
+- `kittens.spec.js`: birth with 2 and with 5 kittens, unique coats and the locked naming pop-up; the 3-month choice (sell, gift, keep); a household cats' night (decay, the health floor of 25, 3 coins upkeep each).
+- `surprises.spec.js`: the mouse surprise banner; the first goal paying 10 coins. One test is marked `test.fail()`: the sign shows the old coins right after a goal pays out (see Known gaps).
+
+`helpers.js` holds the shared parts: `watchErrors`, `seed` (writes a save once), `fixRandom`, `saved`, `open` (loads the page and waits for the 3D room; it passes requests on 4 at a time and retries reset connections, because `python3 -m http.server` resets some when the room loads all its files at once), `tapItem` (projects a piece of furniture from `__stray.R3.items` to the screen and clicks it on the canvas), `openCareRing`, `adultSave` (a day-61 adult with every goal done, so rewards do not change coins) and `adultNight` (the nightly formulas).
+
+- Randomness: `fixRandom(page, value)` replaces `Math.random` before the game loads. The default is 0.99, so no `chance()` roll fires (no sickness, pregnancy, flavour event or surprise). The birth test uses 0 for 2 kittens and 0.99 for 5.
+- The hook: tests use `window.__stray` only to find 3D objects (`R3`, `T3`), to open a lone cat's ring (`selectActor`, `openRing` on `mom`; with 2 or more animals, click the chip), and to read `state`. They never change state through it; every test starts from a seeded save and acts through the real page.
+
 ## End-to-end check
 
-Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (port 8770) and open http://localhost:8770/games/cat/. Run each block at desktop size, then again at 375x812. Done means every line passes with no console errors.
+Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (port 8770) and open http://localhost:8770/games/cat/. Run each block at desktop size, then again at 375x812. Done means every line passes with no console errors. Lines 1, 2, 3 (food, water, litter, pet, cuddle, brush), 5, 6 (birth, naming, the choice) and 7 (the night of decay) and parts of 4 (shop, kitchen) and 8 (the mouse, the first goal) also have browser tests (see Browser tests).
 
 1. Fresh game: clear the save key, reload, go through the 3 intro pages, name the cat. The room shows with her name tag and 5 energy.
 2. Old save: load a day-17 save without the newer fields. It migrates and plays.
@@ -292,6 +309,7 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 ## Known gaps and ideas
 
 - Not tested yet: a real phone pinch, trackpad pinch, audible sound, the no-WebGL message, game over, loading through the file picker.
+- Bug: when a goal pays coins, the status sign keeps the old number until the next redraw, because `render` (`js/render.js`) draws the sign before `checkMissions` (`js/goals-events.js`) pays. `surprises.spec.js` marks it with `test.fail()`.
 - Household cats never have litters and share the mother's pantry and treats.
 - Kittens have no own health; they share `litter.health`.
 - The 2D drawing section holds dead code from the 2.5D version (`sceneSVG`, `drawToy`, the `hh:` branch in `itemTap`). Remove it only with a full test pass.
