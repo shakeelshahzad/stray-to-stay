@@ -1,10 +1,5 @@
 'use strict';
-/* Shared helpers, constants and the saved state: newState, migrate, save, load. */
-const $=s=>document.querySelector(s);
-const clamp=(v,a,b)=>Math.max(a===undefined?0:a,Math.min(b===undefined?100:b,v));
-const rnd=a=>a[Math.floor(Math.random()*a.length)];
-const chance=p=>Math.random()<p;
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Constants and the saved state: newState, migrate, save, load. The helpers are in shared/helpers.js. */
 const DAYS_PER_MONTH=5;
 const SAVE_KEY='stray-to-stay-v1';
 const GESTATION=10;

@@ -15,7 +15,7 @@ A cosy care game for a young child (the user designed it to be easy for a 6-year
 - `index.html`: the page shell. Head, HTML shell, then the `<script src>` includes in load order. No inline CSS or script.
 - `css/game.css`: all the styles.
 - `js/`: the game script, split by section (see the code map):
-  - `state.js`: shared helpers, constants and the saved state.
+  - `state.js`: constants and the saved state.
   - `drawing.js`: old 2D SVG art and the floor maths.
   - `actions.js`: care actions and the day cycle.
   - `modals.js`: pop-ups, the laser mini-game and the intro.
@@ -29,6 +29,7 @@ A cosy care game for a young child (the user designed it to be easy for a 6-year
   - `outings.js`: the walk, wardrobe, ball on a string and neighbours.
   - `save-file.js`: save to a file, load from a file.
   - `boot.js`: `boot`, `start` and the test hook. Loads last.
+- `../../shared/helpers.js`: the six small helpers `$`, `clamp`, `rnd`, `chance`, `esc` and `shade`, shared word for word with the other games. Loaded after `three.min.js` and before `js/state.js`.
 - `three.min.js`: three.js r128, bundled so the game works offline. `start()` falls back to cdnjs if `window.THREE` is missing.
 - `GLTFLoader.js`: the r128 GLTFLoader (non-module). `loadModels` adds it on first 3D start.
 - `assets/`: `models/` (the cat GLB and its texture `cat.jpg`, Kenney furniture, food and parcel GLBs), `sounds/`, `music/`. `assets/CREDITS.md` lists the source, author and licence of every file. Add new assets there.
@@ -41,6 +42,7 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 
 | File | Section | Key names |
 |---|---|---|
+| `../../shared/helpers.js` | helpers | `$`, `clamp`, `rnd`, `chance`, `esc` (HTML-escapes `&`, `<`, `>`, `"`), `shade` |
 | `js/state.js` | Constants | `DAYS_PER_MONTH` (5), `SAVE_KEY`, `GESTATION` (10), `KITTEN_DECIDE` (15), `FURS` (11 coats), `STAGES`, `KITTEN_NAMES`, `IDLE`, `STAGE_TEXT`, `EVENTS` (nightly journal flavour) |
 | `js/state.js` | State | `newState`, `migrate`, `fixKitten`, `fixHH`, `newKitStats`, `stageOf`, `ageMonths`, `hhStage`, `chapterOf`, `himify`, `log`, `save`, `load` |
 | `js/drawing.js` | drawing | Old 2D SVG art. Still used for portraits in pop-ups (`catSVG`, `meSVG`), walk and playdate scenes. `sceneSVG` and `drawToy` are dead leftovers from the 2.5D version. Also holds the floor maths (`fp`, `toUV`, `onFloor`, `clampFloor`), `SPOTS`, `CATSPOT`, `TOYS`, `nestSlot`, `thoughtOf` |
@@ -239,6 +241,10 @@ How the layers fit:
 - `r3Init` shows `#no3d` with a friendly message if three.js fails to load or WebGL is missing. The save is untouched.
 - Verify: block `three.min.js` and `cdnjs.cloudflare.com` (or use a browser with WebGL off) and reload. The message shows and no errors loop.
 
+### Missing shared file
+- If `shared/helpers.js` fails to load, `start()` shows `#no3d` with "The game could not load" and a gentle line, then stops before `boot()`: no load, save or game loop, so the save is untouched. `modals.js`, `render.js`, `selection.js` and `goals-events.js` each throw one `ReferenceError` while loading (4 in all); nothing repeats after that.
+- Verify: block `shared/helpers.js` in DevTools and reload with a save. The message shows and no new errors appear. Unblock and reload: the same cat and day are back.
+
 ## Test saves and the `__stray` hook
 
 On localhost only, `start()` exposes `window.__stray` (state getter, `R3`, `mom`, `withActor`, `trick`, `openRing`, `actorList`, `selectActor`, `fitCam`, `render`, `kick`, `GLB`, `BUF`, `MUS`, `SFX`). It is gated by hostname, so it stays in the committed file. Keep any other test code out of commits.
@@ -260,7 +266,7 @@ If the browser pane is hidden, it never fires `requestAnimationFrame`, so nothin
 
 Playwright tests in `tests/`, each run at desktop and phone size (`npx playwright test games/cat/`):
 
-- `smoke.spec.js`: a fresh game through the intro, an old day-17 save loading, and the split `js/` files loading with the test hook.
+- `smoke.spec.js`: a fresh game through the intro, an old day-17 save loading, the split `js/` files and `shared/helpers.js` loading with the test hook, a name with `<`, `>`, `&` and `"` showing as plain text, and the friendly message (save untouched, no repeating errors) when `shared/helpers.js` is blocked.
 - `room.spec.js`: the room sizes, the full-window room, the default furniture places, an old save's room and growing the room.
 - `care.spec.js`: food bowl, water bowl and litter house taps; pet, cuddle and brush from the Care ring.
 - `night.spec.js`: the "Bedtime?" prompt and "Just a nap"; a bed tap at 0 energy and the next morning's needs and health against the `endDay` formulas.
@@ -268,10 +274,10 @@ Playwright tests in `tests/`, each run at desktop and phone size (`npx playwrigh
 - `kittens.spec.js`: birth with 2 and with 5 kittens, unique coats and the locked naming pop-up; the 3-month choice (sell, gift, keep); a household cats' night (decay, the health floor of 25, 3 coins upkeep each).
 - `surprises.spec.js`: the mouse surprise banner; the first goal paying 10 coins. One test is marked `test.fail()`: the sign shows the old coins right after a goal pays out (see Known gaps).
 
-`helpers.js` holds the shared parts: `watchErrors`, `seed` (writes a save once), `fixRandom`, `saved`, `open` (loads the page and waits for the 3D room; it passes requests on 4 at a time and retries reset connections, because `python3 -m http.server` resets some when the room loads all its files at once), `tapItem` (projects a piece of furniture from `__stray.R3.items` to the screen and clicks it on the canvas), `openCareRing`, `adultSave` (a day-61 adult with every goal done, so rewards do not change coins) and `adultNight` (the nightly formulas).
+`helpers.js` holds the shared parts: `watchErrors`, `seed` (writes a save once), `fixRandom`, `saved`, `open` (loads the page and waits for the 3D room; it passes requests on 4 at a time and retries reset connections, because `python3 -m http.server` resets some when the room loads all its files at once), `tapItem` (projects a piece of furniture from `__stray.R3.items` to the screen and clicks it on the canvas), `openCareRing` (waits until the cat is between activities, because the ring follows her while she walks, then opens her ring on the Care tab), `adultSave` (a day-61 adult with every goal done, so rewards do not change coins) and `adultNight` (the nightly formulas).
 
 - Randomness: `fixRandom(page, value)` replaces `Math.random` before the game loads. The default is 0.99, so no `chance()` roll fires (no sickness, pregnancy, flavour event or surprise). The birth test uses 0 for 2 kittens and 0.99 for 5.
-- The hook: tests use `window.__stray` only to find 3D objects (`R3`, `T3`), to open a lone cat's ring (`selectActor`, `openRing` on `mom`; with 2 or more animals, click the chip), and to read `state`. They never change state through it; every test starts from a seeded save and acts through the real page.
+- The hook: tests use `window.__stray` only to find 3D objects (`R3`, `T3`), to open a lone cat's ring (`selectActor`, `openRing` on `mom`; with 2 or more animals, click the chip), to read `state`, and to read whether `mom` is between activities. They never change state through it; every test starts from a seeded save and acts through the real page.
 
 ## End-to-end check
 
