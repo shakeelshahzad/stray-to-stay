@@ -331,3 +331,79 @@ function finishPlaydate(){
   render();save();
 }
 
+
+/* ---------- bath: water, soap, shampoo, dryer and towel in a little tub ---------- */
+let bath=null;
+const BATH_TOOLS=[['water','🚿','Water'],['soap','🧼','Soap'],['shampoo','🧴','Shampoo'],['dry','💨','Dryer'],['towel','🧣','Towel'],['carry','🏠','Carry back']];
+const BATH_PLANS={clean:['water','dry','towel'],grubby:['water','soap','dry','towel'],dirty:['water','soap','shampoo','dry','towel']};
+function bathDone(b,step){return step==='dry'?!b.wet&&!!b.done.water:step==='towel'?b.wrapped:!!b.done[step];}
+function bathNext(b){return BATH_PLANS[b.band].find(x=>!bathDone(b,x))||'carry';}
+function bathHint(id,n){return {water:'Start with Water: a warm rinse for '+n+'.',soap:'Now a little Soap on the wet fur.',shampoo:'Some Shampoo next, for a really fresh coat.',dry:'All washed! The Dryer makes '+n+' warm and fluffy.',towel:'Wrap '+n+' up snug in the Towel.',carry:'All done! Carry '+n+' back to the room.'}[id];}
+function openBath(){
+  const s=subView(),c0=s.stats.clean,band=c0>=70?'clean':c0>=40?'grubby':'dirty';
+  bath={band:band,wet:false,wrapped:false,fluffy:false,soap:false,shampoo:false,done:{},taps:0,sc:.6+.5*STAGES[stageOf(s)].scale};
+  let g='<svg viewBox="0 0 600 340" role="img" aria-label="'+esc(s.name)+' sitting in a little tub">';
+  g+='<rect width="600" height="340" fill="#cfe6ee"/>';
+  for(let x=0;x<=600;x+=40)g+='<path d="M'+x+' 0 V262" stroke="#b7d4df" stroke-width="2"/>';
+  for(let y=0;y<=262;y+=40)g+='<path d="M0 '+y+' H600" stroke="#b7d4df" stroke-width="2"/>';
+  g+='<rect x="430" y="50" width="110" height="80" rx="40" fill="#eef7fa" stroke="#9fb8c4" stroke-width="4"/><rect x="70" y="120" width="90" height="8" rx="4" fill="#a87b5a"/><rect x="82" y="96" width="16" height="24" rx="5" fill="#ec8f9f"/><rect x="106" y="90" width="14" height="30" rx="5" fill="#8fc0ea"/><circle cx="138" cy="110" r="10" fill="#f3d36b"/>';
+  g+='<rect x="0" y="262" width="600" height="78" fill="#e9dccb"/><path d="M0 262 H600" stroke="#cdbba6" stroke-width="4"/>';
+  g+='<ellipse cx="300" cy="222" rx="150" ry="20" fill="#9fc7d8"/>';
+  g+='<g id="bathCat"></g>';
+  g+='<path d="M150 222 H450 Q446 292 380 296 H220 Q154 292 150 222 Z" fill="#fbfbfd" stroke="#d5dde3" stroke-width="3"/><path d="M146 222 H454" stroke="#e5ebef" stroke-width="10" stroke-linecap="round"/><rect x="214" y="294" width="16" height="18" rx="5" fill="#c9a24b"/><rect x="370" y="294" width="16" height="18" rx="5" fill="#c9a24b"/>';
+  g+='<g id="bathFx"></g></svg>';
+  const word={clean:'quite clean',grubby:'a bit grubby',dirty:'rather dirty'}[band],h={carry:()=>finishBath()};
+  BATH_TOOLS.slice(0,5).forEach(t=>{h[t[0]]=()=>bathTap(t[0]);});
+  openModal('<h2>Bath time for '+esc(s.name)+'</h2><p>'+esc(s.name)+' is '+word+' today. Tap the tools in any order.</p><div id="bathStage">'+g+'</div><p class="walkcap" id="bathHint"></p><div class="bathtools">'+BATH_TOOLS.map(t=>'<button class="btn" data-do="'+t[0]+'"><i>'+t[1]+'</i>'+t[2]+'</button>').join('')+'</div>',h,{lock:true});
+  drawBath();SFX.chirp();
+}
+function bathTap(id){
+  const b=bath;if(!b)return;b.taps++;
+  if(id==='water'){b.wet=true;b.wrapped=false;b.fluffy=false;b.soap=b.shampoo=false;b.done.water=1;SFX.pourWater();}
+  else if(id==='soap'||id==='shampoo'){if(b.wet)b.done[id]=1;b[id]=true;SFX.pop();}
+  else if(id==='dry'){b.wet=false;b.wrapped=false;b.fluffy=true;b.soap=b.shampoo=false;SFX.whoosh();}
+  else if(id==='towel'){b.wrapped=true;SFX.swish();}
+  bathFx(id);drawBath();
+  if(b.taps%3===0){bathFx('heart');SFX.purr(1400);}
+}
+/* The cat in the tub, drawn from the bath state: wet and flat, bubbly, fluffy or wrapped. */
+function drawBath(){
+  const b=bath,C=document.getElementById('bathCat');if(!b||!C)return;
+  const s=subView(),f=FURS[s.fur]||FURS.grey,nx=bathNext(b);
+  let h='';
+  if(b.fluffy&&!b.wet){for(let i=0;i<18;i++){const a=i/18*Math.PI*2;h+='<circle cx="'+(Math.cos(a)*52).toFixed(1)+'" cy="'+(Math.sin(a)*42).toFixed(1)+'" r="10" fill="'+f.base+'"/>';}
+    for(let i=0;i<12;i++){const a=i/12*Math.PI*2;h+='<circle cx="'+(-34+Math.cos(a)*31).toFixed(1)+'" cy="'+(-44+Math.sin(a)*31).toFixed(1)+'" r="8" fill="'+f.base+'"/>';}}
+  h+='<g'+(b.wet?' transform="translate(0 5) scale(.93 .9)"':'')+'>'+meSVG('happy')+'</g>';
+  if(b.wet)[[-56,-60],[-14,-70],[10,-20],[34,-6],[-20,10],[24,20],[-46,-22]].forEach(p=>{h+='<path d="M'+p[0]+' '+(p[1]-6)+' q 5 7 0 10 q -5 -3 0 -10 Z" fill="#7fb8e0" opacity=".85"/>';});
+  const bub=(col,pts)=>pts.forEach(p=>{h+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="'+col+'" stroke="#fff" stroke-width="1.5" opacity=".92"/>';});
+  if(b.soap)bub('#f4fbff',[[-50,-78,9],[-36,-82,11],[-20,-76,8],[6,-34,10],[20,-36,8],[34,-26,9]]);
+  if(b.shampoo)bub('#f7c6dc',[[-60,-70,7],[-28,-88,8],[-8,-80,7],[14,-28,9],[40,-18,7],[26,-42,7]]);
+  if(b.wrapped)h+='<path d="M-64 -8 Q -34 -20 -6 -12 Q 28 -52 60 -18 L 62 44 L -64 44 Z" fill="#9fd3c7" stroke="#7fb8aa" stroke-width="3"/><path d="M-60 18 H58 M-60 28 H58" stroke="#fff" stroke-width="3" opacity=".7"/>';
+  C.innerHTML=h;C.setAttribute('transform','translate(300 210) scale('+b.sc.toFixed(3)+')');
+  $('#modalBox').querySelectorAll('.bathtools [data-do]').forEach(el=>el.classList.toggle('suggest',el.getAttribute('data-do')===nx));
+  const hint=$('#bathHint');if(hint)hint.textContent=bathHint(nx,s.name);
+}
+/* A short effect for each tool: falling drops, rising bubbles, warm air, a sparkle or a heart. */
+function bathFx(id){
+  const fx=document.getElementById('bathFx');if(!fx||!bath)return;
+  const sc=bath.sc,hx=300-34*sc,hy=210-44*sc;let h='';
+  if(id==='water'){h+='<path d="M'+(hx-30)+' 40 h60 l-8 16 h-44 Z" fill="#9fb8c4"/>';for(let i=0;i<9;i++)h+='<ellipse class="bfall" style="animation-delay:'+(i%3)*.15+'s" cx="'+(hx-24+i*6)+'" cy="'+(64+(i%2)*8)+'" rx="2.5" ry="5" fill="#5fa3d6"/>';}
+  else if(id==='soap'||id==='shampoo'){const col=id==='soap'?'#f4fbff':'#f7c6dc';for(let i=0;i<7;i++)h+='<circle class="brise" style="animation-delay:'+(i*.1).toFixed(1)+'s" cx="'+(hx-30+i*14)+'" cy="'+(hy-20+(i%3)*10)+'" r="'+(5+i%3*2)+'" fill="'+col+'" stroke="#fff" stroke-width="1.5"/>';}
+  else if(id==='dry'){h+='<g transform="translate(470 150)"><rect x="-10" y="-14" width="56" height="28" rx="12" fill="#ec8f9f"/><rect x="-26" y="-9" width="20" height="18" rx="4" fill="#d9748a"/><rect x="24" y="10" width="14" height="36" rx="5" fill="#ec8f9f"/></g>';for(let i=0;i<4;i++)h+='<path class="bwind" style="animation-delay:'+(i*.12).toFixed(2)+'s" d="M430 '+(136+i*9)+' q -14 -5 -28 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>';}
+  else if(id==='towel')h+='<text class="fx spark" x="'+(hx+70)+'" y="'+(hy-10)+'">✦</text><text class="fx spark" x="'+(hx-40)+'" y="'+(hy-30)+'">✦</text>';
+  else if(id==='heart')h+='<text class="fx heart" x="'+(hx+10)+'" y="'+(hy-40)+'">♥</text>';
+  const el=document.createElementNS('http://www.w3.org/2000/svg','g');el.innerHTML=h;fx.appendChild(el);setTimeout(()=>el.remove(),1600);
+}
+function finishBath(){
+  const b=bath;if(!b)return;bath=null;
+  const s=subView(),n=s.name,good=BATH_PLANS[b.band].every(x=>bathDone(b,x));
+  const clean=(b.done.water?10:0)+(b.done.soap?15:0)+(b.done.shampoo?15:0),coins=good?{dirty:10,grubby:6,clean:2}[b.band]:0;
+  s.stats.clean=clamp(s.stats.clean+clean);s.stats.bond=clamp(s.stats.bond+3);s.dayBond++;s.money+=coins;s.ap=Math.max(0,s.ap-1);
+  const text=good?rnd([n+' had a lovely warm bath and came out fluffy, dry and smelling of flowers.',n+' purred all through the bath, then sat in the towel like a little iced bun.'])
+    :!b.done.water?n+' sat in the empty tub looking puzzled, then hopped out for a cuddle instead.'
+    :b.wet?n+' was carried back still damp'+(b.soap||b.shampoo?' and bubbly':'')+', and gave a big happy shake all over the rug.'
+    :n+' had a quick splash and a rub, and went off to finish the job with a few good licks.';
+  log(text,'good');SFX.sparkle();
+  openModal('<h2>Bath time</h2><p>'+esc(text)+'</p><p>Clean +'+clean+', trust +3, coins +'+coins+'.</p><div class="row"><button class="btn primary" data-do="close">Back to the room</button></div>');
+  render();save();
+}
