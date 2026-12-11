@@ -30,7 +30,7 @@ function ringItems(a,tab){
 }
 function openRing(a){
   ringFor=a;closeBubble();const r=$('#ring');
-  const items=ringItems(a,ringTab),n=items.length,R=Math.max(92,n*11.5);
+  const items=ringItems(a,ringTab),n=items.length,R=Math.max(n>6?108:92,n*11.5);
   let h='<div class="rcenter"><b>'+esc(nameOf(a))+'</b><div class="rtabs">'+[['tricks','Tricks'],['care','Care'],['out','Out']].map(t=>'<button data-tab="'+t[0]+'"'+(ringTab===t[0]?' class="on"':'')+'>'+t[1]+'</button>').join('')+'</div></div>';
   items.forEach((it,i)=>{const ang=-Math.PI/2+i*2*Math.PI/n;h+='<button class="rbtn" data-r="'+it[0]+'"'+(it[4]?'':' disabled')+' style="left:'+(Math.cos(ang)*R).toFixed(0)+'px;top:'+(Math.sin(ang)*R).toFixed(0)+'px" title="'+esc(it[2])+'"><i>'+it[1]+'</i><span>'+esc(it[2])+'</span>'+(it[3]?'<small>'+esc(it[3])+'</small>':'')+'</button>';});
   r.innerHTML=h;r.setAttribute('data-r',R);r.classList.add('open');placeRing();
