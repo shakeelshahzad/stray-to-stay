@@ -1,6 +1,6 @@
 // Cat game: birth and naming, the 3-month choice, and a household cat's night.
 const { test, expect } = require('@playwright/test');
-const { watchErrors, seed, fixRandom, saved, modalOpen, open, tapItem, openCareRing, adultSave } = require('./helpers');
+const { watchErrors, seed, fixRandom, saved, modalOpen, open, tapItem, adultSave } = require('./helpers');
 
 // birth() picks 2 + floor(random * 4) kittens, so 0 gives 2 and 0.99 gives 5.
 for (const [r, count] of [[0, 2], [0.99, 5]]) {
@@ -115,16 +115,26 @@ test('household cats: a night of decay, health floor and upkeep', async ({ page 
   expect(errors).toEqual([]);
 });
 
-// Opens a household cat's ring on the Care tab through its chip. The ring
-// follows the cat, so first wait (reading only) until it sits between walks.
-async function openHHCare(page, i) {
-  await page.waitForFunction(i => {
-    const e = window.__stray.mom.hh && window.__stray.mom.hh[i];
-    return e && !e.step && !e.queue.length && e.wait > 1.2;
-  }, i, { timeout: 30_000 });
-  await page.locator(`#hudStatus .petchip[data-pet="h${i}"]`).click();
-  await page.locator('#ring [data-tab="care"]').click();
-  await expect(page.locator('#ring [data-tab="care"]')).toHaveClass(/on/);
+// Opens a household cat's ring on the Care tab through its chip, and clicks
+// one of its buttons when `button` is given. The ring follows the cat, so
+// first wait (reading only) until it sits between walks. If the cat sets off
+// before the click lands, try again from the chip.
+async function openHHCare(page, i, button) {
+  for (let tries = 0; ; tries++) {
+    await page.waitForFunction(i => {
+      const e = window.__stray.mom.hh && window.__stray.mom.hh[i];
+      return e && !e.step && !e.queue.length && e.wait > 1.2;
+    }, i, { timeout: 30_000 });
+    try {
+      await page.locator(`#hudStatus .petchip[data-pet="h${i}"]`).click();
+      await page.locator('#ring [data-tab="care"]').click({ timeout: 4000 });
+      await expect(page.locator('#ring [data-tab="care"]')).toHaveClass(/on/);
+      if (button) await page.locator(`#ring .rbtn[data-r="${button}"]`).click({ timeout: 4000 });
+      return;
+    } catch (e) {
+      if (tries >= 3) throw e;
+    }
+  }
 }
 
 test('household cats: a new family for one of them', async ({ page }) => {
@@ -145,7 +155,7 @@ test('household cats: a new family for one of them', async ({ page }) => {
   await expect(sell).toBeEnabled();
 
   // The pop-up changes nothing until you choose.
-  await sell.click();
+  await openHHCare(page, 0, 'sell');
   const box = page.locator('#modalBox');
   await expect(box.locator('h2')).toHaveText('A new family for Pip?');
   await expect(box.locator('svg')).toHaveCount(1);
@@ -161,8 +171,7 @@ test('household cats: a new family for one of them', async ({ page }) => {
   expect(s.money).toBe(before.money);
   expect(s.household).toHaveLength(2);
 
-  await openHHCare(page, 0);
-  await page.locator('#ring .rbtn[data-r="sell"]').click();
+  await openHHCare(page, 0, 'sell');
   await expect(box.locator('[data-do="sell"]')).toHaveText('Sell for 47');
   await box.locator('[data-do="sell"]').click();
   await expect(page.locator('#modal')).not.toHaveClass(/open/);
@@ -180,12 +189,25 @@ test('household cats: a new family for one of them', async ({ page }) => {
   await expect(page.locator('#hudStatus .petchip[data-pet="h1"]')).toHaveCount(0);
   await expect(page.locator('#hudStatus')).toContainText('🏠 1 at home');
   await expect(page.locator('#hudStatus .petchip[data-pet="mom"]')).toHaveClass(/on/);
+  await page.waitForTimeout(500);
+  expect(errors).toEqual([]);
+});
 
-  // That night only one cat costs upkeep.
-  await tapItem(page, 'bed', () => modalOpen(page));
-  await page.locator('#modalBox [data-do="sleep"]').click();
-  await expect.poll(async () => (await saved(page)).day, { timeout: 20000 }).toBe(62);
-  s = await saved(page);
+test('household cats: after a sale, the night costs upkeep for one cat', async ({ page }) => {
+  const errors = watchErrors(page);
+  const fed = { food: 70, water: 70, fun: 50, clean: 50, bond: 40, health: 80 };
+  const before = adultSave({ ap: 0, household: [hhCat('Pip', fed), hhCat('Bean', fed)] });
+  await fixRandom(page);
+  await seed(page, before);
+  await open(page);
+
+  await openHHCare(page, 0, 'sell');
+  await page.locator('#modalBox [data-do="sell"]').click();
+  await expect(page.locator('#modal')).not.toHaveClass(/open/);
+  expect((await saved(page)).household).toHaveLength(1);
+
+  await tapItem(page, 'bed', async () => (await saved(page)).day === 62, 30000);
+  const s = await saved(page);
   expect(s.money).toBe(before.money + 47 - 3);
   await page.waitForTimeout(500);
   expect(errors).toEqual([]);
@@ -202,18 +224,19 @@ test('household cats: the main cat has no new family button, and prices stay wit
   await seed(page, adultSave({ household: [best, least, old] }));
   await open(page);
 
-  await openCareRing(page);
-  await expect(page.locator('#ring .rbtn[data-r="pet"]')).toBeVisible();
-  await expect(page.locator('#ring .rbtn[data-r="sell"]')).toHaveCount(0);
-
   await openHHCare(page, 0);
   await expect(page.locator('#ring .rbtn[data-r="sell"]')).toContainText('60 coins');
   await openHHCare(page, 1);
   await expect(page.locator('#ring .rbtn[data-r="sell"]')).toContainText('20 coins');
+  // The ring keeps the Care tab, so the main cat's chip opens her Care ring.
+  await page.locator('#hudStatus .petchip[data-pet="mom"]').click();
+  await expect(page.locator('#ring [data-tab="care"]')).toHaveClass(/on/);
+  await expect(page.locator('#ring .rbtn[data-r="feather"]')).toHaveCount(1);
+  await expect(page.locator('#ring .rbtn[data-r="sell"]')).toHaveCount(0);
   // The old record gets st from fixHH: health 90, trust 40, adult, not vaccinated: 15+18+6 = 39.
   await openHHCare(page, 2);
   await expect(page.locator('#ring .rbtn[data-r="sell"]')).toContainText('39 coins');
-  await page.locator('#ring .rbtn[data-r="sell"]').click();
+  await openHHCare(page, 2, 'sell');
   await page.locator('#modalBox [data-do="sell"]').click();
   await expect(page.locator('#modal')).not.toHaveClass(/open/);
   const s = await saved(page);
