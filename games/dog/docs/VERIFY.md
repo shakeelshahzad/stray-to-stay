@@ -24,7 +24,7 @@ Useful edits:
 - Event: `s.event={id:'storm',day:s.day}` (or mud, squirrel, tummy, stuck with a litter, parcel).
 - Old save: delete `room`, `missions`, `kitchen` and `toys`, put `inv={treats:0,food:3,milk:1,toys:1}`, set `v:2`. It must load, keep its dogs and move food and milk into the kitchen (`migrate`).
 
-Test hooks or copies with a shim stay out of `games/dog/`. Before committing, `grep -n "__dbg\|requestAnimationFrame=" index.html` returns nothing.
+Test hooks or copies with a shim stay out of `games/dog/`. Before committing, `grep -n "__dbg\|requestAnimationFrame=" index.html js/` returns nothing.
 
 ## The run (desktop, then 375x812)
 1. Fresh game: clear the key, play the intro, name the dog.
