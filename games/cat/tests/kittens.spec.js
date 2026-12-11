@@ -1,6 +1,6 @@
 // Cat game: birth and naming, the 3-month choice, and a household cat's night.
 const { test, expect } = require('@playwright/test');
-const { watchErrors, seed, fixRandom, saved, modalOpen, open, tapItem, adultSave } = require('./helpers');
+const { watchErrors, seed, fixRandom, saved, modalOpen, open, tapItem, openCareRing, adultSave } = require('./helpers');
 
 // birth() picks 2 + floor(random * 4) kittens, so 0 gives 2 and 0.99 gives 5.
 for (const [r, count] of [[0, 2], [0.99, 5]]) {
@@ -111,6 +111,114 @@ test('household cats: a night of decay, health floor and upkeep', async ({ page 
   expect(s.household[1].st).toEqual(after(fed, fed.health + 4));
   expect(s.money).toBe(before.money - 3 * 2);
   await expect(page.locator('#hudStatus')).toContainText(`🪙 ${before.money - 6} coins`);
+  await page.waitForTimeout(500);
+  expect(errors).toEqual([]);
+});
+
+// Opens a household cat's ring on the Care tab through its chip. The ring
+// follows the cat, so first wait (reading only) until it sits between walks.
+async function openHHCare(page, i) {
+  await page.waitForFunction(i => {
+    const e = window.__stray.mom.hh && window.__stray.mom.hh[i];
+    return e && !e.step && !e.queue.length && e.wait > 1.2;
+  }, i, { timeout: 30_000 });
+  await page.locator(`#hudStatus .petchip[data-pet="h${i}"]`).click();
+  await page.locator('#ring [data-tab="care"]').click();
+  await expect(page.locator('#ring [data-tab="care"]')).toHaveClass(/on/);
+}
+
+test('household cats: a new family for one of them', async ({ page }) => {
+  const errors = watchErrors(page);
+  const fed = { food: 70, water: 70, fun: 50, clean: 50, bond: 40, health: 80 };
+  const bean = { food: 60, water: 55, fun: 45, clean: 65, bond: 30, health: 75 };
+  const before = adultSave({ household: [hhCat('Pip', fed), hhCat('Bean', bean)] });
+  await fixRandom(page);
+  await seed(page, before);
+  await open(page);
+
+  // Health 80, trust 40, adult, tabby, vaccinated, spayed: 15+16+6+0+0+5+5.
+  await openHHCare(page, 0);
+  const sell = page.locator('#ring .rbtn[data-r="sell"]');
+  await expect(page.locator('#ring .rbtn')).toHaveCount(8);
+  await expect(sell).toContainText('New family');
+  await expect(sell).toContainText('47 coins');
+  await expect(sell).toBeEnabled();
+
+  // The pop-up changes nothing until you choose.
+  await sell.click();
+  const box = page.locator('#modalBox');
+  await expect(box.locator('h2')).toHaveText('A new family for Pip?');
+  await expect(box.locator('svg')).toHaveCount(1);
+  await expect(box).toContainText('They offer 47 coins.');
+  let s = await saved(page);
+  expect(s.money).toBe(before.money);
+  expect(s.ap).toBe(before.ap);
+  expect(s.household).toHaveLength(2);
+
+  await box.locator('[data-do="close"]').click();
+  await expect(page.locator('#modal')).not.toHaveClass(/open/);
+  s = await saved(page);
+  expect(s.money).toBe(before.money);
+  expect(s.household).toHaveLength(2);
+
+  await openHHCare(page, 0);
+  await page.locator('#ring .rbtn[data-r="sell"]').click();
+  await expect(box.locator('[data-do="sell"]')).toHaveText('Sell for 47');
+  await box.locator('[data-do="sell"]').click();
+  await expect(page.locator('#modal')).not.toHaveClass(/open/);
+
+  s = await saved(page);
+  expect(s.money).toBe(before.money + 47);
+  expect(s.ap).toBe(before.ap);
+  expect(s.household).toHaveLength(1);
+  expect(s.household[0].name).toBe('Bean');
+  expect(s.household[0].st).toEqual(bean);
+  expect(s.log[0].kind).toBe('story');
+  expect(s.log[0].text).toContain('Pip goes to a new family. 47 coins, and a promise of photos.');
+  await expect(page.locator('#hudStatus .petchip')).toHaveCount(2);
+  await expect(page.locator('#hudStatus .petchip[data-pet="h0"]')).toHaveText('Bean');
+  await expect(page.locator('#hudStatus .petchip[data-pet="h1"]')).toHaveCount(0);
+  await expect(page.locator('#hudStatus')).toContainText('🏠 1 at home');
+  await expect(page.locator('#hudStatus .petchip[data-pet="mom"]')).toHaveClass(/on/);
+
+  // That night only one cat costs upkeep.
+  await tapItem(page, 'bed', () => modalOpen(page));
+  await page.locator('#modalBox [data-do="sleep"]').click();
+  await expect.poll(async () => (await saved(page)).day, { timeout: 20000 }).toBe(62);
+  s = await saved(page);
+  expect(s.money).toBe(before.money + 47 - 3);
+  await page.waitForTimeout(500);
+  expect(errors).toEqual([]);
+});
+
+test('household cats: the main cat has no new family button, and prices stay within 20-60', async ({ page }) => {
+  const errors = watchErrors(page);
+  const top = { food: 70, water: 70, fun: 50, clean: 50, bond: 100, health: 100 };
+  const low = { food: 70, water: 70, fun: 50, clean: 50, bond: 0, health: 25 };
+  const old = { name: 'Old', fur: 'tabby', sex: 'm', look: null, vaccinated: false }; // no st and no born, like a day-17 save
+  const best = { ...hhCat('Best', top), fur: 'calico', born: 61 - 30 };
+  const least = { ...hhCat('Least', low), vaccinated: false, spayed: false };
+  await fixRandom(page);
+  await seed(page, adultSave({ household: [best, least, old] }));
+  await open(page);
+
+  await openCareRing(page);
+  await expect(page.locator('#ring .rbtn[data-r="pet"]')).toBeVisible();
+  await expect(page.locator('#ring .rbtn[data-r="sell"]')).toHaveCount(0);
+
+  await openHHCare(page, 0);
+  await expect(page.locator('#ring .rbtn[data-r="sell"]')).toContainText('60 coins');
+  await openHHCare(page, 1);
+  await expect(page.locator('#ring .rbtn[data-r="sell"]')).toContainText('20 coins');
+  // The old record gets st from fixHH: health 90, trust 40, adult, not vaccinated: 15+18+6 = 39.
+  await openHHCare(page, 2);
+  await expect(page.locator('#ring .rbtn[data-r="sell"]')).toContainText('39 coins');
+  await page.locator('#ring .rbtn[data-r="sell"]').click();
+  await page.locator('#modalBox [data-do="sell"]').click();
+  await expect(page.locator('#modal')).not.toHaveClass(/open/);
+  const s = await saved(page);
+  expect(s.money).toBe(200 + 39);
+  expect(s.household.map(c => c.name)).toEqual(['Best', 'Least']);
   await page.waitForTimeout(500);
   expect(errors).toEqual([]);
 });
