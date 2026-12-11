@@ -1,10 +1,5 @@
 'use strict';
-/* Constants, game data, the state (newState, migrate) and saving to localStorage. */
-const $=s=>document.querySelector(s);
-const clamp=(v,a,b)=>Math.max(a===undefined?0:a,Math.min(b===undefined?100:b,v));
-const rnd=a=>a[Math.floor(Math.random()*a.length)];
-const chance=p=>Math.random()<p;
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Constants, game data, the state (newState, migrate) and saving to localStorage. The small helpers ($, clamp, rnd, chance, esc, shade) are in shared/helpers.js. */
 const DAYS_PER_MONTH=5;
 const SAVE_KEY='stray-to-stay-dog-v1';
 const GESTATION=10;
