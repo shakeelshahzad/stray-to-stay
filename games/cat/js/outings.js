@@ -162,7 +162,7 @@ function finishWalk(){
   render();save();
 }
 
-/* ---------- wardrobe: collars, neck tags and outfits for every cat, free ---------- */
+/* ---------- wardrobe: free collars and neck tags, and the outfits bought at the shop, for every cat ---------- */
 function wardTarget(t){
   const s=state;
   if(t.kind==='kit'){const k=s.litter&&s.litter.kittens[t.i];return k?{obj:k,name:k.name,fur:k.fur}:null;}
@@ -173,26 +173,28 @@ function openWardrobeList(){
   const s=state,all=[{kind:'cat'}];
   (s.litter?s.litter.kittens:[]).forEach((k,i)=>all.push({kind:'kit',i:i}));
   s.household.forEach((c,i)=>all.push({kind:'hh',i:i}));
-  let html='<h2>Wardrobe</h2><p>Pick a cat to dress up. Everything here is free.</p>';const h={};
+  let html='<h2>Wardrobe</h2><p>Pick a cat to dress up. Collars and tags are free. Outfits come from the corner shop.</p>';const h={};
   all.forEach((t,j)=>{const w=wardTarget(t);if(!w)return;html+='<div class="nbcard"><svg viewBox="-100 -150 200 200">'+catSVG(w.fur,'happy',{look:w.obj.look})+'</svg><div><b>'+esc(w.name)+'</b><small style="display:block;color:var(--muted)">'+(t.kind==='cat'?'Your cat':t.kind==='kit'?'Kitten':'Lives here too')+'</small></div><button class="btn" data-do="w'+j+'">Dress up</button></div>';h['w'+j]=()=>openWardrobe(t);});
   html+='<div class="row"><button class="btn primary" data-do="close">Done</button></div>';
   openModal(html,h);
 }
 function openWardrobe(t){
   const w=wardTarget(t);if(!w)return;const o=w.obj;if(!o.look)o.look={collar:null,tag:null,outfit:null};const L=o.look;
+  const size=catSize(state,o),owns=k=>state.clothes[size].indexOf(k)>-1;
   const sw=(pre,cur,none)=>(none?'<button class="btn sw'+(!cur?' on':'')+'" data-do="'+pre+'none">None</button>':'')+WEAR_COLORS.map((c,i)=>'<button class="sw dot'+(cur===c?' on':'')+'" data-do="'+pre+i+'" style="background:'+c+'" aria-label="Colour '+(i+1)+'"></button>').join('');
   const opt=(pre,map,cur)=>'<button class="btn sw'+(!cur?' on':'')+'" data-do="'+pre+'none">None</button>'+Object.keys(map).map(k=>'<button class="btn sw'+(cur===k?' on':'')+'" data-do="'+pre+k+'">'+map[k]+'</button>').join('');
   let html='<h2>Dress up '+esc(w.name)+'</h2><div class="wardrobe"><svg viewBox="-110 -160 220 210" class="wprev">'+catSVG(w.fur,'happy',{look:L})+'</svg><div>';
   html+='<h3 class="shophead">Collar</h3><div class="swrow">'+sw('c',L.collar,true)+'</div>';
   html+='<h3 class="shophead">Neck tag</h3><div class="swrow">'+opt('ts',TAG_SHAPES,L.tag&&L.tag.shape)+'</div>'+(L.tag?'<div class="swrow">'+sw('tc',L.tag.color,false)+'</div>':'');
-  html+='<h3 class="shophead">Outfit</h3><div class="swrow">'+opt('os',OUTFITS,L.outfit&&L.outfit.kind)+'</div>'+(L.outfit?'<div class="swrow">'+sw('oc',L.outfit.color,false)+'</div>':'');
+  const cur=L.outfit&&L.outfit.kind,outs='<button class="btn sw'+(!cur?' on':'')+'" data-do="osnone">None</button>'+Object.keys(OUTFITS).map(k=>owns(k)?'<button class="btn sw'+(cur===k?' on':'')+'" data-do="os'+k+'">'+OUTFITS[k]+'</button>':'<button class="btn sw" data-do="os'+k+'" disabled aria-label="'+OUTFITS[k]+', not bought in '+SIZE_LABEL[size]+'">🔒 '+OUTFITS[k]+'</button>').join('');
+  html+='<h3 class="shophead">Outfit</h3><div class="swrow">'+outs+'</div>'+(L.outfit?'<div class="swrow">'+sw('oc',L.outfit.color,false)+'</div>':'')+'<p class="wnote">'+esc(w.name)+' wears <b>'+SIZE_LABEL[size]+'</b>. More outfits are sold at the corner shop.</p>';
   html+='</div></div><div class="row"><button class="btn primary" data-do="close">Done</button><button class="btn" data-do="all">All cats</button></div>';
   const h={all:()=>openWardrobeList()};
   const done=()=>{SFX.sparkle();bump('dress');save();render();openWardrobe(t);};
   h.cnone=()=>{L.collar=null;done();};h.tsnone=()=>{L.tag=null;done();};h.osnone=()=>{L.outfit=null;done();};
   WEAR_COLORS.forEach((c,i)=>{h['c'+i]=()=>{L.collar=c;done();};h['tc'+i]=()=>{if(L.tag)L.tag.color=c;done();};h['oc'+i]=()=>{if(L.outfit)L.outfit.color=c;done();};});
   Object.keys(TAG_SHAPES).forEach(k=>{h['ts'+k]=()=>{L.tag={shape:k,color:(L.tag&&L.tag.color)||'#f3b354'};done();};});
-  Object.keys(OUTFITS).forEach(k=>{h['os'+k]=()=>{L.outfit={kind:k,color:(L.outfit&&L.outfit.color)||'#ec8f9f'};done();};});
+  Object.keys(OUTFITS).forEach(k=>{h['os'+k]=()=>{if(!owns(k))return;L.outfit={kind:k,color:(L.outfit&&L.outfit.color)||'#ec8f9f'};done();};});
   openModal(html,h);
 }
 

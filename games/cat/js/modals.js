@@ -32,6 +32,12 @@ function openShop(){
   let html='<h2>Corner shop</h2><p>You have <b id="shopMoney">'+s.money+'</b> coins. The kitchen has <b>'+s.pantry+'</b> meals of cat food.</p><h3 class="shophead">Food</h3>';
   items.forEach(it=>{if(it.head){html+='<h3 class="shophead">'+it.head+'</h3>';return;}html+='<div class="item"><div>'+it.name+'<small>'+it.sub+'</small></div><div class="row" style="margin:0"><span class="price">'+it.price+'</span><button class="btn" data-do="'+it.k+'"'+(it.off||s.money<it.price?' disabled':'')+'>Buy</button></div></div>';
     h[it.k]=()=>{if(s.money<it.price||it.off)return;s.money-=it.price;it.fx();save();openShop();};});
+  /* clothes: each design is bought once per size, and every cat of that size can wear it */
+  html+='<h3 class="shophead">Clothes</h3><p class="wnote">Small: up to 5 months. Medium: 6 to 11 months. Large: a year and up.</p>';
+  Object.keys(OUTFITS).forEach(k=>{const price=OUTFIT_PRICE[k];
+    html+='<div class="item clothes"><div>'+OUTFITS[k]+'</div><span class="price">'+price+'</span><div class="swrow">'+SIZE_KEYS.map(z=>{const has=s.clothes[z].indexOf(k)>-1;
+      return '<button class="btn sw'+(has?' on':'')+'" data-do="cl_'+k+'_'+z+'"'+(has||s.money<price?' disabled':'')+'>'+(has?'✓ ':'')+SIZE_LABEL[z]+'</button>';}).join('')+'</div></div>';
+    SIZE_KEYS.forEach(z=>{h['cl_'+k+'_'+z]=()=>{const a=s.clothes[z];if(a.indexOf(k)>-1||s.money<price)return;s.money-=price;a.push(k);log('A '+SIZE_LABEL[z].toLowerCase()+' '+OUTFITS[k].toLowerCase()+' from the corner shop. It is folded in the wardrobe, ready to wear.','good');save();openShop();};});});
   html+='<div class="row"><button class="btn primary" data-do="close">Back home</button></div>';
   openModal(html,h);
 }
