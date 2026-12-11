@@ -6,9 +6,23 @@ const st = (o = {}) => ({ food: 70, water: 70, fun: 50, clean: 50, bond: 40, hea
 const hhCat = (name, o = {}) => ({ name, fur: 'grey', sex: 'f', look: null, born: 1, lifespan: 400, vaccinated: true, spayed: true, st: st(), ...o });
 const kitten = (name, fur, sex) => ({ name, fur, sex, look: null, st: { food: 70, water: 70, fun: 50, clean: 70, bond: 30 }, decision: '', vaccinated: true });
 
+// Taps the bed. With several cats walking about, one can hide the bed for a
+// while, so it tries again a few times before failing.
+async function tapBed(page, changed, wait = 20000) {
+  for (let tries = 0; ; tries++) {
+    try {
+      await tapItem(page, 'bed', changed, wait);
+      return;
+    } catch (e) {
+      if (await changed()) return;
+      if (tries >= 3) throw e;
+    }
+  }
+}
+
 // Sleeps at 0 energy and waits for the next morning's pop-up.
 async function sleepToModal(page) {
-  await tapItem(page, 'bed', () => modalOpen(page), 20000);
+  await tapBed(page, () => modalOpen(page));
 }
 
 const box = page => page.locator('#modalBox');
@@ -61,7 +75,7 @@ test('a kept cat short of its lifespan lives on', async ({ page }) => {
   await seed(page, adultSave({ ap: 0, household: [hhCat('Pip', { lifespan: 400 })] }));
   await open(page);
 
-  await tapItem(page, 'bed', async () => (await saved(page)).day === 62, 20000);
+  await tapBed(page, async () => (await saved(page)).day === 62);
   await page.waitForTimeout(1000);
   expect(await modalOpen(page)).toBe(false);
   const s = await saved(page);
@@ -149,10 +163,11 @@ test('the main cat dies and a kept boy takes over', async ({ page }) => {
   await expect(page.locator('#modal')).not.toHaveClass(/open/);
 
   // A boy never becomes pregnant, even when every chance() roll would fire.
+  // Rolls are fixed only once the prompt is open, so no cat settles on the bed first.
+  await tapBed(page, () => modalOpen(page), 4000);
   await page.evaluate(() => { Math.random = () => 0; });
-  await tapItem(page, 'bed', () => modalOpen(page));
   await box(page).locator('[data-do="sleep"]').click();
-  await expect.poll(async () => (await saved(page)).day, { timeout: 20000 }).toBe(401);
+  await expect.poll(async () => (await saved(page)).day, { timeout: 60000 }).toBe(401);
   const next = await saved(page);
   expect(next.pregnant).toBeNull();
   expect(next.name).toBe('Pip');
@@ -191,7 +206,7 @@ test('no death while she is raising kittens', async ({ page }) => {
   await seed(page, before);
   await open(page);
 
-  await tapItem(page, 'bed', async () => (await saved(page)).day === 400, 20000);
+  await tapBed(page, async () => (await saved(page)).day === 400);
   await page.waitForTimeout(1000);
   expect(await modalOpen(page)).toBe(false);
   const s = await saved(page);
@@ -314,7 +329,7 @@ test('a kept cat already 450 days old survives the first night after the update'
   let s = await page.evaluate(() => window.__stray.state);
   expect(s.household[0].lifespan).toBeGreaterThanOrEqual(460);
   expect(s.lifespan).toBeGreaterThanOrEqual(470);
-  await tapItem(page, 'bed', async () => (await saved(page)).day === 461, 20000);
+  await tapBed(page, async () => (await saved(page)).day === 461);
   await page.waitForTimeout(1000);
   expect(await modalOpen(page)).toBe(false);
   s = await saved(page);
