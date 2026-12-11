@@ -12,42 +12,60 @@ A cosy care game for a young child (the user designed it to be easy for a 6-year
 
 ## Files
 
-- `index.html`: the whole game. CSS, HTML shell, then one IIFE script.
+- `index.html`: the page shell. Head, HTML shell, then the `<script src>` includes in load order. No inline CSS or script.
+- `css/game.css`: all the styles.
+- `js/`: the game script, split by section (see the code map):
+  - `state.js`: shared helpers, constants and the saved state.
+  - `drawing.js`: old 2D SVG art and the floor maths.
+  - `actions.js`: care actions and the day cycle.
+  - `modals.js`: pop-ups, the laser mini-game and the intro.
+  - `render.js`: the HTML HUD.
+  - `sound.js`: sound effects and music.
+  - `animation.js`: cat animation, the game loop and the room layout.
+  - `room3d.js`: the 3D room (three.js).
+  - `selection.js`: choosing an animal, the action ring and speech bubbles.
+  - `goals-events.js`: goals, surprises and arranging the room.
+  - `play.js`: playing in the room, kittens and household cats.
+  - `outings.js`: the walk, wardrobe, ball on a string and neighbours.
+  - `save-file.js`: save to a file, load from a file.
+  - `boot.js`: `boot`, `start` and the test hook. Loads last.
 - `three.min.js`: three.js r128, bundled so the game works offline. `start()` falls back to cdnjs if `window.THREE` is missing.
 - `GLTFLoader.js`: the r128 GLTFLoader (non-module). `loadModels` adds it on first 3D start.
 - `assets/`: `models/` (the cat GLB and its texture `cat.jpg`, Kenney furniture, food and parcel GLBs), `sounds/`, `music/`. `assets/CREDITS.md` lists the source, author and licence of every file. Add new assets there.
 
 ## Code map
 
-Find anything by grepping the section comments `/* ---------- ` and the names below. Order in the file:
+Find anything by grepping the section comments `/* ---------- ` and the names below. Rows are in load order.
 
-| Section | Key names |
-|---|---|
-| Constants | `DAYS_PER_MONTH` (5), `SAVE_KEY`, `GESTATION` (10), `KITTEN_DECIDE` (15), `FURS` (11 coats), `STAGES`, `KITTEN_NAMES`, `IDLE`, `STAGE_TEXT`, `EVENTS` (nightly journal flavour) |
-| State | `newState`, `migrate`, `fixKitten`, `fixHH`, `newKitStats`, `stageOf`, `ageMonths`, `hhStage`, `chapterOf`, `himify`, `log`, `save`, `load` |
-| drawing | Old 2D SVG art. Still used for portraits in pop-ups (`catSVG`, `meSVG`), walk and playdate scenes. `sceneSVG` and `drawToy` are dead leftovers from the 2.5D version. Also holds the floor maths (`fp`, `toUV`, `onFloor`, `clampFloor`), `SPOTS`, `CATSPOT`, `TOYS`, `nestSlot`, `thoughtOf` |
-| actions | `ACTIONS` (care, outings, work, vet, shop), `doAction`, `act(id)` |
-| day cycle | `endDay` (all nightly maths), `birth`, `openNaming`, `pickNames`, `gameOver` |
-| modals | `openModal(html, handlers, {lock})`, `closeModal`, `openShop`, `openVet`, `kitPrice`, `openAdoption` |
-| laser mini-game | `openLaser`, `finishLaser` |
-| intro | `renderIntro`, `introSVG` |
-| render | `render` (HUD sign, tools, goals, events, journal), `hudChips`, `petChips`, `toggleFull` |
-| sound | `audio`, `tone`, `noise`, `SFX.*` (code-made fallback), `SAMP` (effect → files), `loadSounds`, `playBuf`, `MUS`, `musicTick` |
-| cat animation | `mom` (the main cat actor), `anim`, `enqueue`, `pickActivity`, `randomSteps`, `beginStep`, `runStep`, `runActor`, `tick` (the game loop) |
-| room layout | `ROOM_SIZES`, `DEF_LAYOUT`, `MOVABLE`, `USE_AT`, `layOf`, `applyLayout` |
-| 3D room | `R3` (all three.js state), `makeCat`, `dressCat`, `poseCat` (the coded round cat), `GLB`, `loadModels`, `prepCat`, `coatMat`, `makeCatGLB`, `GPOSE`, `poseGLB` (the model cat), `FURN`, `loadFurniture`, `furn`, furniture `*Model` builders, `r3Init`, `fitCam`, `applyView`, `zoomAt`, `resetView`, `buildRoom`, `roomKey`, `r3Sync`, `catModel`, `placeCat`, `r3Frame`, `spawnFx`, `spawnOverlay`, `updateTags`, `needsOf`, `updateNeeds` |
-| choosing an animal | `subView`, `subjKit`, `selectActor`, `coach`, `TRICKS`, `ringItems`, `openRing`, `ringDo`, `trick`, `floorTap`, `pick`, scene pointer/wheel/pinch listeners, `startOut` |
-| speech bubbles | `openBubble`, `sceneMenu` (door, phone, lamp, basket) |
-| goals | `bump`, `cnt`, `MISSIONS`, `checkMissions`, `renderGoals` |
-| surprises | `EVENTS3`, `maybeEvent`, `resolveEvent`, `eventNight`, `renderEvent`, `eventFrame` |
-| arranging the room | `setRoomEdit`, `renderEditBar`, `editPointer`, `editMark` |
-| playing in the room | `playBonus`, `petCat`, `sceneCommand`, `itemTap`, `bedTap`, `goToSleep`, `morning`, `openKitchen`, `pottySteps`, `toySteps`, `syncKits`, `updateKits`, `momRound`, `momCare`, `kitAct`, `kitFeedsOnMilk`, `syncHH`, `hhPlan`, `updateHH`, `hhAct`, `cueKit`, `cueFor` |
-| walk | `WEATHER`, `WALK_PLACES`, `openWalk`, `walkTick`, `finishWalk` |
-| wardrobe | `openWardrobeList`, `openWardrobe`, `wardTarget` |
-| ball on a string | `strChance`, `openString`, `strTick`, `finishString` |
-| neighbours | `NEIGHBOURS`, `openNeighbours`, `startPlaydate`, `pdTick`, `finishPlaydate` |
-| save to a file | `saveBlob`, `saveToFile`, `showSaveCode`, `parseSave`, `loadFromText`, `openSaveMenu` |
-| boot | `boot`, `start`, the `window.__stray` test hook |
+The `js/` files are classic scripts (not modules) that share one global scope, so every top-level name is visible to every file. The load order in `index.html` matters: code that runs when a file loads (for example an `addEventListener` call or a `for` loop at the top level) may only use names from its own file or an earlier file. Code inside a function can use any name, because it runs later.
+
+| File | Section | Key names |
+|---|---|---|
+| `js/state.js` | Constants | `DAYS_PER_MONTH` (5), `SAVE_KEY`, `GESTATION` (10), `KITTEN_DECIDE` (15), `FURS` (11 coats), `STAGES`, `KITTEN_NAMES`, `IDLE`, `STAGE_TEXT`, `EVENTS` (nightly journal flavour) |
+| `js/state.js` | State | `newState`, `migrate`, `fixKitten`, `fixHH`, `newKitStats`, `stageOf`, `ageMonths`, `hhStage`, `chapterOf`, `himify`, `log`, `save`, `load` |
+| `js/drawing.js` | drawing | Old 2D SVG art. Still used for portraits in pop-ups (`catSVG`, `meSVG`), walk and playdate scenes. `sceneSVG` and `drawToy` are dead leftovers from the 2.5D version. Also holds the floor maths (`fp`, `toUV`, `onFloor`, `clampFloor`), `SPOTS`, `CATSPOT`, `TOYS`, `nestSlot`, `thoughtOf` |
+| `js/actions.js` | actions | `ACTIONS` (care, outings, work, vet, shop), `doAction`, `act(id)` |
+| `js/actions.js` | day cycle | `endDay` (all nightly maths), `birth`, `openNaming`, `pickNames`, `gameOver` |
+| `js/modals.js` | modals | `openModal(html, handlers, {lock})`, `closeModal`, `openShop`, `openVet`, `kitPrice`, `openAdoption` |
+| `js/modals.js` | laser mini-game | `openLaser`, `finishLaser` |
+| `js/modals.js` | intro | `renderIntro`, `introSVG` |
+| `js/render.js` | render | `render` (HUD sign, tools, goals, events, journal), `hudChips`, `petChips`, `toggleFull` |
+| `js/sound.js` | sound | `audio`, `tone`, `noise`, `SFX.*` (code-made fallback), `SAMP` (effect → files), `loadSounds`, `playBuf`, `MUS`, `musicTick` |
+| `js/animation.js` | cat animation | `mom` (the main cat actor), `anim`, `enqueue`, `pickActivity`, `randomSteps`, `beginStep`, `runStep`, `runActor`, `tick` (the game loop) |
+| `js/animation.js` | room layout | `ROOM_SIZES`, `DEF_LAYOUT`, `MOVABLE`, `USE_AT`, `layOf`, `applyLayout` |
+| `js/room3d.js` | 3D room | `R3` (all three.js state), `makeCat`, `dressCat`, `poseCat` (the coded round cat), `GLB`, `loadModels`, `prepCat`, `coatMat`, `makeCatGLB`, `GPOSE`, `poseGLB` (the model cat), `FURN`, `loadFurniture`, `furn`, furniture `*Model` builders, `r3Init`, `fitCam`, `applyView`, `zoomAt`, `resetView`, `buildRoom`, `roomKey`, `r3Sync`, `catModel`, `placeCat`, `r3Frame`, `spawnFx`, `spawnOverlay`, `updateTags`, `needsOf`, `updateNeeds` |
+| `js/selection.js` | choosing an animal | `subView`, `subjKit`, `selectActor`, `coach`, `TRICKS`, `ringItems`, `openRing`, `ringDo`, `trick`, `floorTap`, `pick`, scene pointer/wheel/pinch listeners, `startOut` |
+| `js/selection.js` | speech bubbles | `openBubble`, `sceneMenu` (door, phone, lamp, basket) |
+| `js/goals-events.js` | goals | `bump`, `cnt`, `MISSIONS`, `checkMissions`, `renderGoals` |
+| `js/goals-events.js` | surprises | `EVENTS3`, `maybeEvent`, `resolveEvent`, `eventNight`, `renderEvent`, `eventFrame` |
+| `js/goals-events.js` | arranging the room | `setRoomEdit`, `renderEditBar`, `editPointer`, `editMark` |
+| `js/play.js` | playing in the room | `playBonus`, `petCat`, `sceneCommand`, `itemTap`, `bedTap`, `goToSleep`, `morning`, `openKitchen`, `pottySteps`, `toySteps`, `syncKits`, `updateKits`, `momRound`, `momCare`, `kitAct`, `kitFeedsOnMilk`, `syncHH`, `hhPlan`, `updateHH`, `hhAct`, `cueKit`, `cueFor` |
+| `js/outings.js` | walk | `WEATHER`, `WALK_PLACES`, `openWalk`, `walkTick`, `finishWalk` |
+| `js/outings.js` | wardrobe | `openWardrobeList`, `openWardrobe`, `wardTarget` |
+| `js/outings.js` | ball on a string | `strChance`, `openString`, `strTick`, `finishString` |
+| `js/outings.js` | neighbours | `NEIGHBOURS`, `openNeighbours`, `startPlaydate`, `pdTick`, `finishPlaydate` |
+| `js/save-file.js` | save to a file | `saveBlob`, `saveToFile`, `showSaveCode`, `parseSave`, `loadFromText`, `openSaveMenu` |
+| `js/boot.js` | boot | `boot`, `start`, the `window.__stray` test hook |
 
 How the layers fit:
 
