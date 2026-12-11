@@ -376,8 +376,8 @@ function drawBath(){
   h+='<g'+(b.wet?' transform="translate(0 5) scale(.93 .9)"':'')+'>'+meSVG('happy')+'</g>';
   if(b.wet)[[-56,-60],[-14,-70],[10,-20],[34,-6],[-20,10],[24,20],[-46,-22]].forEach(p=>{h+='<path d="M'+p[0]+' '+(p[1]-6)+' q 5 7 0 10 q -5 -3 0 -10 Z" fill="#7fb8e0" opacity=".85"/>';});
   const bub=(col,pts)=>pts.forEach(p=>{h+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="'+col+'" stroke="#fff" stroke-width="1.5" opacity=".92"/>';});
-  if(b.soap)bub('#f4fbff',[[-50,-78,9],[-36,-82,11],[-20,-76,8],[6,-34,10],[20,-36,8],[34,-26,9]]);
-  if(b.shampoo)bub('#f7c6dc',[[-60,-70,7],[-28,-88,8],[-8,-80,7],[14,-28,9],[40,-18,7],[26,-42,7]]);
+  if(b.soap)bub('#f4fbff',[[-70,-58,9],[-66,-40,8],[4,-60,10],[6,-34,10],[20,-36,8],[34,-26,9]]);
+  if(b.shampoo)bub('#f7c6dc',[[-74,-48,7],[0,-48,8],[8,-70,7],[14,-28,9],[40,-18,7],[26,-42,7]]);
   if(b.wrapped)h+='<path d="M-64 -8 Q -34 -20 -6 -12 Q 28 -52 60 -18 L 62 44 L -64 44 Z" fill="#9fd3c7" stroke="#7fb8aa" stroke-width="3"/><path d="M-60 18 H58 M-60 28 H58" stroke="#fff" stroke-width="3" opacity=".7"/>';
   C.innerHTML=h;C.setAttribute('transform','translate(300 210) scale('+b.sc.toFixed(3)+')');
   $('#modalBox').querySelectorAll('.bathtools [data-do]').forEach(el=>el.classList.toggle('suggest',el.getAttribute('data-do')===nx));
