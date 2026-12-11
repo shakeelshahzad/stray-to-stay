@@ -129,7 +129,9 @@ async function tapItem(page, id, changed, wait = 4000) {
 // no chip on the sign, and she moves, so the hook opens her ring.
 async function openCareRing(page) {
   await page.evaluate(() => { window.__stray.selectActor(window.__stray.mom); window.__stray.openRing(window.__stray.mom); });
-  await page.locator('#ring [data-tab="care"]').click();
+  // The ring follows her while she walks, so a slow machine may never see the
+  // tab hold still for a normal click. Send the click straight to the tab.
+  await page.locator('#ring [data-tab="care"]').dispatchEvent('click');
   await expect(page.locator('#ring [data-tab="care"]')).toHaveClass(/on/);
 }
 
