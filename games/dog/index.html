@@ -12,6 +12,7 @@
 <body>
 <div class="wrap">
   <section id="intro" class="intro hidden"></section>
+  <section id="noload" class="noload hidden"><h2>The game could not load</h2><p>A game file did not load. Check your connection and reload the page. Your dog and your save are safe.</p></section>
   <div id="game" class="hidden">
     <section class="stage" id="scenePanel">
       <div class="scenewrap"><div id="scene"></div><div class="veil" id="veil">☾ z z z</div>
@@ -76,6 +77,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(!window.THREE)document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');</script>
 <script>if(window.THREE){document.write('<script src="GLTFLoader.js"><\/script>');document.write('<script src="SkeletonUtils.js"><\/script>');}</script>
+<script src="../../shared/helpers.js"></script>
 <script src="js/state.js"></script>
 <script src="js/drawing.js"></script>
 <script src="js/actions.js"></script>

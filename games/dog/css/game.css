@@ -176,6 +176,9 @@ textarea.code{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min
 .filebtn{position:relative;overflow:hidden}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .hidden{display:none!important}
+.noload{max-width:640px;margin:32px auto;padding:24px;text-align:center}
+.noload h2{font-family:var(--font-display);font-weight:600;margin:0 0 8px}
+.noload p{max-width:440px;color:var(--muted);margin:0 auto}
 .scenewrap{position:relative}
 .veil{position:absolute;inset:0;border-radius:12px;background:radial-gradient(circle at 70% 25%,rgba(40,44,90,.55),rgba(6,6,20,.93));opacity:0;pointer-events:none;transition:opacity 1.2s ease;display:flex;align-items:center;justify-content:center;font:600 34px var(--font-display);color:#f3e3b1;letter-spacing:.1em}
 .veil.on{opacity:1}

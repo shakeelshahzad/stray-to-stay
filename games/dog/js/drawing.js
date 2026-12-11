@@ -1,7 +1,6 @@
 'use strict';
 /* Old 2D SVG art for pop-ups and the flat room, plus the floor maths. */
 /* ---------- drawing ---------- */
-function shade(hex,k){const n=parseInt(hex.slice(1),16);const r=Math.min(255,Math.round(((n>>16)&255)*k)),g=Math.min(255,Math.round(((n>>8)&255)*k)),b=Math.min(255,Math.round((n&255)*k));return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);}
 function dogHead(f,mood,cx,cy,look){
   const eye='#3b2a1a',ear=f.patches?f.patches[0]:shade(f.base,.78);
   let s='<g transform="translate('+(cx+34)+' '+(cy+44)+')">';

@@ -22,7 +22,7 @@ A browser game for children. On a rainy night the player finds a month-old stray
 
 ## Code map
 
-`index.html` holds the page shell, the three.js loader lines and the includes. The CSS is `css/game.css`; the code is in 16 files in `js/`, loaded in this order: `state.js`, `drawing.js`, `actions.js`, `modals.js`, `render.js`, `sound.js`, `animation.js`, `play.js`, `outings.js`, `room3d.js`, `dog-model.js`, `frame.js`, `hud.js`, `build-missions.js`, `save-file.js`, `boot.js`. Sections start with `/* ---------- name ---------- */` banners; grep the banner or these names in `js/`.
+`index.html` holds the page shell, the three.js loader lines and the includes. The CSS is `css/game.css`. After the three.js loader lines comes `../../shared/helpers.js`, the six small helpers shared word for word with the other games: `$`, `clamp`, `rnd`, `chance`, `esc` (HTML-escapes `&`, `<`, `>`, `"`) and `shade`. Then the code, in 16 files in `js/`, loaded in this order: `state.js`, `drawing.js`, `actions.js`, `modals.js`, `render.js`, `sound.js`, `animation.js`, `play.js`, `outings.js`, `room3d.js`, `dog-model.js`, `frame.js`, `hud.js`, `build-missions.js`, `save-file.js`, `boot.js`. Sections start with `/* ---------- name ---------- */` banners; grep the banner or these names in `js/`.
 
 The `js/` files are classic scripts (not modules) that share one global scope, so every top-level name is visible to every file. The load order in `index.html` matters: code that runs when a file loads (for example an `addEventListener` call at the top level) may only use names from its own file or an earlier file. Code inside a function can use any name, because it runs later. The includes must stay after the three.js loader lines, because those `document.write` `GLTFLoader.js` and `SkeletonUtils.js` into the page.
 
@@ -42,9 +42,14 @@ Names, with the file each lives in:
 - HUD inside the 3D box, in `js/hud.js`: `renderHUD` (plaque, chips, selection card), `hudTick` (tags and needs follow the dogs), `openRing`, `ringItems`, `ringDo`, `mainTrick`, `compTrick`; `compCare` is in `js/play.js`.
 - Build mode, missions, events, in `js/build-missions.js`: `setBuild`, `buildCmd`, `missionEvent`, `maybeEvent`, `eventDo`.
 - No-WebGL fallback: `body.flat` and `renderLegacy` (in `js/render.js`) draw the old flat SVG room.
-- Boot, in `js/boot.js`: `boot` loads or creates the state and starts `tick`.
+- Boot, in `js/boot.js`: `boot` loads or creates the state and starts `tick`. It first checks that `shared/helpers.js` loaded (see "Missing shared file").
 
 Names left over from the cat game, kept so saves load: stage `kitten` means a puppy of 2–5 months, `litter.kittens` holds the puppies, action `litterbox` cleans the toilet pad, `s.litterLvl` is the dog flap or garden run, `s.kittenBed` is the puppy nest basket, `s.post` is the chew bone.
+
+## Missing shared file
+
+- If `shared/helpers.js` fails to load, `boot()` shows `#noload` ("The game could not load" and "A game file did not load. Check your connection and reload the page. Your dog and your save are safe.") and returns before anything else: no load, migrate, save, 3D room or game loop, so the save is untouched. `modals.js`, `render.js`, `play.js` and `build-missions.js` each throw one `ReferenceError` while loading (4 in all); nothing repeats after that.
+- Verify: block `shared/helpers.js` in DevTools (Network, Block request URL) and reload with a save. The message shows, no new errors appear and the `stray-to-stay-dog-v1` value is unchanged. Unblock and reload: the same dog and day are back.
 
 ## Selection and "other dog" views
 
@@ -64,7 +69,7 @@ Names left over from the cat game, kept so saves load: stage `kitten` means a pu
 
 Playwright tests in `tests/`, each run at desktop and phone size (`npx playwright test games/dog/`):
 
-- `smoke.spec.js`: a fresh game through the intro, an old save from before the newer fields loading, and the split files (`css/game.css`, the 16 `js/` files, only the two inline loader lines) loading with a pasted save code.
+- `smoke.spec.js`: a fresh game through the intro, an old save from before the newer fields loading, and the split files (`css/game.css`, the 16 `js/` files, only the two inline loader lines) loading with a pasted save code, plus `shared/helpers.js` loaded once; a name with `<`, `>`, `&` and `"` showing as plain text; and the friendly message (save untouched, no repeating errors) when `shared/helpers.js` is blocked.
 - `care.spec.js`: a baby's bottle and a grown dog's meal from the Care ring; water, cuddle and brush from the Care ring; a pad booth tap in the room.
 - `night.spec.js`: the bed menu ("Bedtime", "Not yet") and "Not yet" keeping the day; a bed tap at 0 energy and the next morning's needs and health against the `endDay` formulas.
 - `shop.spec.js`: buying the 5-meal bag, the treats jar and the cosy round bed at the shop; the 5-meal bag off ("Kitchen full") with 36 meals stored; the kitchen window's stock.

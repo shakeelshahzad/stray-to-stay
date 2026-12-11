@@ -156,3 +156,7 @@ Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `age
 ## No-WebGL fallback
 - `webglOK`, `init3D` returns false → `body.flat` → `renderLegacy` draws the old flat SVG room (`sceneSVG`) with `#nogl` notice.
 - Check: block WebGL (or force `init3D` to return false in a test copy) → the flat room with the notice; actions still work.
+
+## Missing shared file
+- `index.html` loads `../../shared/helpers.js` (`$`, `clamp`, `rnd`, `chance`, `esc`, `shade`) before `js/state.js`. If it fails to load, `boot()` shows `#noload` ("The game could not load ... Your dog and your save are safe.") and stops before any load or save. 4 one-off `ReferenceError`s appear while the `js/` files load (`modals.js`, `render.js`, `play.js`, `build-missions.js`); none repeat.
+- Check: block `shared/helpers.js` in DevTools and reload with a save → the message, no intro or room, the error count stays the same, the save in Local Storage is unchanged. Unblock and reload → the same dog and day.
