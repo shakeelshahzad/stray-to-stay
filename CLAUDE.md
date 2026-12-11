@@ -1,6 +1,6 @@
 # Stray to Stay
 
-Three browser rescue-and-care games for kids: cat, dog and rabbit. Each one is built on three.js, with no build step. The cat and rabbit games are each an `index.html` with its code split into `css/` and `js/` files; dog is still a single `index.html` file. The player rescues a stray, raises its babies, and cares for a growing household.
+Three browser rescue-and-care games for kids: cat, dog and rabbit. Each one is built on three.js, with no build step. Each game is an `index.html` with its code split into `css/` and `js/` files. The player rescues a stray, raises its babies, and cares for a growing household.
 
 ## Where things are
 

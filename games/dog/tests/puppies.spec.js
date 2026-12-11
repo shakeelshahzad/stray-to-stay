@@ -48,7 +48,7 @@ for (const [r, count] of [[0, 2], [0.99, 5]]) {
 }
 
 const pup = (name, fur, sex, bond) => ({ name, fur, sex, bond, stats: { food: 70, water: 70, fun: 50, clean: 70, bond, health: 80 } });
-// pupPrice() in index.html: the litter's care, a spotted or collie coat, and the puppy's own bond.
+// pupPrice() in js/modals.js: the litter's care, a spotted or collie coat, and the puppy's own bond.
 const pupPrice = (k, L) => Math.round((40 + L.social * 0.5 + L.health * 0.3 + (k.fur === 'spotted' || k.fur === 'collie' ? 15 : 0) + k.bond * 0.25) / 5) * 5;
 
 test('the 3-month choice: sell one, gift one, keep one', async ({ page }) => {

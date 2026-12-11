@@ -22,19 +22,27 @@ A browser game for children. On a rainy night the player finds a month-old stray
 
 ## Code map
 
-One file, `index.html`: CSS, HTML shell, then one script (an IIFE). Sections start with `/* ---------- name ---------- */` banners; grep the banner or these names.
+`index.html` holds the page shell, the three.js loader lines and the includes. The CSS is `css/game.css`; the code is in 16 files in `js/`, loaded in this order: `state.js`, `drawing.js`, `actions.js`, `modals.js`, `render.js`, `sound.js`, `animation.js`, `play.js`, `outings.js`, `room3d.js`, `dog-model.js`, `frame.js`, `hud.js`, `build-missions.js`, `save-file.js`, `boot.js`. Sections start with `/* ---------- name ---------- */` banners; grep the banner or these names in `js/`.
 
-- Data: `FURS`, `STAGES`, `TOYS`, `NEIGHBOURS`, `FRIENDS`, `ACTIONS`, `EVENTS` (journal), `EVENTS3` (room events), `MISSIONS`, `ROOM_SIZES`, `TRICK_AGE`.
-- State: `newState`, `migrate`, `save`, `load`, `R()` (the real state).
-- Day cycle: `doAction`, `endDay`, `birth`, `openDecision`, `goToBed`.
-- Windows: `openModal`, `openShop`, `openKitchen`, `openVet`, `openWalk`, `openVisit`, `openLaser`, `openString`, `openWardrobe`, `openJournal`, `openSettings`, `openSaveMenu`.
-- Dog movement (game logic, old isometric floor coordinates): `anim`, `enqueue`, `pickActivity`, `runStep`, `crowd`, `pupBrain`, `houseBrain`, `tick`.
-- 3D layer (three.js r128 from cdnjs, jsdelivr fallback): `G3`, `init3D`, `fitCam`, `build3D`, `makeDog`, `poseDog`, `render3D`, `pick3D`, `itemTap3D`. `w3` and `fromW` convert floor coordinates to 3D and back.
-- Models (`GLTFLoader.js`, `SkeletonUtils.js` r128 beside `index.html`): `DOGM`, `loadDogModel`, `prepDogModel`, `coatTex`, `makeDogGLB`, `poseGLB` (all poses are coded bone turns; the model has no animation clips; the head mesh follows the `Neck` bone, so head turns and the puppy big head use `Neck`), `PROPS`, `loadProps`, `prop`. Sounds and music: `SND_FILES`, `loadSounds`, `SND`, `SFX_CODE`, `musicTick`.
-- HUD inside the 3D box: `renderHUD` (plaque, chips, selection card), `hudTick` (tags and needs follow the dogs), `openRing`, `ringItems`, `ringDo`, `mainTrick`, `compTrick`, `compCare`.
-- Build mode, missions, events: `setBuild`, `buildCmd`, `missionEvent`, `maybeEvent`, `eventDo`.
-- No-WebGL fallback: `body.flat` and `renderLegacy` draw the old flat SVG room.
-- Boot: `boot` loads or creates the state and starts `tick`.
+The `js/` files are classic scripts (not modules) that share one global scope, so every top-level name is visible to every file. The load order in `index.html` matters: code that runs when a file loads (for example an `addEventListener` call at the top level) may only use names from its own file or an earlier file. Code inside a function can use any name, because it runs later. The includes must stay after the three.js loader lines, because those `document.write` `GLTFLoader.js` and `SkeletonUtils.js` into the page.
+
+What each file holds:
+
+- `js/state.js`: constants, data, state. `js/drawing.js`: old SVG art, floor maths, `SPOTS`. `js/actions.js`: actions, day cycle. `js/modals.js`: pop-ups, treat mini-game, intro. `js/render.js`: `render`, `renderLegacy`. `js/sound.js`: sounds and music. `js/animation.js`: dog animation, the other dogs. `js/play.js`: playing in the room. `js/outings.js`: walk, bedtime, toys, kitchen, ball on a string, neighbours, random sounds, full screen. `js/room3d.js`: 3D room set-up, model kit, the room, the coded dog. `js/dog-model.js`: the dog model, props, toys and ball in 3D. `js/frame.js`: every frame, tapping things in the room. `js/hud.js`: selected dog and subject views, HUD, ring, tricks, floor taps, journal and settings. `js/build-missions.js`: build mode, missions, random events. `js/save-file.js`: save to a file. `js/boot.js`: boot.
+
+Names, with the file each lives in:
+
+- Data: `FURS`, `STAGES`, `TOYS`, `NEIGHBOURS`, `FRIENDS`, `EVENTS` (journal) in `js/state.js`; `ACTIONS` in `js/actions.js`; `EVENTS3` (room events), `MISSIONS` in `js/build-missions.js`; `ROOM_SIZES` in `js/room3d.js`; `TRICK_AGE` in `js/hud.js`.
+- State: `newState`, `migrate`, `save`, `load` in `js/state.js`; `R()` (the real state) in `js/frame.js`.
+- Day cycle: `doAction`, `endDay`, `birth` in `js/actions.js`; `openDecision` in `js/modals.js`; `goToBed` in `js/outings.js`.
+- Windows: `openModal`, `openShop`, `openVet`, `openLaser` in `js/modals.js`; `openKitchen`, `openWalk`, `openVisit`, `openString` in `js/outings.js`; `openWardrobe` in `js/play.js`; `openJournal`, `openSettings` in `js/hud.js`; `openSaveMenu` in `js/save-file.js`.
+- Dog movement (game logic, old isometric floor coordinates), in `js/animation.js`: `anim`, `enqueue`, `pickActivity`, `runStep`, `pupBrain`, `houseBrain`, `tick`; `crowd` is declared in `js/state.js`.
+- 3D layer (three.js r128 from cdnjs, jsdelivr fallback): `G3`, `init3D`, `fitCam`, `build3D`, `makeDog`, `poseDog` in `js/room3d.js`; `render3D`, `pick3D` in `js/frame.js`; `itemTap3D` in `js/hud.js`. `w3` and `fromW` (in `js/room3d.js`) convert floor coordinates to 3D and back.
+- Models (`GLTFLoader.js`, `SkeletonUtils.js` r128 beside `index.html`), in `js/dog-model.js`: `DOGM`, `loadDogModel`, `prepDogModel`, `coatTex`, `makeDogGLB`, `poseGLB` (all poses are coded bone turns; the model has no animation clips; the head mesh follows the `Neck` bone, so head turns and the puppy big head use `Neck`), `PROPS`, `loadProps`, `prop`. Sounds and music, in `js/sound.js`: `SND_FILES`, `loadSounds`, `SND`, `SFX_CODE`, `musicTick`.
+- HUD inside the 3D box, in `js/hud.js`: `renderHUD` (plaque, chips, selection card), `hudTick` (tags and needs follow the dogs), `openRing`, `ringItems`, `ringDo`, `mainTrick`, `compTrick`; `compCare` is in `js/play.js`.
+- Build mode, missions, events, in `js/build-missions.js`: `setBuild`, `buildCmd`, `missionEvent`, `maybeEvent`, `eventDo`.
+- No-WebGL fallback: `body.flat` and `renderLegacy` (in `js/render.js`) draw the old flat SVG room.
+- Boot, in `js/boot.js`: `boot` loads or creates the state and starts `tick`.
 
 Names left over from the cat game, kept so saves load: stage `kitten` means a puppy of 2–5 months, `litter.kittens` holds the puppies, action `litterbox` cleans the toilet pad, `s.litterLvl` is the dog flap or garden run, `s.kittenBed` is the puppy nest basket, `s.post` is the chew bone.
 
@@ -55,7 +63,7 @@ Names left over from the cat game, kept so saves load: stage `kitten` means a pu
 
 Playwright tests in `tests/`, each run at desktop and phone size (`npx playwright test games/dog/`):
 
-- `smoke.spec.js`: a fresh game through the intro, and an old save from before the newer fields loading.
+- `smoke.spec.js`: a fresh game through the intro, an old save from before the newer fields loading, and the split files (`css/game.css`, the 16 `js/` files, only the two inline loader lines) loading with a pasted save code.
 - `care.spec.js`: a baby's bottle and a grown dog's meal from the Care ring; water, cuddle and brush from the Care ring; a pad booth tap in the room.
 - `night.spec.js`: the bed menu ("Bedtime", "Not yet") and "Not yet" keeping the day; a bed tap at 0 energy and the next morning's needs and health against the `endDay` formulas.
 - `shop.spec.js`: buying the 5-meal bag, the treats jar and the cosy round bed at the shop; the 5-meal bag off ("Kitchen full") with 36 meals stored; the kitchen window's stock.
