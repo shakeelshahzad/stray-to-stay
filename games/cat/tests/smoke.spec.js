@@ -77,7 +77,7 @@ test('split files load and the test hook works', async ({ page }) => {
   // No inline code is left: every script has a src, and the CSS is a linked file.
   expect(await page.locator('script:not([src])').count()).toBe(0);
   expect(await page.locator('style').count()).toBe(0);
-  expect(await page.locator('script[src^="js/"]').count()).toBe(14);
+  expect(await page.locator('script[src^="js/"]').count()).toBe(15);
   // The six small helpers come from the one shared file at the repo root.
   expect(await page.locator('script[src="../../shared/helpers.js"]').count()).toBe(1);
   expect(await page.locator('link[href="css/game.css"]').count()).toBe(1);
