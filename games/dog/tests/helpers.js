@@ -226,4 +226,4 @@ function dogNight(s) {
 }
 const clampN = v => Math.max(0, Math.min(100, v));
 
-module.exports = { KEY, URL, watchErrors, seed, fixRandom, saved, modalOpen, open, itemPoint, tapItem, openCareRing, ringTap, adultSave, dogNight };
+module.exports = { KEY, URL, watchErrors, seed, fixRandom, saved, modalOpen, steadyLoads, open, itemPoint, tapItem, openCareRing, ringTap, adultSave, dogNight };
