@@ -8,6 +8,7 @@ function boot(hot){
   if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.hot.snapshot(()=>state);
   render();
   if(state.phase==='home'&&state.litter&&!state.litter.named)openNaming();
+  openDeath();
   anim.idleAt=performance.now()+1500;requestAnimationFrame(tick);
 }
 function start(hot){

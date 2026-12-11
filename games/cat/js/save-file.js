@@ -28,7 +28,7 @@ function parseSave(text){
 function loadFromText(text){
   const st=parseSave(text);
   if(!st){toast('That is not a Stray to Stay save file.');return;}
-  const apply=()=>{state=st;if(state.phase==='over')state=newState();R3.key='';selA=mom;closeRing();anim.queue=[];anim.step=null;anim.ball=null;mom.kits=[];anim.x=400;anim.y=380;save();closeModal();render();if(state.litter&&!state.litter.named)openNaming();toast('Loaded '+(state.name||'your game')+', day '+state.day+'.');SFX.chirp();};
+  const apply=()=>{state=st;if(state.phase==='over')state=newState();R3.key='';selA=mom;closeRing();anim.queue=[];anim.step=null;anim.ball=null;mom.kits=[];anim.x=400;anim.y=380;save();closeModal();render();if(state.litter&&!state.litter.named)openNaming();openDeath();toast('Loaded '+(state.name||'your game')+', day '+state.day+'.');SFX.chirp();};
   if(state&&state.phase==='home'&&state.day>1){
     openModal('<h2>Replace the current game?</h2><p>This loads '+esc(st.name||'a cat')+' at day '+st.day+' and replaces '+esc(state.name)+'\'s game at day '+state.day+' in this browser. Save the current game first if you want to keep it.</p><div class="row"><button class="btn primary" data-do="yes">Load it</button><button class="btn" data-do="close">Keep playing</button></div>',{yes:apply});
   }else apply();

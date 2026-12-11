@@ -93,7 +93,7 @@ function openAdoption(){
     if(keep.length)log(keep.map(k=>k.name).join(', ')+' '+(keep.length===1?'stays':'stay')+'. '+s.name+' pretends not to care and then washes '+(keep.length===1?'their':'all their')+' ears.','story');
     s.litter=null;s.cooldown=12;mom.kits=[];
     log('Dr. Mensah mentions, gently, that '+s.name+' can be spayed whenever you are ready. Or not. It is your call.');
-    closeModal();render();save();
+    closeModal();render();save();openDeath();
   }
   draw();
 }
