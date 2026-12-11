@@ -6,7 +6,7 @@ Notes for working on `games/cat/`. The shared rules (git, testing in your own br
 
 A cosy care game for a young child (the user designed it to be easy for a 6-year-old: tap things, no reading-heavy menus). You find a soaked, month-old kitten under a parked car on Elm Street in the rain, name her, and raise her day by day in a 3D room. She grows up, may have a litter, the mother raises the kittens with you, and at 3 months you sell, gift or keep each one. Kept kittens live on in the room as household cats.
 
-- The main cat is always a girl ("she"). Kittens are random boys or girls; text about a boy kitten is turned to he/his by `himify`.
+- The main cat starts as a girl ("she"). After she dies of old age, a kept boy can take over as the main cat (`state.sex='m'`). Kittens are random boys or girls; text about a boy kitten, or a boy main cat when no kitten is selected, is turned to he/his by `himify`.
 - Tone: gentle and warm. Bad things are soft (a night vet visit, a sneeze). Events help rather than punish.
 - Journal and story text are British English ("neighbours", "colour").
 
@@ -44,10 +44,11 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 |---|---|---|
 | `../../shared/helpers.js` | helpers | `$`, `clamp`, `rnd`, `chance`, `esc` (HTML-escapes `&`, `<`, `>`, `"`), `shade` |
 | `js/state.js` | Constants | `DAYS_PER_MONTH` (5), `SAVE_KEY`, `GESTATION` (10), `KITTEN_DECIDE` (15), `FURS` (11 coats), `STAGES`, `KITTEN_NAMES`, `IDLE`, `STAGE_TEXT`, `EVENTS` (nightly journal flavour) |
-| `js/state.js` | State | `newState`, `migrate`, `fixKitten`, `fixHH`, `newKitStats`, `stageOf`, `ageMonths`, `hhStage`, `SIZE_KEYS`, `SIZE_LABEL`, `sizeOf(stage)` (clothes size of a stage), `catSize(st, cat)` (clothes size of the main cat, a kitten or a household cat, read from `st` so it works inside `migrate`), `allCats(st)`, `chapterOf`, `himify`, `log`, `save`, `load` |
+| `js/state.js` | State | `newState`, `migrate`, `fixKitten`, `fixHH`, `newKitStats`, `rollLife`, `graceLife`, `mainAge` (the main cat's age in days), `ageDay`, `stageOf`, `ageMonths`, `hhStage`, `SIZE_KEYS`, `SIZE_LABEL`, `sizeOf(stage)` (clothes size of a stage), `catSize(st, cat)` (clothes size of the main cat, a kitten or a household cat, read from `st` so it works inside `migrate`), `allCats(st)`, `chapterOf`, `himify`, `log(text, kind, own)` (`own` skips `himify`), `save`, `load` |
 | `js/drawing.js` | drawing | Old 2D SVG art. Still used for portraits in pop-ups (`catSVG`, `meSVG`), walk and playdate scenes. `sceneSVG` and `drawToy` are dead leftovers from the 2.5D version. Clothes data: `WEAR_COLORS`, `TAG_SHAPES`, `OUTFITS`, `OUTFIT_PRICE` (shop price of each design), `lite` (a lighter shade), `wear` (2D clothes). Also holds the floor maths (`fp`, `toUV`, `onFloor`, `clampFloor`), `SPOTS`, `CATSPOT`, `TOYS`, `nestSlot`, `thoughtOf` |
 | `js/actions.js` | actions | `ACTIONS` (care, outings, work, vet, shop), `doAction`, `act(id)` |
 | `js/actions.js` | day cycle | `endDay` (all nightly maths), `birth`, `openNaming`, `pickNames`, `gameOver` |
+| `js/actions.js` | old age | `oldAgeNight` (kept cats past their lifespan), `openDeath` (the next unanswered death), `deathDone`, `openHeir` (the new main cat or start over), `promote` |
 | `js/modals.js` | modals | `openModal(html, handlers, {lock})`, `closeModal`, `openShop`, `openVet`, `kitPrice`, `openAdoption` |
 | `js/modals.js` | laser mini-game | `openLaser`, `finishLaser` |
 | `js/modals.js` | intro | `renderIntro`, `introSVG` |
@@ -83,11 +84,12 @@ How the layers fit:
 
 - Save key: `stray-to-stay-v1` in localStorage. `save()` runs after almost every action.
 - `newState()` is the full shape. Main parts:
-  - Main cat: `name`, `fur`, `look`, `stats {food, water, fun, clean, bond}`, `health`, `vaccinated`, `sick`, `spayed`, `pregnant {since}`, `litters`, `cooldown`.
+  - Main cat: `name`, `fur`, `look`, `stats {food, water, fun, clean, bond}`, `health`, `vaccinated`, `sick`, `spayed`, `pregnant {since}`, `litters`, `cooldown`, `lifespan` (300-400 days, rolled once), `bornDay` (default `null`; the birth day of a kept cat that took over), `sex` (default `'f'`).
+  - Pending deaths: `deaths []` (default empty), one `{name, age, main}` record per death not answered yet; `heir: true` once the main cat's grave choice is done and the new main cat is still to be picked.
   - Day: `day`, `ap`/`apMax` (energy, 5), `dayBond`, `dayPlay`.
   - Money and stock: `money`, `pantry` (meals in the kitchen), `inv {milk, food (legacy, moved to pantry), toys (feather wand 0/1), treats}`, `toys` (bought toy ids), `bed` (0-2), `litterLvl` (0-2), `post`, `kittenBed`.
   - Kittens: `litter {kittens[{name, fur, sex, look, st, decision, vaccinated}], born, clean, social, health, momCare, named, raised}`. Kitten health is shared: `litter.health`.
-  - Household cats: `household[{name, fur, sex, look, born, vaccinated, spayed, st {food, water, fun, clean, bond, health}}]`.
+  - Household cats: `household[{name, fur, sex, look, born, lifespan, vaccinated, spayed, st {food, water, fun, clean, bond, health}}]`.
   - Room: `layout` (id → [U, V, quarter turns]), `roomSize` (index into `ROOM_SIZES`).
   - Goals and events: `missions` (id → day done), `counts` (bump counters, `streak`, `bestStreak`), `event {kind, who, day}`, `hints {kit}`.
   - Clothes: `clothes {small:[], medium:[], large:[]}`, the outfit kinds bought in each size. Every cat of that size can wear them.
@@ -190,6 +192,15 @@ How the layers fit:
 - Nightly for each: food -14, water -18, fun -12, clean -8, trust -1. Health +4 when food and water are both 40+, -5 when either is under 20, never below 25. Upkeep is 3 coins a night each.
 - Verify: load a day-15 litter save and sleep. Keep two kittens. They appear in the room, get chips on the sign, and their numbers change only through their own ring.
 
+### Old age
+- Every main cat and kept cat has a `lifespan` of 300 to 400 days (`rollLife`), saved and never re-rolled. New games get it in `newState`, kept cats in `fixHH`, old saves in `migrate`. A cat already at or past the rolled number gets age + 10 (`graceLife`). Kittens in a litter have none.
+- Age in days: the main cat is `state.day`, or `state.day - bornDay` after a kept cat took over (`mainAge`); a kept cat is `state.day - born`. With `bornDay` set, the main cat's stage, size and age text read `day - bornDay - 4` (`ageDay`), like `hhStage`.
+- Each night, right after `s.day++`, `oldAgeNight` removes every kept cat at or past its lifespan and queues a record in `deaths` (its last 3 coins of upkeep are already paid). The main cat dies at or past her lifespan after the health-0 `gameOver` check, but not while pregnant or with a litter: then she waits until the first night after the 3-month choice.
+- `openDeath` shows the oldest record as a locked pop-up: the cat died peacefully in their sleep, of old age; "Dig a grave" (journal: name and `ageText` age) or "Throw it away" (journal: a short goodbye). Neither changes coins, needs or the room. It waits while the naming pop-up or the 3-month choice is open; those call it when they close. `boot` and file loading reopen it.
+- The main cat's death, after the choice: with kept cats, `openHeir` lists each by name plus "Start over". `promote` moves the cat's name, fur, sex, look, vaccinated, spayed, sick, needs, health, lifespan and `born` (into `bornDay`) to the top level, sets `pregnant` null and `litters`/`cooldown` 0, and keeps everything else. With no kept cats, a "Thank you" pop-up sets `phase:'over'` and offers only "Start over".
+- A boy main cat: `subjMale` is true for him when no kitten or kept cat is selected; the pregnancy check skips him; the vet shows "Neuter". Death pop-ups and journal lines about another cat avoid he/she or pass `own` to `log`.
+- Verify: seed a kept cat with `born: 1, lifespan: 61` on day 61 and sleep: the pop-up names it. Seed `day: 399, lifespan: 400` with kept cats and sleep: grave, then pick a new main cat. Reload while a pop-up is open: it shows again.
+
 ### Name tags, chips and selection
 - Every animal has a name tag above its head (`updateTags`), pushed apart when they overlap. The selected one is highlighted and stands on a glowing ring. Hover shows a pointer and lightens the tag.
 - With 2 or more animals, the status sign shows a chip per animal (`petChips`). Clicking a chip selects that animal and opens its ring.
@@ -279,6 +290,7 @@ Playwright tests in `tests/`, each run at desktop and phone size (`npx playwrigh
 - `shop.spec.js`: buying a tin, treats and the cosy bed at the shop sign; "Fill her bowl" in the kitchen.
 - `wardrobe.spec.js`: buying a Large sweater and wearing it with a colour; a Small-only outfit locked for an adult and worn by a 3-month household cat; outgrowing a Medium outfit at night; an old save without `clothes` keeping every worn outfit.
 - `kittens.spec.js`: birth with 2 and with 5 kittens, unique coats and the locked naming pop-up; the 3-month choice (sell, gift, keep); a household cats' night (decay, the health floor of 25, 3 coins upkeep each).
+- `old-age.spec.js`: a kept cat's death with each choice, a kept cat short of its lifespan, the main cat's death with no kept cats (ending, start over), a kept boy taking over (fields, vet "Neuter", no pregnancy), start over from the choice, no death while raising kittens, two deaths in one night, a death with the 3-month choice, a reload with an open pop-up, and old saves getting lifespans with the 10-day grace.
 - `surprises.spec.js`: the mouse surprise banner; the first goal paying 10 coins. One test is marked `test.fail()`: the sign shows the old coins right after a goal pays out (see Known gaps).
 
 `helpers.js` holds the shared parts: `watchErrors`, `seed` (writes a save once), `fixRandom`, `saved`, `open` (loads the page and waits for the 3D room; it passes requests on 4 at a time and retries reset connections, because `python3 -m http.server` resets some when the room loads all its files at once), `tapItem` (projects a piece of furniture from `__stray.R3.items` to the screen and clicks it on the canvas), `openCareRing` (waits until the cat is between activities, because the ring follows her while she walks, then opens her ring on the Care tab), `adultSave` (a day-61 adult with every goal done, so rewards do not change coins) and `adultNight` (the nightly formulas).
@@ -317,6 +329,8 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 - Zoom changes only the camera; the page and pop-ups never scale.
 - Within one litter, no two kittens share a coat. Old saves with repeats stay as they are.
 - Old saves must always load: same key, additive fields only.
+- Every cat dies of old age at 300 to 400 days, in a gentle pop-up. The player picks "Dig a grave" or "Throw it away" (the author's wording, kept); the grave is a journal entry only, nothing in the room (issue #18).
+- When the main cat dies, the player picks a kept cat as the new main cat or starts over. With no kept cats, the game ends with "Start over".
 - The room was made bigger (Cosy 460 up to Grand 720) and fills the whole window, with the name and chapter on the status sign (issue #7, December 2026).
 
 ## Known gaps and ideas
