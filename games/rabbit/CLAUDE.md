@@ -6,8 +6,9 @@ The shared rules for git, testing and saves are in the root `CLAUDE.md`. This fi
 
 - `index.html`: the page shell. Head with the import map, the HTML shell, then the `<script src>` includes in load order. No inline CSS or game script.
 - `css/game.css`: all the styles.
+- `../../shared/helpers.js`: the six small helpers `$`, `clamp`, `rnd`, `chance`, `esc` and `shade`, shared word for word with the other games. Loaded before `js/state.js`.
 - `js/`: the game script, split by section (see the code map):
-  - `state.js`: shared helpers, constants and the saved state.
+  - `state.js`: constants and the saved state.
   - `drawing.js`: flat SVG art for rabbits, kits, outfits and moods.
   - `flat-yard.js`: the farm seen from above (the flat yard for the no-WebGL view).
   - `actions.js`: care actions and the day cycle.
@@ -41,6 +42,7 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 
 | File | Banner | What lives there |
 |---|---|---|
+| `../../shared/helpers.js` | helpers | `$`, `clamp`, `rnd`, `chance`, `esc` (HTML-escapes `&`, `<`, `>`, `"`), `shade` |
 | `js/state.js` | (top of `js/state.js`, no banner) | Constants `SAVE_KEY`, `DAYS_PER_MONTH`, `GESTATION`, `WEANING`, `MAX_WARREN`, `KIT_DECIDE`. Tables `FURS`, `STAGES`, `KIT_NAMES`, `IDLE`, `STAGE_TEXT`, `EVENTS` (overnight news). `newState`, `stageOf`, `ageMonths`, `log`, `save`, `load`, `toast` |
 | `js/drawing.js` | drawing | Flat SVG art: `rabbitSVG` (poses), `rabbitHead`, `wearBody` / `wearHead` (outfits), `kitSVG`, `moodOf` |
 | `js/flat-yard.js` | the farm seen from above | Flat isometric yard for the no-WebGL view: `P` / `UV` (tile to SVG coords), `TOYS`, `SPOTS`, `RSPOT`, `sceneSVG`, `thoughtOf` |
@@ -232,6 +234,10 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
 - `start3D` falls back to `no3D(msg)` when WebGL is missing, `init3D` fails, or the three.js import fails. The flat SVG yard is drawn and `#note3d` explains why. Everything except build mode still works, and "All activities" (`openActivities`) lists every action.
 - Verify: temporarily make `webglOK` return false. The flat yard shows with the note, and feeding works.
 
+### Missing shared file
+- If `shared/helpers.js` fails to load, the last lines of `boot.js` open the `#modal` pop-up with "The game could not load" and a gentle line, and never call `boot()`: no load, save or game loop, so the save is untouched. `modals.js` and `play.js` each throw one `ReferenceError` while loading (2 in all); nothing repeats after that. Pressing a key may throw once more from the `render.js` keydown listener.
+- Verify: block `shared/helpers.js` in DevTools and reload with a save. The message shows and no new errors appear. Unblock and reload: the same rabbit and day are back.
+
 ## Verification checklist
 
 1. Start the server from the repo root with the `stray-to-stay` entry in `.claude/launch.json` (port 8770), or with the same command in a background shell. Open `http://127.0.0.1:8770/games/rabbit/` in your own browser pane, and check the address: a preview started from another folder can serve a different copy.
@@ -261,7 +267,7 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
 
 Playwright tests in `tests/`, each run at desktop and phone size (`npx playwright test games/rabbit/`):
 
-- `smoke.spec.js`: a fresh game through the intro, the old test save loading, and the split files loading (no inline code left, an old save gets the newer keys, a pasted save code loads).
+- `smoke.spec.js`: a fresh game through the intro, the old test save loading, the split `js/` files and `shared/helpers.js` loading (no inline code left, the six helpers live, an old save gets the newer keys, a pasted save code loads), a name with `<`, `>`, `&` and `"` showing as plain text, and the friendly message (save untouched, no repeating errors) when `shared/helpers.js` is blocked.
 - `care.spec.js`: feed, water, brush and sit with her from "All activities"; the saved needs, energy, hay stock, the energy pips and the shed chip.
 - `night.spec.js`: the "Bedtime?" prompt and "Not yet"; "Put her to bed" and the next morning's needs and health against the `endDay` formulas.
 - `shop.spec.js`: buying the big hay sack, treats and the wooden hutch at the feed store, the "Stacked in the feed shed." toast, and the new count in the feed shed.
