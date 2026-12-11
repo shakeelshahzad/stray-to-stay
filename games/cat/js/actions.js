@@ -27,7 +27,7 @@ const ACTIONS=[
   {id:'walk',ap:1,label:'Take her for a walk',sub:'A short stroll outside. Fun +25, trust +5',can:()=>true,run:()=>{if(stageOf(subView())==='baby'){openWalk();return 'defer';}openWalk3();return 'walk3';}},
   {id:'work',ap:2,label:'Work a shift',sub:'+25 coins',can:()=>true,run:s=>{s.money+=25;log('A shift at the café. '+s.name+' watches the door until you are back.');}},
   {id:'vet',ap:1,label:'Visit the vet',sub:'Check-up, vaccine, spay',can:()=>true,run:()=>{openVet();return 'defer';}},
-  {id:'wardrobe',ap:0,label:'Wardrobe',sub:'Collars, tags and outfits for every cat. Free',can:()=>true,run:()=>{openWardrobeList();return 'defer';}},
+  {id:'wardrobe',ap:0,label:'Wardrobe',sub:'Free collars and tags. Outfits from the shop',can:()=>true,run:()=>{openWardrobeList();return 'defer';}},
   {id:'shop',ap:0,label:'Corner shop',sub:'Milk, food, treats, toys',can:()=>true,run:()=>{openShop();return 'defer';}}
 ];
 function doAction(a){
@@ -76,6 +76,8 @@ function endDay(){
     t.health=clamp(t.health+(t.food>=40&&t.water>=40?4:(t.food<20||t.water<20)?-5:0),25,100);});
   if(s.giftThanks>0&&chance(.5)){s.giftThanks--;s.inv.treats+=3;s.friends=(s.friends||0)+2;log('A thank-you parcel from the friend who took one of the kittens: three treats and a photo of the kitten asleep in a sock drawer.','good');}
   s.day++;s.ap=s.apMax;s.dayBond=0;s.dayPlay=0;
+  allCats(s).forEach(c=>{const o=c.look&&c.look.outfit;if(!o||s.clothes[catSize(s,c)].indexOf(o.kind)>-1)return;c.look.outfit=null;
+    log((c===s?n:c.name)+' has outgrown '+(c.sex==='m'?'his':'her')+' '+(OUTFITS[o.kind]||o.kind).toLowerCase()+'. It is folded away for a smaller cat.');});
   if(s.cooldown>0)s.cooldown--;
   const newSt=stageOf(s);
   if(newSt!==st&&STAGE_TEXT[newSt])log(STAGE_TEXT[newSt](n),'story');

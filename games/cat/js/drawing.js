@@ -4,7 +4,12 @@
 /* Clothes and collars. Drawn in the cat's own coordinates, so they scale with kittens and flip with the cat. */
 const WEAR_COLORS=['#d9534f','#f3b354','#8ccba0','#7fb0e6','#b39ddb','#ec8f9f','#ffffff','#33333f'];
 const TAG_SHAPES={heart:'Heart',star:'Star',fish:'Fish',bell:'Bell'};
-const OUTFITS={sweater:'Sweater',dress:'Dress',bandana:'Bandana',bow:'Bow',hat:'Party hat'};
+const OUTFITS={sweater:'Sweater',dress:'Dress',bandana:'Bandana',bow:'Bow',hat:'Party hat',shirt:'Striped shirt',pyjamas:'Star pyjamas',flowers:'Flower dress'};
+/* Corner shop prices in coins, the same in every size. */
+const OUTFIT_PRICE={bow:10,bandana:12,hat:12,sweater:18,shirt:18,dress:20,pyjamas:22,flowers:25};
+/* A lighter shade of a colour, for stripes and frills (white turns pale grey so it still shows). */
+function lite(c){if(c==='#ffffff')return '#d6d3e0';const n=parseInt(c.slice(1),16),m=v=>Math.round(v+(255-v)*.45);return '#'+((1<<24)+(m((n>>16)&255)<<16)+(m((n>>8)&255)<<8)+m(n&255)).toString(16).slice(1);}
+function starPath(x,y,r){let p='';for(let i=0;i<10;i++){const q=i%2?r*.42:r,a=-Math.PI/2+i*Math.PI/5;p+=(i?' L':'M')+(x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1);}return p+' Z';}
 const WEAR_AT={sit:{n:[-32,-15],h:[-34,-44],b:[0,0,50,40]},walk:{n:[-50,-9],h:[-52,-38],b:[0,-4,56,28]},sleep:{n:[-36,22],h:[-40,-6],b:null},reach:{n:[-5,-33],h:[-6,-62],b:[0,-8,34,46]}};
 function lookKey(l){return l?[l.collar||'',l.tag?l.tag.shape+l.tag.color:'',l.outfit?l.outfit.kind+l.outfit.color:''].join('.'):'';}
 function tagShape(shape,color,x,y){
@@ -24,6 +29,15 @@ function wear(l,pose,part){
     if(o.kind==='dress'){s+='<path d="M'+(x-rx*.62)+' '+(y-ry*.5)+' Q '+x+' '+(y-ry*.85)+' '+(x+rx*.62)+' '+(y-ry*.5)+' L'+(x+rx*1.02)+' '+(y+ry*.82)+' Q '+x+' '+(y+ry*1.05)+' '+(x-rx*1.02)+' '+(y+ry*.82)+' Z" fill="'+c+'"/>';
       [[-.4,.1],[.1,-.2],[.5,.2],[-.1,.5],[.6,.6],[-.6,.6]].forEach(d=>{s+='<circle cx="'+(x+d[0]*rx)+'" cy="'+(y+d[1]*ry)+'" r="3" fill="#fff" opacity=".85"/>';});
       s+='<path d="M'+(x-rx*.98)+' '+(y+ry*.8)+' Q '+x+' '+(y+ry*1.02)+' '+(x+rx*.98)+' '+(y+ry*.8)+'" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/>';}
+    if(o.kind==='shirt'){const ex=rx*.84,ey=ry*.74,cx=x+rx*.08,cy=y-ry*.08;s+='<ellipse cx="'+cx+'" cy="'+cy+'" rx="'+ex+'" ry="'+ey+'" fill="'+c+'"/>';
+      [-.5,0,.5].forEach(f=>{const hw=ex*Math.sqrt(1-f*f)*.96;s+='<path d="M'+(cx-hw)+' '+(cy+f*ey)+' h'+(hw*2)+'" stroke="'+lite(c)+'" stroke-width="'+(ey*.24)+'"/>';});}
+    if(o.kind==='pyjamas'){s+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+(rx*.94)+'" ry="'+(ry*.82)+'" fill="'+c+'"/>';
+      [[-.5,-.3],[0,-.45],[.5,-.25],[-.25,.15],[.3,.2],[-.6,.45],[.05,.55],[.6,.55]].forEach(d=>{s+='<path d="'+starPath(x+d[0]*rx,y+d[1]*ry,4.5)+'" fill="#fffbe8" opacity=".9"/>';});
+      s+='<path d="M'+(x-rx*.8)+' '+(y+ry*.55)+' Q '+x+' '+(y+ry*.95)+' '+(x+rx*.8)+' '+(y+ry*.55)+'" stroke="'+shade(c,.75)+'" stroke-width="4" fill="none"/>';}
+    if(o.kind==='flowers'){s+='<path d="M'+(x-rx*.62)+' '+(y-ry*.5)+' Q '+x+' '+(y-ry*.85)+' '+(x+rx*.62)+' '+(y-ry*.5)+' L'+(x+rx*1.02)+' '+(y+ry*.82)+' Q '+x+' '+(y+ry*1.05)+' '+(x-rx*1.02)+' '+(y+ry*.82)+' Z" fill="'+c+'"/>';
+      [[-.35,-.1],[.25,-.3],[.5,.3],[-.1,.45],[-.6,.5]].forEach(d=>{const fx=x+d[0]*rx,fy=y+d[1]*ry;for(let k=0;k<5;k++){const a=k*Math.PI*.4;s+='<circle cx="'+(fx+Math.cos(a)*3.4).toFixed(1)+'" cy="'+(fy+Math.sin(a)*3.4).toFixed(1)+'" r="2.4" fill="#fff4f8"/>';}s+='<circle cx="'+fx+'" cy="'+fy+'" r="2" fill="#f3b354"/>';});
+      let fr='M'+(x-rx*1.02)+' '+(y+ry*.82);for(let k=0;k<6;k++){const x0=x-rx*1.02+k*rx*.34;fr+=' Q '+(x0+rx*.17)+' '+(y+ry*1.12)+' '+(x0+rx*.34)+' '+(y+ry*.82);}
+      s+='<path d="'+fr+'" stroke="'+lite(c)+'" stroke-width="4" fill="none"/>';}
     return s;
   }
   const n=W.n,h=W.h,o=l.outfit;

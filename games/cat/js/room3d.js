@@ -97,6 +97,11 @@ function dressCat(c,l){
   if(o.kind==='sweater')band(.3,.72,ctex(64,32,(g,w,h)=>{g.fillStyle=o.color;g.fillRect(0,0,w,h);g.fillStyle=shade(o.color,.8);for(let x=0;x<w;x+=6)g.fillRect(x,0,2,h);g.fillStyle=shade(o.color,.7);g.fillRect(0,0,w,4);g.fillRect(0,h-4,w,4);}));
   if(o.kind==='dress'){band(.22,.7,ctex(64,32,(g,w,h)=>{g.fillStyle=o.color;g.fillRect(0,0,w,h);g.fillStyle='#fff';for(let i=0;i<14;i++){g.beginPath();g.arc((i*23)%w,(i*11)%h+3,2.4,0,7);g.fill();}}));
     const fr=mk(new T3.CylinderGeometry(.33,.42,.12,24,1,true),own(new T3.MeshLambertMaterial({color:o.color,side:T3.DoubleSide})),-.12,0,0);fr.rotation.z=Math.PI/2;c.torso.add(fr);}
+  const star=(g,x,y,r)=>{g.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.42:r,a=-Math.PI/2+i*Math.PI/5;g.lineTo(x+q*Math.cos(a),y+q*Math.sin(a));}g.closePath();g.fill();};
+  if(o.kind==='shirt')band(.3,.72,ctex(64,32,(g,w,h)=>{g.fillStyle=o.color;g.fillRect(0,0,w,h);g.fillStyle=lite(o.color);for(let y=4;y<h;y+=10)g.fillRect(0,y,w,5);}));
+  if(o.kind==='pyjamas')band(.2,.8,ctex(128,64,(g,w,h)=>{g.fillStyle=o.color;g.fillRect(0,0,w,h);g.fillStyle='#fffbe8';for(let i=0;i<18;i++)star(g,(i*37)%w+4,(i*13)%(h-14)+9,4.5);g.fillStyle=shade(o.color,.75);g.fillRect(0,0,w,5);g.fillRect(0,h-5,w,5);}));
+  if(o.kind==='flowers'){band(.22,.7,ctex(128,64,(g,w,h)=>{g.fillStyle=o.color;g.fillRect(0,0,w,h);g.fillStyle=lite(o.color);for(let x=0;x<w;x+=8){g.beginPath();g.arc(x+4,h-3,4,0,7);g.fill();g.beginPath();g.arc(x+4,3,4,0,7);g.fill();}for(let i=0;i<20;i++){const fx=(i*29)%w+5,fy=(i*11)%(h-22)+11;g.fillStyle='#fff4f8';for(let k=0;k<5;k++){g.beginPath();g.arc(fx+Math.cos(k*1.26)*3.2,fy+Math.sin(k*1.26)*3.2,2.3,0,7);g.fill();}g.fillStyle='#f3b354';g.beginPath();g.arc(fx,fy,1.8,0,7);g.fill();}}));
+    const fr=mk(new T3.CylinderGeometry(.33,.46,.15,24,1,true),own(new T3.MeshLambertMaterial({color:lite(o.color),side:T3.DoubleSide})),-.13,0,0);fr.rotation.z=Math.PI/2;c.torso.add(fr);}
 }
 function poseCat(c,pose,ph,k,walking,t){
   const P=POSE3[pose]||POSE3.sit,L=c.cur;
