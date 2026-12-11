@@ -51,6 +51,22 @@ Names left over from the cat game, kept so saves load: stage `kitten` means a pu
 - New fields: give a default in `newState` and fill it in `migrate` (or the matching `ensure…`/`…Of` helper, such as `ensurePupStats`, `roomOf`, `msOf`). Keep every existing field name.
 - Save file and save code (`saveBlob`, `parseSave`): `{"game":"stray-to-stay-dog","version":1,"savedAt":ISO,"state":{…}}`. `parseSave` also accepts a bare state, fills missing keys from `newState`, then runs `migrate`. Files are named `stray-to-stay-dog-<name>-day<N>.json`. Inside the Claude viewer, saving uses the `downloads` capability and falls back to a copyable code.
 
+## Browser tests
+
+Playwright tests in `tests/`, each run at desktop and phone size (`npx playwright test games/dog/`):
+
+- `smoke.spec.js`: a fresh game through the intro, and an old save from before the newer fields loading.
+- `care.spec.js`: a baby's bottle and a grown dog's meal from the Care ring; water, cuddle and brush from the Care ring; a pad booth tap in the room.
+- `night.spec.js`: the bed menu ("Bedtime", "Not yet") and "Not yet" keeping the day; a bed tap at 0 energy and the next morning's needs and health against the `endDay` formulas.
+- `shop.spec.js`: buying the 5-meal bag, the treats jar and the cosy round bed at the shop; the 5-meal bag off ("Kitchen full") with 36 meals stored; the kitchen window's stock.
+- `puppies.spec.js`: birth with 2 and with 5 puppies, their sexes and different coats, and naming; the 3-month choice (sell, gift, keep); a household dog's night with food in the kitchen and with an empty kitchen (4 coins).
+- `surprises.spec.js`: the thunderstorm banner and its free answer; the first mission ("First meal") paying 10 coins.
+
+`helpers.js` holds the shared parts: `watchErrors`, `seed` (writes a save once), `fixRandom`, `saved`, `modalOpen`, `open` (loads the page and waits for the 3D room and its bed; it passes requests on 4 at a time and retries reset connections, because `python3 -m http.server` resets some when the room loads all its files at once), `itemPoint` and `tapItem` (project a piece of furniture to the screen and click it on the canvas), `openCareRing` (the "Tricks and care" button, then the Care tab), `adultSave` (a day-70 grown dog with every mission done and under 300 coins, so rewards do not change coins) and `dogNight` (the main dog's nightly formulas).
+
+- Randomness: `fixRandom(page, value)` replaces `Math.random` before the game loads. The default is 0.99, so no `chance()` roll fires (no sickness, pregnancy, room event or journal event), and a gift goes to "your cousin Sam". The birth test uses 0 for 2 puppies and 0.99 for 5.
+- The three.js wrapper: the game has no test hook. When a test loads the page, `steadyLoads` adds a short snippet to the end of `three.min.js` that wraps `THREE.WebGLRenderer`, so each `render(scene, camera)` call leaves the scene, camera and canvas on `window.__dogTest3d`. `tapItem` reads them to find furniture by `userData.item` and skips points where a dog or the floor is hit first. The wrapper only reads; it never changes state, and it is never written into `games/dog/`. Every test starts from a seeded save and acts through real clicks.
+
 ## Known gaps and ideas
 
 - Not tested on a real phone, a real trackpad pinch, or Safari gesture events; "Save to a file" with a real download is untested in the pane.
