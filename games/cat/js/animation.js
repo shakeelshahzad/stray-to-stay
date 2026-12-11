@@ -90,6 +90,7 @@ function tick(now){
   requestAnimationFrame(tick);
   if(!state||state.phase!=='home')return;
   const dt=Math.min(.05,(now-lastTick)/1000)||0;lastTick=now;
+  if(walk3){musicTick(dt);walkFrame(now);return;}
   const a=mom;anim=mom;
   if(reducedMotion){a.pose='sit';a.hop=0;a.queue=[];a.step=null;}
   else{if(!a.step&&!a.queue.length&&now>=a.idleAt)enqueue(randomSteps());runActor(a,now,dt);}
