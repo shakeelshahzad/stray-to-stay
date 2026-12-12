@@ -35,7 +35,7 @@ function renderLegacy(){
   if(s.litter){const ag=s.day-s.litter.born,left=PUP_DAYS-ag;chips.push(['rose',s.litter.kittens.length+' puppies, '+(ag===1?'1 day':ag+' days')+' old · decision in '+(left===1?'1 day':left+' days')]);}
   if(s.litter)chips.push([s.litter.clean<40?'bad':'','Nest '+(s.litter.clean<40?'needs tidying':'clean')]);
   if(s.litter)chips.push([s.litter.social>=60?'good':'','Puppies '+(s.litter.social>=60?'friendly':'still shy')]);
-  if(s.spayed)chips.push(['good','Spayed']);
+  if(s.spayed)chips.push(['good',s.sex==='boy'?'Neutered':'Spayed']);
   s.household.forEach(c=>chips.push(['lamp',c.name+' '+(c.sex==='girl'?'♀':'♂')+' lives here too']));
   {const tc=TOY_KEYS.filter(k=>s.toys[k]).length;if(tc)chips.push(['',tc+(tc===1?' toy':' toys')+' in the box']);const lowK=st==='baby'?s.kitchen.milk<2:s.kitchen.food<3;chips.push([lowK?'bad':'',st==='baby'?'Kitchen: '+s.kitchen.milk+' milk':'Kitchen: '+s.kitchen.food+' meals']);}
   $('#chips').innerHTML=chips.map(c=>'<span class="chip '+c[0]+'">'+esc(c[1])+'</span>').join('');
@@ -49,5 +49,5 @@ function renderLegacy(){
   $('#journal').innerHTML=s.log.slice(0,40).map(e=>'<li class="'+e.kind+'"><span>Day '+e.day+'</span><p>'+esc(e.text)+'</p></li>').join('');
 }
 $('#actions').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=ACTIONS.find(x=>x.id===b.getAttribute('data-action'));if(a)doAction(a);});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open')&&!laser&&!walk&&!strg&&!visit&&!bath&&!bedtime&&!(state.litter&&state.day-state.litter.born>=PUP_DAYS)&&state.phase!=='over'){closeModal();render();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open')&&!laser&&!walk&&!strg&&!visit&&!bath&&!bedtime&&!(state.litter&&state.day-state.litter.born>=PUP_DAYS)&&state.phase!=='over'&&!(state.deaths&&state.deaths.length)){closeModal();render();}});
 
