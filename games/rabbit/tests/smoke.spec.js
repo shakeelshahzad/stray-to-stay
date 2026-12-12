@@ -94,7 +94,7 @@ test('split files load, an old save and a pasted code load', async ({ page }) =>
   expect(await page.locator('script:not([src]):not([type="importmap"])').count()).toBe(0);
   expect(await page.locator('style').count()).toBe(0);
   expect(await page.locator('script[type="importmap"]').count()).toBe(1);
-  expect(await page.locator('script[src^="js/"]').count()).toBe(17);
+  expect(await page.locator('script[src^="js/"]').count()).toBe(18);
   // The six small helpers come from the one shared file at the repo root, and they are live.
   expect(await page.locator('script[src="../../shared/helpers.js"]').count()).toBe(1);
   expect(await page.evaluate(() => [typeof $, typeof clamp, typeof rnd, typeof chance, typeof esc, typeof shade]))
