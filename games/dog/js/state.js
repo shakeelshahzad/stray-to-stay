@@ -115,9 +115,15 @@ function newState(){
     vaccinated:false,sick:false,pregnant:null,litter:null,household:[],
     spayed:false,litters:0,cooldown:0,dayBond:0,log:[],
     neighbours:{},friendship:0,stringXP:0,room:{size:0,layout:{},rot:{}},missions:{},event:null,
-    clothes:{small:[],medium:[],large:[]}
+    clothes:{small:[],medium:[],large:[]},
+    sex:'girl',lifespan:rollLife(),bornDay:null,deaths:[]
   };
 }
+/* old age: every grown dog lives 300 to 400 days. A dog already past a fresh roll gets 10 more days. */
+function rollLife(){return 300+Math.floor(Math.random()*101);}
+function graceLife(age){const l=rollLife();return l<=age?age+10:l;}
+/* the main dog's age in days for old age: from day 1, or from her own birth day once a household dog took over */
+function mainAge(s){return s.bornDay!=null?s.day-s.bornDay:s.day;}
 /* Older saves kept food, milk and the tug rope in inv. Move them to the kitchen and the toy box. */
 function migrate(st){
   if(!st)return st;
@@ -127,6 +133,9 @@ function migrate(st){
   delete st.inv.food;delete st.inv.milk;delete st.inv.toys;
   if(typeof st.inv.treats!=='number')st.inv.treats=0;
   st.household=(st.household||[]).map(h=>Object.assign({},h,{name:h.name,fur:FURS[h.fur]?h.fur:'golden',sex:h.sex||(chance(.5)?'girl':'boy'),born:typeof h.born==='number'?h.born:st.day-60,look:h.look}));
+  if(!st.sex)st.sex='girl';if(st.bornDay===undefined)st.bornDay=null;if(!Array.isArray(st.deaths))st.deaths=[];
+  if(typeof st.lifespan!=='number')st.lifespan=graceLife(mainAge(st));
+  st.household.forEach(h=>{if(typeof h.lifespan!=='number')h.lifespan=graceLife(st.day-h.born);});
   if(st.litter){const L=st.litter;(L.kittens||[]).forEach((k,i)=>{if(!k.sex)k.sex=chance(.5)?'girl':'boy';if(!FURS[k.fur])k.fur=rnd(PUP_FURS);if(typeof k.bond!=='number')k.bond=0;if(!k.name)k.name=PUP_NAMES[(L.born+i*3)%PUP_NAMES.length];if(k.decision==='home')k.decision='';});}
   if(!st.neighbours)st.neighbours={};
   if(typeof st.music!=='boolean')st.music=true;
@@ -144,7 +153,9 @@ function migrate(st){
       rm.layout[k]=[+q[0].toFixed(3),+q[1].toFixed(3)];}}
   st.v=4;return st;
 }
-function ageMonths(s){if(s.__pupAge!==undefined)return Math.floor(s.__pupAge/DAYS_PER_MONTH);return 1+Math.floor((s.day-1)/DAYS_PER_MONTH);}
+/* the main dog's day count for her age; a promoted dog counts from her own birth day */
+function ageDay(s){return s.bornDay!=null?s.day-s.bornDay-4:s.day;}
+function ageMonths(s){if(s.__pupAge!==undefined)return Math.floor(s.__pupAge/DAYS_PER_MONTH);return 1+Math.floor((ageDay(s)-1)/DAYS_PER_MONTH);}
 function stageOf(s){if(s.__pupAge!==undefined){const a=s.__pupAge;return a<10?'baby':a<30?'kitten':a<60?'young':'adult';}const m=ageMonths(s);return m<2?'baby':m<6?'kitten':m<12?'young':'adult';}
 function ageText(s){
   if(s.__pupAge!==undefined&&s.__pupAge<5)return s.__pupAge+(s.__pupAge===1?' day':' days');

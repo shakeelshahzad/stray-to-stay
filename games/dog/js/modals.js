@@ -57,7 +57,7 @@ function openVet(){
      fx:()=>{s.sick=false;s.health=clamp(s.health+30);log('Dr. Mensah listens to '+s.name+"'s chest, checks her ears and teeth, and sends you home with a clean bill. 40 coins.");}},
     {k:'vax',name:'Puppy vaccine',sub:s.vaccinated?'Done.':st==='baby'?'From 2 months old.':'Protects her from the cough going round.',price:30,ok:!s.vaccinated&&st!=='baby',
      fx:()=>{s.vaccinated=true;missionEvent('vax');log(s.name+' gets her vaccine. One offended yelp, then a treat, then she forgives you. 30 coins.','good');}},
-    {k:'spay',name:'Spay',sub:s.spayed?'Done.':(st==='baby'||st==='kitten')?'From 6 months old.':s.pregnant?'Not while she is expecting.':s.litter?'Not while she is nursing.':'Permanent. No more litters, and fewer health risks for her.',price:80,
+    {k:'spay',name:s.sex==='boy'?'Neuter':'Spay',sub:s.spayed?'Done.':(st==='baby'||st==='kitten')?'From 6 months old.':s.pregnant?'Not while she is expecting.':s.litter?'Not while she is nursing.':'Permanent. No more litters, and fewer health risks for her.',price:80,
      ok:!s.spayed&&(st==='young'||st==='adult')&&!s.pregnant&&!s.litter,
      fx:()=>{s.spayed=true;s.health=clamp(s.health+10);log(s.name+' comes home from her spay groggy and wearing a cone she walks into every doorframe. In a week she is herself again, and there will be no more litters.','story');}}
   ];
@@ -116,7 +116,7 @@ function openDecision(){
   }
   function finish(){
     const kept=L.kittens.filter(k=>k.decision==='keep'),sold=L.kittens.filter(k=>k.decision==='sell'),gifted=L.kittens.filter(k=>k.decision==='gift');
-    kept.forEach(k=>s.household.push({name:k.name,fur:k.fur,sex:k.sex,born:L.born,look:k.look,stats:k.stats,bond:k.bond,vaccinated:!!k.vaccinated}));
+    kept.forEach(k=>s.household.push({name:k.name,fur:k.fur,sex:k.sex,born:L.born,look:k.look,stats:k.stats,bond:k.bond,vaccinated:!!k.vaccinated,lifespan:rollLife()}));
     if(sold.length){const total=sold.reduce((a,k)=>a+k.price,0);s.money+=total;log(sold.map(k=>k.name).join(', ')+' '+(sold.length===1?'goes to a new family. ':'go to new families. ')+total+' coins in all, and a promise of photos.','story');}
     gifted.forEach(k=>{const f=k.friend;let txt=f.text;const fs=15+giftBonus(k);s.friendship+=fs;
       if(f.gift==='food')s.kitchen.food=Math.min(KITCHEN_CAP,s.kitchen.food+8);
@@ -127,7 +127,7 @@ function openDecision(){
     if(kept.length)log(kept.map(k=>k.name).join(', ')+' '+(kept.length===1?'stays':'stay')+'. '+s.name+' pretends not to care and then washes '+(kept.length===1?(kept[0].sex==='girl'?'her':'his'):'all their')+' ears.','story');
     s.litter=null;s.cooldown=12;anim.care=null;sel='main';missionEvent('litter');
     log('Dr. Mensah mentions, gently, that '+s.name+' can be spayed whenever you are ready. Or not. It is your call.');
-    closeModal();render();save();
+    closeModal();render();save();openDeath();
   }
   draw();
 }
