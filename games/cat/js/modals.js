@@ -2,7 +2,7 @@
 /* Pop-up windows, the laser mini-game and the intro screen. */
 /* ---------- modals ---------- */
 let modalHandlers={},lockModal=false;
-function openModal(html,handlers,opts){modalHandlers=handlers||{};lockModal=!!(opts&&opts.lock);$('#modalBox').classList.toggle('wide',/id="(walkStage|strStage|playStage)"/.test(html));$('#modalBox').innerHTML=himify(html);$('#modal').classList.add('open');const b=$('#modalBox button');if(b)b.focus();}
+function openModal(html,handlers,opts){modalHandlers=handlers||{};lockModal=!!(opts&&opts.lock);$('#modalBox').classList.toggle('wide',/id="(walkStage|strStage|playStage|bathStage)"/.test(html));$('#modalBox').innerHTML=himify(html);$('#modal').classList.add('open');const b=$('#modalBox button');if(b)b.focus();}
 function closeModal(){subj=null;$('#modal').classList.remove('open');$('#modalBox').innerHTML='';modalHandlers={};lockModal=false;}
 $('#modalBox').addEventListener('click',e=>{
   const el=e.target.closest('[data-do]');if(!el)return;
@@ -109,7 +109,7 @@ function openAdoption(){
     if(keep.length)log(keep.map(k=>k.name).join(', ')+' '+(keep.length===1?'stays':'stay')+'. '+s.name+' pretends not to care and then washes '+(keep.length===1?'their':'all their')+' ears.','story');
     s.litter=null;s.cooldown=12;mom.kits=[];
     log('Dr. Mensah mentions, gently, that '+s.name+' can be spayed whenever you are ready. Or not. It is your call.');
-    closeModal();render();save();
+    closeModal();render();save();openDeath();
   }
   draw();
 }

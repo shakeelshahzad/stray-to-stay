@@ -65,12 +65,19 @@ function newState(){
     spayed:false,litters:0,cooldown:0,dayBond:0,log:[],
     pantry:0,toys:[],friends:0,catches:0,giftThanks:0,
     layout:{},roomSize:0,missions:{},counts:{},event:null,music:false,
-    clothes:{small:[],medium:[],large:[]}
+    clothes:{small:[],medium:[],large:[]},
+    lifespan:rollLife(),bornDay:null,sex:'f',deaths:[]
   };
 }
+/* Every cat lives 300 to 400 days, picked once. A cat already that old gets 10 more days, so an update never takes a cat overnight. */
+function rollLife(){return 300+Math.floor(Math.random()*101);}
+function graceLife(age){const l=rollLife();return age>=l?age+10:l;}
+/* The main cat's age in days: the day count, or days since her own birth once a kept cat has taken over. */
+function mainAge(st){return st.bornDay!=null?st.day-st.bornDay:st.day;}
 /* Fill in anything an older save does not have. Old food tins move into the new kitchen. */
 function migrate(st){
   if(st.pantry===undefined){st.pantry=(st.inv&&st.inv.food)||0;if(st.inv)st.inv.food=0;}
+  if(st.lifespan===undefined)st.lifespan=graceLife(mainAge(st));
   const base=newState();for(const k in base)if(st[k]===undefined)st[k]=base[k];
   if(!Array.isArray(st.toys))st.toys=[];
   if(!FURS[st.fur])st.fur='grey';
@@ -82,7 +89,7 @@ function migrate(st){
   allCats(st).forEach(c=>{const o=c.look&&c.look.outfit,a=o&&st.clothes[catSize(st,c)];if(a&&a.indexOf(o.kind)<0)a.push(o.kind);});
   return st;
 }
-function fixHH(c,i,st){st=st||state;if(!c.sex)c.sex=chance(.5)?'f':'m';if(!FURS[c.fur])c.fur=rnd(FUR_KEYS);if(c.born===undefined)c.born=st.day-90;
+function fixHH(c,i,st){st=st||state;if(!c.sex)c.sex=chance(.5)?'f':'m';if(!FURS[c.fur])c.fur=rnd(FUR_KEYS);if(c.born===undefined)c.born=st.day-90;if(c.lifespan===undefined)c.lifespan=graceLife(st.day-c.born);
   if(!c.st)c.st={food:70,water:70,fun:60,clean:70,bond:40,health:90};const t=c.st;['food','water','fun','clean','bond'].forEach(k=>{if(t[k]===undefined)t[k]=60;});if(t.health===undefined)t.health=90;}
 function petChips(s){
   syncKits();syncHH();const list=actorList();if(list.length<2)return '';
@@ -94,13 +101,15 @@ function hhStage(c){return stageOf({day:state.day-c.born-4});}
 const SIZE_KEYS=['small','medium','large'],SIZE_LABEL={small:'Small',medium:'Medium',large:'Large'};
 function sizeOf(stage){return stage==='adult'?'large':stage==='young'?'medium':'small';}
 /* The size of the main cat (st itself), a kitten or a household cat, read from st so it works inside migrate. */
-function catSize(st,c){return sizeOf(stageOf({day:c===st?st.day:c.born!==undefined?st.day-c.born-4:st.day-st.litter.born-4}));}
+function catSize(st,c){return sizeOf(stageOf({day:c===st?ageDay(st):c.born!==undefined?st.day-c.born-4:st.day-st.litter.born-4}));}
 function allCats(st){return [st].concat(st.litter?st.litter.kittens:[],st.household||[]);}
 function newKitStats(){return {food:70,water:70,fun:50,clean:70,bond:15};}
 function fixKitten(k,i,st){if(!k.sex)k.sex=chance(.5)?'f':'m';if(!FURS[k.fur])k.fur=rnd(FUR_KEYS);if(!k.st)k.st=newKitStats();if(k.st.water===undefined)k.st.water=70;if(!k.name)k.name=KITTEN_NAMES[((st||state).day+i*3)%KITTEN_NAMES.length];}
 function sexLabel(k){return k.sex==='m'?'boy \u2642':'girl \u2640';}
 function kitAgeText(d){if(d<=0)return 'newborn';if(d<DAYS_PER_MONTH){const w=Math.max(1,Math.round(d*4/DAYS_PER_MONTH));return w+(w===1?' week':' weeks')+' old';}const m=Math.floor(d/DAYS_PER_MONTH);return m+(m===1?' month':' months')+' old';}
-function ageMonths(s){return 1+Math.floor((s.day-1)/DAYS_PER_MONTH);}
+/* The day number a stage is read from. A promoted main cat counts like a household cat: days since birth, minus 4. */
+function ageDay(s){return s.bornDay!=null?s.day-s.bornDay-4:s.day;}
+function ageMonths(s){return 1+Math.floor((ageDay(s)-1)/DAYS_PER_MONTH);}
 function stageOf(s){const m=ageMonths(s);return m<2?'baby':m<6?'kitten':m<12?'young':'adult';}
 function ageText(s){
   const m=ageMonths(s);
@@ -115,9 +124,10 @@ function chapterOf(s){
   const st=stageOf(s);
   return {baby:'Chapter 1 · The rainy night',kitten:'Chapter 2 · Growing pains',young:'Chapter 3 · Her own cat',adult:'Chapter 4 · Window season'}[st];
 }
-function subjMale(){try{const k=subjKit();return !!(k&&k.sex==='m');}catch(e){return false;}}
+function subjMale(){try{const k=subjKit();return k?k.sex==='m':!!(state&&state.sex==='m');}catch(e){return false;}}
 function himify(t){if(!subjMale())return t;return t.replace(/\bherself\b/g,'himself').replace(/\bShe\b/g,'He').replace(/\bshe\b/g,'he').replace(/\bHer\b/g,'His').replace(/\bher\b(?=( first| from|[.,!?]))/g,'him').replace(/\bher\b/g,'his');}
-function log(text,kind){text=himify(text);state.log.unshift({day:state.day,text:text,kind:kind||''});if(state.log.length>120)state.log.length=120;}
+/* own: the text already has the right pronouns for the cat it is about, so himify leaves it alone */
+function log(text,kind,own){if(!own)text=himify(text);state.log.unshift({day:state.day,text:text,kind:kind||''});if(state.log.length>120)state.log.length=120;}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch(e){}}
 function load(){try{const r=localStorage.getItem(SAVE_KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
 let toastT=null;

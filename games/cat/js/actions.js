@@ -24,7 +24,8 @@ const ACTIONS=[
    run:s=>{s.litter.social=clamp(s.litter.social+18);log('You hold each kitten for a minute. They squeak, then settle, then fall asleep in your palm.');}},
   {id:'string',ap:1,label:'Ball on a string',sub:'Mini-game. Dangle it and she leaps for it',can:()=>true,run:()=>{openString();return 'defer';}},
   {id:'neighbours',ap:1,label:'Visit the neighbours',sub:'A playdate with their cat. Fun +20',can:()=>true,run:()=>{openNeighbours();return 'defer';}},
-  {id:'walk',ap:1,label:'Take her for a walk',sub:'A short stroll outside. Fun +25, trust +5',can:()=>true,run:()=>{openWalk();return 'defer';}},
+  {id:'walk',ap:1,label:'Take her for a walk',sub:'A short stroll outside. Fun +25, trust +5',can:()=>true,run:()=>{if(stageOf(subView())==='baby'){openWalk();return 'defer';}openWalk3();return 'walk3';}},
+  {id:'bath',ap:1,label:'Bath time',sub:'Wash, dry and wrap. Clean up to +40',can:()=>true,run:()=>{openBath();return 'defer';}},
   {id:'work',ap:2,label:'Work a shift',sub:'+25 coins',can:()=>true,run:s=>{s.money+=25;log('A shift at the café. '+s.name+' watches the door until you are back.');}},
   {id:'vet',ap:1,label:'Visit the vet',sub:'Check-up, vaccine, spay',can:()=>true,run:()=>{openVet();return 'defer';}},
   {id:'wardrobe',ap:0,label:'Wardrobe',sub:'Free collars and tags. Outfits from the shop',can:()=>true,run:()=>{openWardrobeList();return 'defer';}},
@@ -34,7 +35,8 @@ function doAction(a){
   const s=state;if(s.phase!=='home')return;
   if(a.can&&!a.can(s)){toast(a.why?a.why(s):'Not possible right now.');return;}
   if(s.ap<a.ap){toast('Not enough energy left today. Time for sleep.');return;}
-  const r=a.run(s);bump(a.id);
+  const r=a.run(s);if(r==='walk3')return;/* the 3D walk counts and pays only once she is home */
+  bump(a.id);
   if(r!=='defer'){s.ap-=a.ap;render();save();cueFor(a.id);return;}
   render();save();
 }
@@ -75,8 +77,9 @@ function endDay(){
     t.health=clamp(t.health+(t.food>=40&&t.water>=40?4:(t.food<20||t.water<20)?-5:0),25,100);});
   if(s.giftThanks>0&&chance(.5)){s.giftThanks--;s.inv.treats+=3;s.friends=(s.friends||0)+2;log('A thank-you parcel from the friend who took one of the kittens: three treats and a photo of the kitten asleep in a sock drawer.','good');}
   s.day++;s.ap=s.apMax;s.dayBond=0;s.dayPlay=0;
+  oldAgeNight();
   allCats(s).forEach(c=>{const o=c.look&&c.look.outfit;if(!o||s.clothes[catSize(s,c)].indexOf(o.kind)>-1)return;c.look.outfit=null;
-    log((c===s?n:c.name)+' has outgrown '+(c.sex==='m'?'his':'her')+' '+(OUTFITS[o.kind]||o.kind).toLowerCase()+'. It is folded away for a smaller cat.');});
+    log((c===s?n:c.name)+' has outgrown '+((c===s?s.sex:c.sex)==='m'?'his':'her')+' '+(OUTFITS[o.kind]||o.kind).toLowerCase()+'. It is folded away for a smaller cat.','',true);});
   if(s.cooldown>0)s.cooldown--;
   const newSt=stageOf(s);
   if(newSt!==st&&STAGE_TEXT[newSt])log(STAGE_TEXT[newSt](n),'story');
@@ -85,16 +88,17 @@ function endDay(){
   if(s.pregnant&&s.day-s.pregnant.since>=GESTATION){birth();}
   else if(s.pregnant){const left=GESTATION-(s.day-s.pregnant.since);if(left===5||left===1)log(n+' is nesting in the wardrobe. About '+(left===1?'a day':'a week')+' to go.','story');}
   if(s.litter&&s.day-s.litter.born>=KITTEN_DECIDE){if(!s.litter.raised){s.litter.raised=true;bump('raised');}s.health<=0?gameOver():openAdoption();render();save();return;}
-  if(!s.pregnant&&!s.litter&&!s.spayed&&newSt==='adult'&&s.cooldown<=0&&s.stats.bond>=50&&chance(.25)){
+  if(s.sex!=='m'&&!s.pregnant&&!s.litter&&!s.spayed&&newSt==='adult'&&s.cooldown<=0&&s.stats.bond>=50&&chance(.25)){
     s.pregnant={since:s.day};
     log('A big grey tomcat has been lingering by the fence, and '+n+' has been singing at the window at night. The vet confirms it: kittens are on the way, in about two months.','story');
   }
   const pool=EVENTS.filter(e=>!e.stage||e.stage===newSt);
   if(chance(.5)){const tot=pool.reduce((a,e)=>a+e.w,0);let r=Math.random()*tot;for(const e of pool){r-=e.w;if(r<=0){e.fx(s);log(e.text(n));break;}}}
   if(s.health<=0){gameOver();return;}
+  if(!s.pregnant&&!s.litter&&mainAge(s)>=s.lifespan){s.deaths.push({name:s.name,age:ageText(s),main:true});render();save();openDeath();return;}
   if(s.health<30)log(n+' looks thin and listless. She needs real care today.','bad');
   maybeEvent();
-  render();save();
+  render();save();openDeath();
   anim.x=CATSPOT.bed.x;anim.y=CATSPOT.bed.y;
   enqueue([{t:'wait',ms:3500,pose:'sleep'}],{interrupt:true});
 }
@@ -120,8 +124,51 @@ function openNaming(){
     for(let i=0;i<L.kittens.length;i++){const v=$('#kn'+i).value.trim();if(!v){toast('Kitten '+(i+1)+' needs a name.');$('#kn'+i).focus();return;}}
     L.kittens.forEach((k,i)=>{k.name=$('#kn'+i).value.trim().slice(0,14);});L.named=true;
     log('The kittens have names: '+L.kittens.map(k=>k.name+' ('+(k.sex==='m'?'boy':'girl')+')').join(', ')+'.','story');
-    closeModal();render();save();SFX.kits();
+    closeModal();render();save();SFX.kits();openDeath();
   }},{lock:true});
+}
+/* ---------- old age ---------- */
+/* After s.day++: household cats at or past their lifespan leave the room tonight; the pop-ups show in the morning. */
+function oldAgeNight(){
+  const s=state,gone=s.household.filter(c=>s.day-c.born>=c.lifespan);if(!gone.length)return;
+  gone.forEach(c=>s.deaths.push({name:c.name,age:ageText({day:s.day-c.born-4}),main:false}));
+  s.household=s.household.filter(c=>gone.indexOf(c)<0);mom.hh=[];selA=null;R3.key='';
+}
+/* Shows the oldest unanswered death, unless another pop-up (naming, the 3-month choice) is open; that one calls back here when it closes. */
+function openDeath(){
+  const s=state,d=s.deaths&&s.deaths[0];if(!d||s.phase!=='home'||$('#modal').classList.contains('open'))return;
+  if(d.heir){openHeir();return;}
+  const n=esc(d.name);
+  openModal('<h2>Goodbye, '+n+'</h2><p>'+n+' had a long and happy life with you. Last night, curled up warm in bed, '+n+' passed away peacefully in their sleep, of old age. '+n+' was very loved.</p><p>How would you like to say goodbye?</p><div class="row"><button class="btn primary" data-do="grave">Dig a grave</button><button class="btn" data-do="away">Throw it away</button></div>',
+    {grave:()=>{log('You dug a little grave in a sunny spot in the garden for '+d.name+'. '+d.name+' was '+d.age+' old.','story',true);deathDone(d);},
+     away:()=>{log('You said a quiet goodbye to '+d.name+'.','',true);deathDone(d);}},{lock:true});
+}
+function deathDone(d){
+  const s=state;closeModal();
+  if(!d.main){s.deaths.shift();render();save();openDeath();return;}
+  if(s.household.length){d.heir=true;save();openHeir();return;}
+  s.deaths=[];s.phase='over';save();
+  openModal('<h2>Thank you</h2><p>Thank you for giving '+esc(d.name)+' such a warm and loving home, all the way to the very end.</p><div class="row"><button class="btn primary" data-do="restart">Start over</button></div>',{restart:()=>{state=newState();closeModal();render();save();}},{lock:true});
+}
+/* After the main cat dies: a household cat becomes the main cat, or the player starts over. */
+function openHeir(){
+  const s=state;
+  let html='<h2>Who will be the cat of the house?</h2><p>The house feels quiet. Choose one of your cats to take the lead, or start a new story.</p><div class="row">';
+  s.household.forEach((c,i)=>{html+='<button class="btn primary" data-do="heir'+i+'">'+esc(c.name)+'</button>';});
+  html+='<button class="btn" data-do="restart">Start over</button></div>';
+  const h={restart:()=>{state=newState();closeModal();render();save();}};
+  s.household.forEach((c,i)=>{h['heir'+i]=()=>promote(i);});
+  openModal(html,h,{lock:true});
+}
+function promote(i){
+  const s=state,c=s.household[i],t=c.st;
+  s.name=c.name;s.fur=c.fur;s.sex=c.sex||'f';s.look=c.look||null;s.vaccinated=!!c.vaccinated;s.spayed=!!c.spayed;s.sick=!!c.sick;
+  s.stats={food:t.food,water:t.water,fun:t.fun,clean:t.clean,bond:t.bond};s.health=t.health;s.lifespan=c.lifespan;s.bornDay=c.born;
+  s.pregnant=null;s.litters=0;s.cooldown=0;
+  s.household.splice(i,1);s.deaths.shift();
+  R3.key='';mom.hh=[];selA=mom;
+  log(c.name+' is the cat of the house now.','story',true);
+  closeModal();render();save();openDeath();
 }
 function gameOver(){
   const s=state;s.phase='over';save();
