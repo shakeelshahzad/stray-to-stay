@@ -59,7 +59,7 @@ const FEVENTS={
     win:s=>{s.money+=6;return 'The hen goes back, grumbling, and leaves an egg. You sell it at the gate: 6 coins.';},
     lose:s=>'The hen wandered back by herself at dusk.'}
 };
-function maybeEvent(when){const s=state;if(!s||s.phase!=='home'||(s.event&&!s.event.done&&s.event.day===s.day)||(s.event&&s.event.day===s.day))return;
+function maybeEvent(when){const s=state;if(!s||walk3||s.phase!=='home'||(s.event&&!s.event.done&&s.event.day===s.day)||(s.event&&s.event.day===s.day))return;
   if(!chance(when==='morning'?.4:.25))return;
   const ids=Object.keys(FEVENTS).filter(k=>FEVENTS[k].ok(s));const id=rnd(ids);if(!id)return;
   s.event={id:id,day:s.day,done:false};
