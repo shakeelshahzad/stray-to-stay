@@ -96,6 +96,7 @@ function houseCare(i,what){
   const n=h.name,boy=h.sex==='buck';
   if(what==='ward'){openWardrobe({kind:'house',i:i});return;}
   if(what==='vet'){openHouseVet(i);return;}
+  if(what==='sell'){openHouseSell(i);return;}
   const game={walk:openExplore,visit:openVisit,string:openString,clover:openClover,bath:openBath}[what];
   if(game){if(s.ap<1){toast('Not enough energy left today.');return;}PLAY={h:i};game();return;}
   const cost=what==='pet'||what==='treat'?0:1;if(s.ap<cost){toast('Not enough energy left today. Tap the hutch to go to bed.');return;}
