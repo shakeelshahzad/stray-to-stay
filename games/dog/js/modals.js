@@ -2,7 +2,7 @@
 /* Pop-up windows, the treat mini-game and the intro screen. */
 /* ---------- modals ---------- */
 let modalHandlers={};
-function openModal(html,handlers){html=subjSex()==='boy'?html.replace(/(<span class="sex[^"]*">[^<]*<\/span>)|>([^<]+)(?=<)/g,(m,keep,x)=>keep?keep:'>'+forSex(x,'boy')):html;clearTimeout(G3.endT);closeRing();closeDogMenu();modalHandlers=handlers||{};$('#modalBox').classList.toggle('wide',/id="(walkStage|strStage|visitStage)"/.test(html));$('#modalBox').innerHTML=html;$('#modal').classList.add('open');const b=$('#modalBox button');if(b)b.focus();}
+function openModal(html,handlers){html=subjSex()==='boy'?html.replace(/(<span class="sex[^"]*">[^<]*<\/span>)|>([^<]+)(?=<)/g,(m,keep,x)=>keep?keep:'>'+forSex(x,'boy')):html;clearTimeout(G3.endT);closeRing();closeDogMenu();modalHandlers=handlers||{};$('#modalBox').classList.toggle('wide',/id="(walkStage|strStage|visitStage|bathStage)"/.test(html));$('#modalBox').innerHTML=html;$('#modal').classList.add('open');const b=$('#modalBox button');if(b)b.focus();}
 function closeModal(){$('#modal').classList.remove('open');$('#modalBox').innerHTML='';modalHandlers={};if(state&&state.__real){clearTimeout(G3.endT);G3.endT=setTimeout(endSubject,0);}}
 $('#modalBox').addEventListener('click',e=>{
   const el=e.target.closest('[data-do]');if(!el)return;

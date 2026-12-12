@@ -192,6 +192,18 @@ textarea.code{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min
 @keyframes dust{from{opacity:.85;transform:scale(.3)}to{opacity:0;transform:scale(1.8)}}
 #strStage svg,#visitStage svg{width:100%;height:auto;display:block;border-radius:12px;touch-action:none;user-select:none}
 #strStage svg{cursor:grab}
+#bathStage svg{width:100%;height:auto;display:block;border-radius:12px}
+.bathtools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.bathtools .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:14px;font-weight:600}
+.bathtools .btn i{font-style:normal;font-size:22px;line-height:1}
+.btn.suggest{border-color:var(--lamp);animation:bglow 1.3s ease-in-out infinite}
+@keyframes bglow{0%,100%{box-shadow:0 0 0 2px var(--lamp)}50%{box-shadow:0 0 0 3px var(--lamp),0 0 16px rgba(243,179,84,.8)}}
+.bfall{animation:bfall .9s ease-in forwards;opacity:0}
+@keyframes bfall{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(80px)}}
+.brise{animation:brise 1.4s ease-out forwards;opacity:0}
+@keyframes brise{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-50px)}}
+.bwind{animation:bwind 1s ease-out forwards;opacity:0}
+@keyframes bwind{0%{opacity:0;transform:translateX(0)}30%{opacity:.9}100%{opacity:0;transform:translateX(-90px)}}
 .sex{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:6px;white-space:nowrap}
 .sex.girl{background:rgba(236,143,159,.18);color:var(--rose)}
 .sex.boy{background:rgba(127,176,230,.18);color:var(--sky)}
