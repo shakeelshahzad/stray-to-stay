@@ -56,6 +56,7 @@ Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `age
 - `selInfo` ids: `main`, `p:<i>` (puppy), `h:<i>` (household dog). `selectDog(id, openIt)`, `openRing`, `ringItems`, `ringDo`, `renderHUD` (chips in `#picker`).
 - Tabs: Tricks, Care, Out (walk, neighbours, vet, the two mini-games, bath). Every dog gets every tab; puppies get age reasons.
 - Tapping a chip selects that dog and opens its ring. Puppy chips glow (`.pk.nudge`) until the first puppy is selected (`pupTapped`). A one-time toast (`pupHint`) says "Tap a puppy, or its name below, to care for it."
+- The needs strip (`#needs`) follows the selected dog. While the ring is open, `hudTick` lifts it above the ring's top button (the radius is kept in `#ring` `data-r`), so no ring button covers it. On a phone it is hidden while the ring is open.
 - 3D taps: `pick3D` → `dogUnderRay` (radius `.42+.3*scale`, so small puppies are easy to hit). Mouse hover shows a white ring (`hover3D`, `G3.hovRing`).
 - Check: with a litter, tap a puppy chip → its ring opens; hover a puppy in 3D → white ring and a pointer cursor.
 
