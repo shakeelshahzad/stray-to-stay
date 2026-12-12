@@ -74,7 +74,7 @@ function openVet(){
     {k:'kits',name:'Kit health check',sub:!L?'':L.checked?'Done. All kits checked.':age<3?'From 3 days old.':'Weighs every kit and checks eyes, ears and bellies.',price:25,show:!!L,ok:!!L&&!L.checked&&age>=3,
      fx:()=>{L.checked=true;L.health=clamp(L.health+25);L.runtStr=clamp(L.runtStr+15);const does=L.kittens.filter(k=>k.sex==='doe').length;log('Dr. Adeyemi weighs each kit in a kitchen scale and checks eyes, ears and bellies. '+does+' '+(does===1?'doe':'does')+' and '+(L.kittens.length-does)+' '+(L.kittens.length-does===1?'buck':'bucks')+', all healthy. The smallest gets a vitamin drop. 25 coins.','good');}},
     {k:'spay',name:'Spay',sub:s.spayed?'Done.':(st==='kit'||st==='junior')?'From 4 months old.':s.pregnant?'Not while she is expecting.':s.litter?'Not while she is nursing.':'Permanent. No more litters, and a longer, healthier life for her.',price:80,
-     ok:!s.spayed&&(st==='young'||st==='adult')&&!s.pregnant&&!s.litter,
+     ok:!s.spayed&&(st==='young'||st==='adult')&&!s.pregnant&&!s.litter,show:s.bornDay==null,
      fx:()=>{s.spayed=true;s.health=clamp(s.health+10);log(s.name+' comes home from her spay sleepy and wearing a soft little vest so she cannot nibble the stitches. In a week she is binkying again, and there will be no more litters.','story');}}
   ].filter(sv=>sv.show===undefined||sv.show);
   const h={};
@@ -105,7 +105,7 @@ function birth(){
   kits.forEach((k,i)=>{html+='<div class="pup-card"><svg viewBox="-46 -6 86 58" aria-hidden="true">'+beanSVG(i,k.fur)+'</svg><div>'+sexBadge(k.sex)+(i===s.litter.runt?'<span class="tag">The smallest</span>':'')+'<small style="display:block;color:var(--muted)">Coat: '+FURS[k.fur].label+'</small><input type="text" id="bn'+i+'" maxlength="14" placeholder="'+esc(k.sug)+'" aria-label="Name for kit '+(i+1)+'"></div></div>';});
   html+='<p class="stagenote">'+(nest>=2?'The deep nest you helped build is warm and dry. A good start. ':'The nest is thin. Keeping it clean and warm will matter. ')+'For the first weeks they need a clean nest, a well-fed mother and gentle hands, and the smallest needs top-up feeds. They are weaned at two months. At three months you decide where each one goes.</p><div class="row"><button class="btn primary" data-do="names">Welcome them</button></div>';
   openModal(html,{names:()=>{kits.forEach((k,i)=>{const el=$('#bn'+i);k.name=((el&&el.value||'').trim()||k.sug).slice(0,14);delete k.sug;});
-    log('Their names: '+kits.map(k=>k.name+(k.sex==='doe'?' ♀':' ♂')).join(', ')+'.','good');closeModal();render();save();SFX.kitSqueak();}});
+    log('Their names: '+kits.map(k=>k.name+(k.sex==='doe'?' ♀':' ♂')).join(', ')+'.','good');closeModal();render();save();SFX.kitSqueak();openDeath();}});
   SFX.kitSqueak();
 }
 function kitPrice(L,i){return Math.round(18+L.health*.14+L.social*.18+(L.kittens[i].bond||0)*.12+(i===L.runt?(L.runtStr>=70?2:-6):0));}
@@ -154,14 +154,14 @@ function openKitDecision(){
   }
   function finish(){
     const kept=L.kittens.filter(k=>k.decision==='keep'),sold=L.kittens.filter(k=>k.decision==='sell'),gifts=L.kittens.filter(k=>k.decision==='gift');
-    kept.forEach(k=>s.household.push({name:k.name,fur:k.fur,sex:k.sex,born:L.born}));
+    kept.forEach(k=>s.household.push({name:k.name,fur:k.fur,sex:k.sex,born:L.born,lifespan:rollLife()}));
     if(sold.length){const tot=sold.reduce((a,k)=>a+k.price,0);s.money+=tot;log(sold.map(k=>k.name).join(', ')+' '+(sold.length===1?'goes':'go')+' to families from the feed store noticeboard. '+tot+' coins, and a photo of '+sold[0].name+' asleep in a child\'s jumper.','story');}
     gifts.forEach(k=>{const nb=NEIGHBOURS[k.to];s.friends[k.to]=(s.friends[k.to]||0)+25;nb.gift(s);log(k.name+' goes to '+nb.who+' at '+nb.place+', as a gift and a friend for '+nb.rabbit+'. '+nb.thanks,'good');});
     if(kept.length)log(kept.map(k=>k.name).join(', ')+' '+(kept.length===1?'stays':'stay')+' on the farm. '+s.name+' pretends not to care and then washes '+(kept.length===1?'their':'all their')+' ears.','story');
     if(L.runtStr>=70)log('The smallest kit, the one you fed by dropper, is now the first to the hay and the last to bed.','good');
     s.litter=null;s.cooldown=6;kitAg=[];
     log('Dr. Adeyemi mentions, gently, that '+s.name+' can be spayed whenever you are ready. Otherwise there will be more kits, and soon. It is your call.');
-    closeModal();render();save();
+    closeModal();render();save();openDeath();
   }
   draw();
 }

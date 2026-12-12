@@ -36,7 +36,7 @@ function goToBed(){
       {t:'fn',fn:()=>{sleeping=false;veil(false);endDay();}}]);
     kitAg.concat(houseAg).forEach(k=>enqueueA(k,[{t:'wait',ms:5200,pose:'sleep'}],{interrupt:true}));
   };
-  if(s.ap>0)openModal('<h2>Bedtime?</h2><p>You still have '+s.ap+' energy left today. If you put '+esc(s.name)+' to bed now, the night passes and a new day starts.</p><div class="row"><button class="btn primary" data-do="yes">Put her to bed</button><button class="btn" data-do="close">Not yet</button></div>',{yes:run});
+  if(s.ap>0)openModal('<h2>Bedtime?</h2><p>You still have '+s.ap+' energy left today. If you put '+esc(s.name)+' to bed now, the night passes and a new day starts.</p><div class="row"><button class="btn primary" data-do="yes">'+forMain('Put her to bed')+'</button><button class="btn" data-do="close">Not yet</button></div>',{yes:run});
   else run();
 }
 function itemTap(id,el){
@@ -104,8 +104,8 @@ function houseCare(i,what){
     case 'pet':if(h.petDay!==s.day){h.petDay=s.day;h.bond=clamp(h.bond+3);}break;
     case 'feed':if(!s.inv.food){toast('The feed shed is out of hay.');return;}s.inv.food--;h.food=clamp(h.food+40);h.bond=clamp(h.bond+2);log('A pile of fresh hay for '+n+', who eats it with a steady crunch.');break;
     case 'water':h.water=clamp(h.water+45);h.bond=clamp(h.bond+1);log('Fresh water for '+n+'.');break;
-    case 'brush':h.clean=clamp(h.clean+30);h.bond=clamp(h.bond+2);log('You brush '+n+'. '+(boy?'He':'She')+' leans into the brush and half closes '+(boy?'his':'her')+' eyes.');break;
-    case 'cuddle':h.bond=clamp(h.bond+8);h.fun=clamp(h.fun+6);log('You sit in the grass with '+n+' until '+(boy?'he':'she')+' flops against your leg.');break;
+    case 'brush':h.clean=clamp(h.clean+30);h.bond=clamp(h.bond+2);log('You brush '+n+'. '+(boy?'He':'She')+' leans into the brush and half closes '+(boy?'his':'her')+' eyes.','',true);break;
+    case 'cuddle':h.bond=clamp(h.bond+8);h.fun=clamp(h.fun+6);log('You sit in the grass with '+n+' until '+(boy?'he':'she')+' flops against your leg.','',true);break;
     case 'treat':if(!s.inv.treats){toast('No treats left.');return;}s.inv.treats--;h.food=clamp(h.food+8);h.bond=clamp(h.bond+5);log(n+' takes a dried apple slice and hops off to eat it in private.');break;
     case 'play':h.fun=clamp(h.fun+25);h.bond=clamp(h.bond+4);log('Playtime with '+n+'. Zoomies round the yard and a binky at the end.');break;
     default:return;
@@ -177,8 +177,8 @@ function kitCare(i,what){
       else{if(!s.inv.milk){toast('The feed shed has no kit milk.');return;}s.inv.milk--;if(i===L.runt){L.runtStr=clamp(L.runtStr+20);L.runtFed=true;}log(n+' drinks from the bottle, ears back, paws on your fingers.');}
       k.food=clamp(k.food+40);k.bond=clamp(k.bond+3);L.health=clamp(L.health+3);break;
     case 'kplay':k.fun=clamp(k.fun+25);k.bond=clamp(k.bond+4);L.social=clamp(L.social+6);log('Playtime with '+n+'. Zoomies, a binky, and a very proud sit-down.');break;
-    case 'kbrush':k.clean=clamp(k.clean+30);k.bond=clamp(k.bond+2);L.social=clamp(L.social+3);log('You brush '+n+' with a soft toothbrush. '+(k.sex==='doe'?'She':'He')+' falls half asleep.');break;
-    case 'kcuddle':k.bond=clamp(k.bond+8);k.fun=clamp(k.fun+6);L.social=clamp(L.social+8);log('You hold '+n+' against your chest until '+(k.sex==='doe'?'her':'his')+' heartbeat slows and '+(k.sex==='doe'?'she':'he')+' sighs.');break;
+    case 'kbrush':k.clean=clamp(k.clean+30);k.bond=clamp(k.bond+2);L.social=clamp(L.social+3);log('You brush '+n+' with a soft toothbrush. '+(k.sex==='doe'?'She':'He')+' falls half asleep.','',true);break;
+    case 'kcuddle':k.bond=clamp(k.bond+8);k.fun=clamp(k.fun+6);L.social=clamp(L.social+8);log('You hold '+n+' against your chest until '+(k.sex==='doe'?'her':'his')+' heartbeat slows and '+(k.sex==='doe'?'she':'he')+' sighs.','',true);break;
     case 'ktreat':s.inv.treats--;k.food=clamp(k.food+8);k.bond=clamp(k.bond+5);log(n+' gets a crumb of dried apple and hops off to eat it in secret.');break;
     case 'kwater':k.water=clamp((k.water||50)+45);k.bond=clamp(k.bond+1);log('A shallow dish of fresh water just for '+n+'.');break;
   }

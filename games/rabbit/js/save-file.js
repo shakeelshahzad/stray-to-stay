@@ -24,7 +24,7 @@ function parseSave(text){
   if(obj&&obj.game&&obj.game!=='stray-to-stay-rabbit')return null;
   const st=obj&&obj.game==='stray-to-stay-rabbit'&&obj.state?obj.state:(obj&&obj.day&&obj.stats?obj:null);
   if(!st||typeof st.day!=='number'||!st.stats||!st.inv)return null;
-  const base=newState();for(const k in base)if(st[k]===undefined)st[k]=base[k];
+  const base=newState();for(const k in base)if(st[k]===undefined&&k!=='lifespan')st[k]=base[k];
   fixState(st);
   if(!FURS[st.fur])st.fur='agouti';
   return st;
@@ -32,7 +32,7 @@ function parseSave(text){
 function loadFromText(text){
   const st=parseSave(text);
   if(!st){toast('That is not a Stray to Stay: Rabbit save file.');return;}
-  const apply=()=>{state=st;if(state.phase==='over')state=newState();lastSceneKey='';anim.queue=[];anim.step=null;anim.ball=null;anim.hidden=false;anim.x=480;anim.y=380;kitAg=[];houseAg=[];sleeping=false;veil(false);save();closeModal();render();toast('Loaded '+(state.name||'your game')+', day '+state.day+'.');SFX.honk();};
+  const apply=()=>{state=st;if(state.phase==='over')state=newState();lastSceneKey='';anim.queue=[];anim.step=null;anim.ball=null;anim.hidden=false;anim.x=480;anim.y=380;kitAg=[];houseAg=[];sleeping=false;veil(false);save();closeModal();render();toast('Loaded '+(state.name||'your game')+', day '+state.day+'.');SFX.honk();openDeath();};
   if(state&&state.phase==='home'&&state.day>1){
     openModal('<h2>Replace the current game?</h2><p>This loads '+esc(st.name||'a rabbit')+' at day '+st.day+' and replaces '+esc(state.name)+'\'s game at day '+state.day+' in this browser. Save the current game first if you want to keep it.</p><div class="row"><button class="btn primary" data-do="yes">Load it</button><button class="btn" data-do="close">Keep playing</button></div>',{yes:apply});
   }else apply();
