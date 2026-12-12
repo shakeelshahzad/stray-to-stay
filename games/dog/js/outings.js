@@ -351,7 +351,7 @@ function finishVisit(){
 /* ---------- sounds at random moments: grown-dog barks, or small puppy squeaks ---------- */
 let nextAmbient=0;
 function ambientTick(){
-  const s=state;if(!s||s.phase!=='home'||s.sound===false||document.hidden||!actx||$('#modal').classList.contains('open'))return;
+  const s=state;if(!s||walk3||s.phase!=='home'||s.sound===false||document.hidden||!actx||$('#modal').classList.contains('open'))return;
   const now=performance.now();
   if(!nextAmbient){nextAmbient=now+rr(12000,30000);return;}
   if(now<nextAmbient)return;

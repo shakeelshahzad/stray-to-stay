@@ -64,9 +64,10 @@ function proj(v){const q=v.clone().project(G3.cam);return {x:(q.x+1)/2*G3.W,y:(1
 function dogUnderRay(){let best=null,bd=1e9;
   Object.values(G3.dogs).forEach(g=>{if(g.hidden||!g.head)return;const c=new THREE.Vector3(g.X,.32*g.sc,g.Z);const d=G3.ray.ray.distanceToPoint(c);const lim=.42+.3*g.sc;if(d<lim&&d<bd){bd=d;best=g;}});return best;}
 function rayAt(cx,cy){const r=G3.r.domElement.getBoundingClientRect();G3.ray.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1),G3.cam);}
-function hover3D(e){if(e.pointerType==='touch'||!state||state.phase!=='home'||G3.build||bedtime){G3.hov=null;return;}rayAt(e.clientX,e.clientY);const g=dogUnderRay();G3.hov=g||null;G3.r.domElement.style.cursor=g?'pointer':'';}
+function hover3D(e){if(walk3||e.pointerType==='touch'||!state||state.phase!=='home'||G3.build||bedtime){G3.hov=null;return;}rayAt(e.clientX,e.clientY);const g=dogUnderRay();G3.hov=g||null;G3.r.domElement.style.cursor=g?'pointer':'';}
 function pick3D(e){
   if(G3.pinch&&G3.pinch.size>1)return;
+  if(walk3){walkTap(e);return;}
   if(!state||state.phase!=='home')return;
   if(G3.build){buildPick(e);return;}
   if(bedtime)return;

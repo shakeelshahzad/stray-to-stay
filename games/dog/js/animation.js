@@ -225,7 +225,7 @@ function tick(now){
   if(!state)return;
   /* a puppy view may be active during an outing: the room always runs on the real game */
   const saved=state;if(state.__real)state=state.__real;
-  try{tickInner(now);}catch(err){if(!tick.err){tick.err=1;console.error(err);}}finally{state=saved;}
+  try{if(walk3)walkFrame(now);else tickInner(now);}catch(err){if(!tick.err){tick.err=1;console.error(err);}}finally{state=saved;}
 }
 function tickInner(now){
   if(state.phase!=='home')return;

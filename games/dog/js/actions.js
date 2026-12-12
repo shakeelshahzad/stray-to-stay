@@ -22,7 +22,7 @@ const ACTIONS=[
    run:s=>{s.litter.clean=clamp(s.litter.clean+35);log('You change the blankets in the nest while '+s.name+' supervises from an inch away.');}},
   {id:'social',inScene:true,ap:1,label:'Handle the puppies',sub:'Gets them used to people',show:s=>!!s.litter&&s.day-s.litter.born>=2,can:()=>true,
    run:s=>{s.litter.social=clamp(s.litter.social+18);log('You hold each puppy for a minute. They squeak, then settle, then fall asleep in your palm.');}},
-  {id:'walk',ap:1,label:'Take her for a walk',sub:'A proper walk outside. Fun +25, trust +5',can:()=>true,run:()=>{openWalk();return 'defer';}},
+  {id:'walk',ap:1,label:'Take her for a walk',sub:'A proper walk outside. Fun +25, trust +5',can:()=>true,run:s=>{if(stageOf(s)==='baby'){openWalk();return 'defer';}openWalk3();return 'walk3';}},
   {id:'visit',ap:1,label:'Visit the neighbours',sub:s=>stageOf(s)==='baby'?'From 2 months old':'Their dogs want to play. Fun +25',can:s=>stageOf(s)!=='baby',why:()=>'She is too small to play with big dogs yet. Wait until she is 2 months old.',run:()=>{openVisit();return 'defer';}},
   {id:'work',ap:2,label:'Work a shift',sub:'+25 coins',can:()=>true,run:s=>{s.money+=25;log('A shift at the café. '+s.name+' waits by the door until you are back.');}},
   {id:'vet',ap:1,label:'Visit the vet',sub:'Check-up, vaccine, spay',can:()=>true,run:()=>{openVet();return 'defer';}},
@@ -32,7 +32,7 @@ function doAction(a){
   const s=state;if(s.phase!=='home'||bedtime)return;
   if(a.can&&!a.can(s)){toast(a.why?a.why(s):'Not possible right now.');return;}
   if(s.ap<a.ap){toast('No energy left today. Tap her bed to end the day.');return;}
-  const r=a.run(s);
+  const r=a.run(s);if(r==='walk3')return;/* the 3D walk counts and pays only once she is home */
   if(r!=='defer'){s.ap-=a.ap;render();save();if(!state.__real)cueFor(a.id);else{const e=entOf(state.__inf);if(e)spawnFx('heart',e.x,e.y-30,3);}missionEvent(a.id);return;}
   missionEvent(a.id);render();save();
 }
