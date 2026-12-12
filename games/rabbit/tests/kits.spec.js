@@ -211,15 +211,21 @@ test('household rabbits: a new family for one, the other stays the same', async 
 
   const menu = page.locator('#petMenu');
   const chip = name => page.locator(`#roster .pchip[aria-label="Select ${name}"]`);
+  // On phones an open care list hides the picture row, so close it first.
+  const pick = async name => {
+    await page.keyboard.press('Escape');
+    await expect(menu).not.toHaveClass(/open/);
+    await chip(name).click({ force: true });
+  };
   // The main rabbit's care list has no New family button.
   await expect(chip('Tester')).toBeVisible();
-  await chip('Tester').click({ force: true });
+  await pick('Tester');
   await expect(menu).toHaveClass(/open/);
   await expect(menu.locator('button[data-pet="pet"]')).toBeVisible();
   await expect(menu.locator('button[data-pet="h:sell"]')).toHaveCount(0);
   await expect(menu).not.toContainText('New family');
 
-  await chip('Bramble').click({ force: true });
+  await pick('Bramble');
   await expect(menu.locator('.kmhead')).toContainText('Bramble');
   const sell = menu.locator('button[data-pet="h:sell"]');
   await expect(sell).toContainText('New family');
@@ -237,7 +243,7 @@ test('household rabbits: a new family for one, the other stays the same', async 
   await expect(page.locator('#modal')).not.toHaveClass(/open/);
   expect(await saved(page)).toEqual(kept);
 
-  await chip('Bramble').click({ force: true });
+  await pick('Bramble');
   await expect(menu.locator('.kmhead')).toContainText('Bramble');
   await sell.click();
   await box.locator('[data-do="sell"]').click();
@@ -254,7 +260,7 @@ test('household rabbits: a new family for one, the other stays the same', async 
   await expect(chip('Clover')).toBeVisible();
 
   // Clover, now at index 0, still gets her own care.
-  await chip('Clover').click({ force: true });
+  await pick('Clover');
   await expect(menu.locator('.kmhead')).toContainText('Clover');
   await menu.locator('button[data-pet="h:feed"]').click();
   await expect.poll(async () => (await saved(page)).household[0].food).toBe(clover.food + 40);
