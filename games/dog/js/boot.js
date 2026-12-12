@@ -10,6 +10,7 @@ function boot(hot){
   if(!init3D())document.body.classList.add('flat');else{loadDogModel();loadProps();}
   render();
   if(state.phase==='home'&&state.litter&&state.day-state.litter.born>=PUP_DAYS)openDecision();
+  openDeath();
   anim.idleAt=performance.now()+1500;requestAnimationFrame(tick);
   setInterval(()=>{ambientTick();musicTick();},1000);
 }

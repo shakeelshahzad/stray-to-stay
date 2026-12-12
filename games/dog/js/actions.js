@@ -80,6 +80,7 @@ function endDay(){
   }
   if(s.household.length){const need=s.household.length;if(s.kitchen.food>=need)s.kitchen.food-=need;else{const short=need-s.kitchen.food;s.kitchen.food=0;s.money=Math.max(0,s.money-4*short);log('The kitchen ran out, so you bought tins at the late shop for the other dogs. '+(4*short)+' coins.','bad');}}
   s.day++;s.ap=s.apMax;s.dayBond=0;s.dayPlay=0;
+  oldAgeNight();
   /* a dog that grows into the next size takes off an outfit not owned in that size; the old size stays owned */
   allDogs(s).forEach(d=>{const w=d.look&&d.look.wear;if(!w||w==='none'||s.clothes[dogSize(s,d)].indexOf(w)>-1)return;d.look=Object.assign({},d.look,{wear:'none'});
     log((d===s?n:d.name)+' has outgrown '+(d!==s&&d.sex==='boy'?'his':'her')+' '+(WWEAR[w]||w).toLowerCase()+'. It is folded away for a smaller dog.');});
@@ -93,7 +94,7 @@ function endDay(){
   if(s.pregnant&&s.day-s.pregnant.since>=GESTATION){birth();}
   else if(s.pregnant){const left=GESTATION-(s.day-s.pregnant.since);if(left===5||left===1)log(n+' is digging a nest in the laundry pile. About '+(left===1?'a day':'a week')+' to go.','story');}
   if(s.litter&&s.day-s.litter.born>=PUP_DAYS){s.health<=0?gameOver():openDecision();render();save();return;}
-  if(!s.pregnant&&!s.litter&&!s.spayed&&newSt==='adult'&&s.cooldown<=0&&s.stats.bond>=50&&chance(.25)){
+  if(!s.pregnant&&!s.litter&&!s.spayed&&s.sex!=='boy'&&newSt==='adult'&&s.cooldown<=0&&s.stats.bond>=50&&chance(.25)){
     s.pregnant={since:s.day};
     log('A handsome lurcher from two doors down has been visiting the garden fence, and '+n+' has been whining at the back door at night. The vet confirms it: puppies are on the way, in about two months.','story');
   }
@@ -101,8 +102,9 @@ function endDay(){
   const pool=EVENTS.filter(e=>!e.stage||e.stage===newSt);
   if(chance(.5)){const tot=pool.reduce((a,e)=>a+e.w,0);let r=Math.random()*tot;for(const e of pool){r-=e.w;if(r<=0){e.fx(s);log(e.text(n));break;}}}
   if(s.health<=0){gameOver();return;}
+  if(!s.pregnant&&!s.litter&&mainAge(s)>=s.lifespan){s.deaths.push({name:s.name,age:ageText(s),main:true});render();save();openDeath();return;}
   if(s.health<30)log(n+' looks thin and listless. She needs real care today.','bad');
-  render();save();
+  render();save();openDeath();
   enqueue([walkTo(DOGSPOT.bed),{t:'wait',ms:4000,pose:'sleep'}],{interrupt:true});
 }
 function birth(){
@@ -123,7 +125,52 @@ function openNaming(){
   L.kittens.forEach((k,i)=>{html+='<div class="pup-card"><svg viewBox="-90 -110 180 160">'+dogSVG(k.fur,'sleep',{pose:'sleep',look:k.look})+'</svg><div><label for="pn'+i+'" style="margin:0 0 4px">Puppy '+(i+1)+sexTag(k)+'</label><input type="text" id="pn'+i+'" value="'+esc(k.name)+'" maxlength="14"></div></div>';});
   html+='<div class="row"><button class="btn primary" data-do="name">Welcome them</button></div>';
   openModal(html,{name:()=>{L.kittens.forEach((k,i)=>{const el=$('#pn'+i);const v=el?el.value.trim():'';if(v)k.name=v.slice(0,14);});
-    log('Their names: '+L.kittens.map(k=>k.name+' ('+k.sex+')').join(', ')+'.','story');closeModal();render();save();}});
+    log('Their names: '+L.kittens.map(k=>k.name+' ('+k.sex+')').join(', ')+'.','story');closeModal();render();save();openDeath();}});
+}
+/* ---------- old age ---------- */
+/* After s.day++: household dogs at or past their lifespan leave the room tonight; the pop-ups show in the morning. */
+function oldAgeNight(){
+  const s=state,gone=s.household.filter(h=>s.day-h.born>=h.lifespan);if(!gone.length)return;
+  const cur=sel.charAt(0)==='h'?s.household[+sel.split(':')[1]]:null;
+  gone.forEach(h=>s.deaths.push({name:h.name,age:ageText({__pupAge:s.day-h.born}),main:false}));
+  s.household=s.household.filter(h=>gone.indexOf(h)<0);
+  if(cur)sel=s.household.indexOf(cur)>-1?'h:'+s.household.indexOf(cur):'main';
+}
+/* Shows the oldest unanswered death, unless another pop-up (naming, the 3-month choice) is open; that one calls back here when it closes. */
+function openDeath(){
+  const s=state,d=s.deaths&&s.deaths[0];if(!d||s.phase!=='home'||$('#modal').classList.contains('open'))return;
+  if(d.heir){openHeir();return;}
+  const n=esc(d.name);
+  openModal('<h2>Goodbye, '+n+'</h2><p>'+n+' had a long and happy life with you. Last night, curled up warm in bed, '+n+' passed away peacefully in their sleep, of old age. '+n+' was very loved.</p><p>How would you like to say goodbye?</p><div class="row"><button class="btn primary" data-do="grave">Dig a grave</button><button class="btn" data-do="away">Throw it away</button></div>',
+    {grave:()=>{log('You dug a little grave in a sunny spot in the garden for '+d.name+'. '+d.name+' was '+d.age+' old.','story');deathDone(d);},
+     away:()=>{log('You said a quiet goodbye to '+d.name+'.');deathDone(d);}});
+}
+function deathDone(d){
+  const s=state;closeModal();
+  if(!d.main){s.deaths.shift();render();save();openDeath();return;}
+  if(s.household.length){d.heir=true;save();openHeir();return;}
+  s.deaths=[];s.phase='over';save();
+  openModal('<h2>Thank you</h2><p>Thank you for giving '+esc(d.name)+' such a warm and loving home, all the way to the very end.</p><div class="row"><button class="btn primary" data-do="restart">Start over</button></div>',{restart:()=>{state=newState();closeModal();render();save();}});
+}
+/* After the main dog dies: a household dog becomes the main dog, or the player starts over. */
+function openHeir(){
+  const s=state;
+  let html='<h2>Who will be the dog of the house?</h2><p>The house feels quiet. Choose one of your dogs to take the lead, or start a new story.</p><div class="row">';
+  s.household.forEach((h,i)=>{html+='<button class="btn primary" data-do="heir'+i+'">'+esc(h.name)+'</button>';});
+  html+='<button class="btn" data-do="restart">Start over</button></div>';
+  const hd={restart:()=>{state=newState();closeModal();render();save();}};
+  s.household.forEach((h,i)=>{hd['heir'+i]=()=>promote(i);});
+  openModal(html,hd);
+}
+/* Household dogs count as spayed, so the new main dog is too. Coins, home, journal and the day stay as they are. */
+function promote(i){
+  const s=state,h=s.household[i],t=ensurePupStats(h);
+  s.name=h.name;s.fur=h.fur;s.look=h.look;s.sex=h.sex||'girl';s.vaccinated=!!h.vaccinated;s.sick=!!h.sick;
+  s.stats={food:t.food,water:t.water,fun:t.fun,clean:t.clean,bond:t.bond};s.health=t.health;s.lifespan=h.lifespan;s.bornDay=h.born;
+  s.spayed=true;s.pregnant=null;s.litters=0;s.cooldown=0;
+  s.household.splice(i,1);s.deaths=[];sel='main';
+  log(h.name+' is the dog of the house now.','story');
+  closeModal();render();save();
 }
 function gameOver(){
   const s=state;s.phase='over';save();

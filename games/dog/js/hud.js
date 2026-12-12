@@ -4,7 +4,7 @@
 function ensurePupStats(k){if(!k.stats||typeof k.stats!=='object')k.stats={};const d={food:70,water:70,fun:50,clean:70,bond:typeof k.bond==='number'?k.bond:(k.born!==undefined?30:0),health:80};for(const x in d)if(typeof k.stats[x]!=='number')k.stats[x]=d[x];k.bond=k.stats.bond;return k.stats;}
 function selInfo(id){
   const s=R();id=id||sel;
-  if(id==='main')return {id:'main',kind:'main',name:s.name,fur:s.fur,look:s.look,sex:'girl'};
+  if(id==='main')return {id:'main',kind:'main',name:s.name,fur:s.fur,look:s.look,sex:s.sex||'girl'};
   const p=id.split(':'),i=+p[1];
   if(p[0]==='p'&&s.litter&&s.litter.kittens[i]){const k=s.litter.kittens[i];ensurePupStats(k);return {id:id,kind:'pup',i:i,k:k,name:k.name,fur:k.fur,look:k.look,sex:k.sex,age:s.day-s.litter.born};}
   if(p[0]==='h'&&s.household[i]){const h=s.household[i];ensurePupStats(h);return {id:id,kind:'house',i:i,h:h,k:h,name:h.name,fur:h.fur,look:h.look,sex:h.sex,age:s.day-h.born};}
@@ -16,7 +16,7 @@ function needsOf(info){const s=R();
   return null;}
 function selectDog(id,openIt){if(!selInfo(id))id='main';sel=id;if(id.charAt(0)==='p'&&state&&!R().pupTapped){R().pupTapped=1;save();}renderHUD();if(id.charAt(0)==='p')SFX.puppySqueak();else if(id.charAt(0)==='h')SFX.woof(260,1);if(openIt)openRing();}
 /* every dog's age in days on the puppy clock: 5 days to a month. The main dog arrived at about a month old. */
-function ageD(inf){const s=R();return !inf||inf.kind==='main'?DAYS_PER_MONTH+(s.day-1):inf.age;}
+function ageD(inf){const s=R();return !inf||inf.kind==='main'?(s.bornDay!=null?s.day-s.bornDay:DAYS_PER_MONTH+(s.day-1)):inf.age;}
 function entOf(inf){return inf?crowd.find(c=>c.kind===inf.kind&&c.i===inf.i):null;}
 /* tricks need a little growing up first */
 const TRICK_AGE={come:0,sit:5,speak:5,jump:5,run:5,spin:10,stay:10,paw:10,beg:10,bow:10,fetch:10,roll:12,dead:12};
@@ -61,7 +61,7 @@ function renderHUD(){
     chips.push(s.vaccinated?'Vaccinated':st==='baby'?'Vaccine from 2 months':'Needs vaccine');if(s.sick)chips.push('Unwell, see the vet');
     if(s.pregnant){const l=GESTATION-(s.day-s.pregnant.since);chips.push('Expecting, '+(l===1?'1 day':l+' days')+' to go');}
     if(s.litter){const left=PUP_DAYS-(s.day-s.litter.born);chips.push(s.litter.kittens.length+' puppies · decision in '+(left===1?'1 day':left+' days'));}
-    if(s.spayed)chips.push('Spayed');}
+    if(s.spayed)chips.push(s.sex==='boy'?'Neutered':'Spayed');}
   else if(inf.kind==='pup'){const a=inf.age;sub=(a<10?'Baby puppy':'Puppy')+' · '+(a<5?a+(a===1?' day':' days'):Math.floor(a/5)+(Math.floor(a/5)===1?' month':' months'))+' · bond '+Math.round(inf.k.stats.bond);
     chips.push(inf.k.vaccinated?'Vaccinated':a<10?'Vaccine from 2 months':'Needs vaccine');if(inf.k.sick)chips.push('Unwell');chips.push('Leaves home in '+(PUP_DAYS-a)+' days');}
   else{const a=inf.age;sub='Lives here · '+(a<30?'puppy':a<60?'young dog':'grown dog')+' · bond '+Math.round(inf.k.stats.bond);

@@ -30,7 +30,7 @@ function parseSave(text){
 function loadFromText(text){
   const st=parseSave(text);
   if(!st){toast('That is not a Stray to Stay save file.');return;}
-  const apply=()=>{if(state&&state.__real)state=state.__real;state=st;if(state.phase==='over')state=newState();lastSceneKey='';sel='main';G3.build=false;document.body.classList.remove('building');anim.queue=[];anim.step=null;anim.ball=null;anim.care=null;anim.x=400;anim.y=380;crowd=[];bedtime=false;veil(false);hideProp();padDoor(false);save();closeModal();render();toast('Loaded '+(state.name||'your game')+', day '+state.day+'.');SFX.yip();};
+  const apply=()=>{if(state&&state.__real)state=state.__real;state=st;if(state.phase==='over')state=newState();lastSceneKey='';sel='main';G3.build=false;document.body.classList.remove('building');anim.queue=[];anim.step=null;anim.ball=null;anim.care=null;anim.x=400;anim.y=380;crowd=[];bedtime=false;veil(false);hideProp();padDoor(false);save();closeModal();render();toast('Loaded '+(state.name||'your game')+', day '+state.day+'.');SFX.yip();openDeath();};
   if(state&&state.phase==='home'&&state.day>1){
     openModal('<h2>Replace the current game?</h2><p>This loads '+esc(st.name||'a dog')+' at day '+st.day+' and replaces '+esc(state.name)+'\'s game at day '+state.day+' in this browser. Save the current game first if you want to keep it.</p><div class="row"><button class="btn primary" data-do="yes">Load it</button><button class="btn" data-do="close">Keep playing</button></div>',{yes:apply});
   }else apply();

@@ -21,6 +21,8 @@ Useful edits:
 - Litter: `s.litter={born:s.day-2,clean:80,social:10,health:85,kittens:[{name:'Pip',fur:'cream',sex:'girl',bond:20},{name:'Bo',fur:'merle',sex:'boy',bond:20}]}` (age it by lowering `born`; 15 days old opens the 3-month choice).
 - Birth tomorrow: `s.pregnant={since:s.day-10}`, then end the day.
 - Household dog: `s.household=[{name:'Rex',fur:'brown',sex:'boy',born:s.day-60}]`.
+- Household dog at its lifespan: `s.household=[{name:'Pip',fur:'golden',sex:'girl',born:1,lifespan:s.day}]`, then end the day: "Goodbye, Pip" shows in the morning with "Dig a grave" and "Throw it away".
+- Main dog at her lifespan: `s.lifespan=s.day+1; s.pregnant=null; s.litter=null`, then end the day. Add a household boy (`{name:'Rex',fur:'brown',sex:'boy',born:s.day-100,lifespan:400}`) to see "Who will be the dog of the house?"; with none, the "Thank you" pop-up ends the game. Pending deaths live in `s.deaths`.
 - Event: `s.event={id:'storm',day:s.day}` (or mud, squirrel, tummy, stuck with a litter, parcel).
 - Old save: delete `room`, `missions`, `kitchen` and `toys`, put `inv={treats:0,food:3,milk:1,toys:1}`, set `v:2`. It must load, keep its dogs and move food and milk into the kitchen (`migrate`).
 - Old save with an outfit: delete `clothes`, set `look={wear:'dress'}` on a grown main dog and `look={wear:'hat'}` on a household dog 40 days old. It must load with both outfits on, and after the next save `clothes.large` holds `"dress"` and `clothes.medium` holds `"hat"`.

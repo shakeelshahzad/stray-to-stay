@@ -90,6 +90,15 @@ Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `age
 - Check: a household dog walks about, eats and plays within a minute; tap it → full ring with 13 tricks.
 - A household dog can go to a new family from its Care ring: see "Find a new family (household dogs)".
 
+## Old age (issue #43)
+- Every grown dog has a `lifespan` of 300 to 400 days (`rollLife`): the main dog from `newState`, each kept puppy when it joins the household. Puppies still in the litter have none and never die of old age.
+- Age for old age: a household dog `s.day-h.born`; the main dog `mainAge` (`s.day` from day 1, or `s.day-s.bornDay` once a household dog took over).
+- At night, after `s.day++`, `oldAgeNight` queues every household dog at or past its lifespan in `deaths` and takes it out of `household` (it ate that night's meal; from the next night it uses none). After the health-0 check, a main dog at or past hers who is not expecting or nursing is queued too. Health 0 still leads to "The clinic calls".
+- The pop-up (`openDeath`): "Goodbye, <name>", a long and happy life, passed away peacefully in their sleep, of old age, very loved. Two buttons: "Dig a grave" (journal story line with the age) and "Throw it away" ("You said a quiet goodbye to <name>."). Neither changes coins, needs or the room. Escape does nothing and a reload shows it again. It waits behind the naming pop-up and the 3-month choice, and two deaths show one after the other.
+- Main dog: with household dogs, "Who will be the dog of the house?" lists them and "Start over". The chosen dog (`promote`) brings its name, coat, look, sex, needs, health, vaccine, sickness, lifespan and birth day (`bornDay`); it counts as spayed, with no pregnancy and `litters` 0. Coins, home, journal and the day stay. With no household dogs, a "Thank you" pop-up has only "Start over".
+- A boy main dog: the vet offers "Neuter", the chip reads "Neutered", he never gets pregnant, and text through `forSex` says he/his.
+- Check: seed a household dog `{born:1,lifespan:s.day-1}` and sleep: the goodbye pop-up shows, Escape keeps it, Dig a grave adds the journal line and the chip is gone. Tests: `tests/old-age.spec.js`.
+
 ## Find a new family (household dogs)
 - `housePrice`, `openSellHouse` (in `js/modals.js`); the `sell` ring item in `ringItems` and `ringDo` (`js/hud.js`).
 - Price: `care` = the average of food, water, fun and clean. `raw = 40 + care×0.5 + 15 (spotted or collie coat) + bond×0.25 + 10 (vaccinated)`. `ageF` = 1 up to 30 days old (6 months), then `max(0.6, 1 − (age−30)×0.01)`. Price = `round(raw×ageF/5)×5`, from 25 to 140 coins (a puppy can fetch up to 160). Example: a spotted, vaccinated dog with every need at 80 and bond 40 has `raw` 115: 115 coins at 20 days, 80 at 60 days (×0.7), 70 at 100 days (×0.6).
