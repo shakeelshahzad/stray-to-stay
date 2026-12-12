@@ -7,7 +7,7 @@ function subjKit(){return subj?petRec(subj):null;}
 function subView(){
   const s=state,k=subjKit();if(!k)return s;const isH=subj.hid!==undefined,L=s.litter;if(isH)fixHH(k,subj.hid);else fixKitten(k,subj.kid);const d=s.day-(isH?k.born:L.born);
   const st=new Proxy(k.st,{get:(t,p)=>p in t?t[p]:s.stats[p],set:(t,p,v)=>{t[p]=v;return true;}});
-  const map={name:()=>k.name,fur:()=>k.fur,look:()=>k.look,stats:()=>st,health:()=>isH?k.st.health:L.health,day:()=>d-4,sick:()=>!!k.sick,vaccinated:()=>!!k.vaccinated,spayed:()=>!!k.spayed,pregnant:()=>null,litter:()=>null,sex:()=>k.sex};
+  const map={name:()=>k.name,fur:()=>k.fur,look:()=>k.look,stats:()=>st,health:()=>isH?k.st.health:L.health,day:()=>d-4,sick:()=>!!k.sick,vaccinated:()=>!!k.vaccinated,spayed:()=>!!k.spayed,pregnant:()=>null,litter:()=>null,sex:()=>k.sex,bornDay:()=>null,lifespan:()=>k.lifespan};
   return new Proxy(s,{get:(t,p)=>map[p]?map[p]():t[p],set:(t,p,v)=>{if(p==='health'){if(isH)k.st.health=clamp(v);else L.health=clamp(v);}else if(p==='sick'||p==='vaccinated'||p==='spayed')k[p]=v;else if(map[p])k[p]=v;else t[p]=v;return true;}});
 }
 function withActor(a,fn){const p=anim;anim=a;try{return fn();}finally{anim=p;}}
