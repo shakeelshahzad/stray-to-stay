@@ -30,7 +30,7 @@ const lastLog = async page => (await saved(page)).log[0].text;
 
 async function expectDeathPopup(page, name) {
   await expect(box(page).locator('h2')).toContainText(name);
-  await expect(box(page)).toContainText('died peacefully');
+  await expect(box(page)).toContainText('passed away peacefully');
   await expect(box(page)).toContainText('old age');
   await expect(box(page).locator('button')).toHaveText(['Dig a grave', 'Throw it away']);
 }
@@ -150,13 +150,16 @@ test('the main cat dies and a kept boy takes over', async ({ page }) => {
   await expect(page.locator('#hTitle')).toHaveText('Pip');
 
   // The vet offers Pip a neuter, not a spay.
-  await page.waitForFunction(() => {
-    const m = window.__stray.mom;
-    return !m.step && !m.queue.length && m.idleAt - performance.now() > 1500;
-  }, null, { timeout: 60_000 });
-  await page.locator('#hudStatus [data-pet="mom"]').click();
-  await page.locator('#ring [data-tab="out"]').click();
-  await page.locator('#ring [data-r="vet"]').click();
+  // The ring follows him, so if he starts moving before the clicks land, wait and try again.
+  await expect(async () => {
+    await page.waitForFunction(() => {
+      const m = window.__stray.mom;
+      return !m.step && !m.queue.length && m.idleAt - performance.now() > 1500;
+    }, null, { timeout: 20_000 });
+    await page.locator('#hudStatus [data-pet="mom"]').click({ timeout: 2_000 });
+    await page.locator('#ring [data-tab="out"]').click({ timeout: 2_000 });
+    await page.locator('#ring [data-r="vet"]').click({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
   await expect(box(page)).toContainText('Neuter');
   await expect(box(page)).not.toContainText('Spay');
   await box(page).locator('[data-do="close"]').click();
