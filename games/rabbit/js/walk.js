@@ -69,6 +69,8 @@ const MOVER={hen:{sp:[30,60],snd:'cluck'},duck:{sp:[28,50],snd:'quack'},sheep:{s
 let walk=null;
 function openExplore(){
   const s=state,A=actor(),st=A.stage;
+  /* in 3D, everyone but a kit-stage main rabbit (who rides in the basket) goes on the 3D walk round the farm */
+  if(V3&&(A.kit||st!=='kit')){openWalk3();return;}
   const wKey=rnd(Object.keys(WEATHER)),pKey=rnd(Object.keys(FARM_PLACES)),wx=WEATHER[wKey],pl=FARM_PLACES[pKey];
   const night=!!wx.night,W=900;
   let g='<svg viewBox="0 0 600 340" role="img" aria-label="Exploring '+pl.name+'"><defs><linearGradient id="wsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+wx.sky[0]+'"/><stop offset="1" stop-color="'+wx.sky[1]+'"/></linearGradient><linearGradient id="wfog" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f3" stop-opacity=".15"/><stop offset="1" stop-color="#eef1f3" stop-opacity=".8"/></linearGradient></defs>';

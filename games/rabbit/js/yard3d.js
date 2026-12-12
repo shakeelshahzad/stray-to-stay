@@ -220,7 +220,7 @@ function init3D(){
     if(ptrs.size===2){const [p,q]=[...ptrs.values()];pinch={d:Math.hypot(p.x-q.x,p.y-q.y)||1,z:V3.zoom};V3.down=null;}else if(ptrs.size===1)V3.down={x:e.clientX,y:e.clientY,t:performance.now()};});
   host.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pinch&&ptrs.size===2){const [p,q]=[...ptrs.values()];setZoom(pinch.z*pinch.d/(Math.hypot(p.x-q.x,p.y-q.y)||1));return;}
-    const d=V3.down;if(d&&ptrs.size===1&&(V3.zoom<.98||V3.cam.aspect<.75)&&(V3.dragging||Math.hypot(e.clientX-d.x,e.clientY-d.y)>10)){
+    const d=V3.down;if(d&&!walk3&&ptrs.size===1&&(V3.zoom<.98||V3.cam.aspect<.75)&&(V3.dragging||Math.hypot(e.clientX-d.x,e.clientY-d.y)>10)){
       if(!V3.dragging){V3.dragging=true;d.lx=d.x;d.ly=d.y;}const dx=e.clientX-d.lx,dy=e.clientY-d.ly;d.lx=e.clientX;d.ly=e.clientY;
       const k=1/Math.max(4,dragScale()),pn=V3.pan;pn.x+=(-dx-dy*1.4)*k/Math.SQRT2;pn.z+=(dx-dy*1.4)*k/Math.SQRT2;fitCamera();return;}
     if(e.pointerType==='mouse'&&!ptrs.size)hover3D(e.clientX,e.clientY);});
@@ -231,7 +231,7 @@ function init3D(){
   lastSceneKey='';syncWorld(state,true);resize3D();render();
   loadModels();
 }
-function resize3D(){if(!V3)return;const w=V3.host.clientWidth||1,h=V3.host.clientHeight||1;V3.r.setSize(w,h,false);V3.r.domElement.style.width=w+'px';V3.r.domElement.style.height=h+'px';V3.cam.aspect=w/h;fitCamera();todoTop();}
+function resize3D(){if(!V3)return;const w=V3.host.clientWidth||1,h=V3.host.clientHeight||1;V3.r.setSize(w,h,false);V3.r.domElement.style.width=w+'px';V3.r.domElement.style.height=h+'px';if(walk3){walkResize(w,h);return;}/* on a walk only the walk camera changes; the yard catches up when she is home */V3.cam.aspect=w/h;fitCamera();todoTop();}
 /* keep the to-do card under the tool buttons, however many rows they wrap to */
 function todoTop(){const t=$('.tools'),d=$('#todo');if(!t||!d)return;d.style.top=innerWidth>720?(t.offsetTop+t.offsetHeight+8)+'px':'';}
 /* the camera looks down from the corner nearest the viewer, so "screen left" matches the old flat view */
@@ -328,11 +328,12 @@ function agHead(a){const o=V3.agents.get(a);if(!o)return projSvg(a.x,a.y,.6);con
 const ZOOM_MIN=.5,ZOOM_MAX=1.35;
 /* screen pixels per world unit near the middle of the yard, for drag panning */
 function dragScale(){const N=YARD,a=proj(N/2,0,N/2),b=proj(N/2+1,0,N/2-1);return Math.hypot(b.x-a.x,b.y-a.y)/Math.SQRT2;}
-function setZoom(z){if(!V3)return;V3.zoom=clamp(z,ZOOM_MIN,ZOOM_MAX);fitCamera();}
+function setZoom(z){if(!V3||walk3)return;V3.zoom=clamp(z,ZOOM_MIN,ZOOM_MAX);fitCamera();}
 /* the animal nearest the pointer on screen, with a generous reach so tiny kits are easy to hit */
 function agentAt(x,y){let best=null,bd=1e9;agList().forEach(a=>{if(a.hidden)return;const o=V3.agents.get(a);if(!o)return;const p=proj(o.root.position.x,o.root.position.y+.35*o.sc,o.root.position.z);const d=Math.hypot(p.x-x,p.y-y),lim=Math.max(a.kit!==undefined?40:30,o.sc*52*V3.r.domElement.clientHeight/700);if(d<lim&&d<bd){bd=d;best=a;}});return best;}
-function hover3D(cx,cy){if(!V3||V3.build)return;const r=V3.host.getBoundingClientRect(),a=agentAt(cx-r.left,cy-r.top);if(a!==V3.hover){V3.hover=a;V3.host.style.cursor=a?'pointer':'';}}
+function hover3D(cx,cy){if(!V3||V3.build||walk3)return;const r=V3.host.getBoundingClientRect(),a=agentAt(cx-r.left,cy-r.top);if(a!==V3.hover){V3.hover=a;V3.host.style.cursor=a?'pointer':'';}}
 function tap3D(cx,cy){
+  if(walk3){walkTap(cx,cy);return;}/* on a walk, taps steer the rabbit and the yard is left alone */
   const s=state;if(!s||s.phase!=='home'||sleeping)return;
   const rect=V3.host.getBoundingClientRect(),x=cx-rect.left,y=cy-rect.top;
   if(V3.build){buildTap(x,y,rect);return;}

@@ -297,6 +297,7 @@ function tick(now){
   const g=document.getElementById('rabbitG');if(!g&&!V3)return;
   const dt=Math.min(.05,(now-lastTick)/1000)||0;lastTick=now;
   musicTick(dt);
+  if(walk3){walkFrame(now);return;}/* on a 3D walk the yard stands still and only the walk is drawn */
   const a=anim;
   if(actx&&now>ambAt){if(ambAt&&!$('#modal').classList.contains('open')&&!sleeping)ambient();ambAt=now+9000+Math.random()*14000;}
   const ballEl=document.getElementById('ball');
