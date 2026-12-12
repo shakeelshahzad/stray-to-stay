@@ -23,6 +23,7 @@ Useful edits:
 - Household dog: `s.household=[{name:'Rex',fur:'brown',sex:'boy',born:s.day-60}]`.
 - Event: `s.event={id:'storm',day:s.day}` (or mud, squirrel, tummy, stuck with a litter, parcel).
 - Old save: delete `room`, `missions`, `kitchen` and `toys`, put `inv={treats:0,food:3,milk:1,toys:1}`, set `v:2`. It must load, keep its dogs and move food and milk into the kitchen (`migrate`).
+- Old save with an outfit: delete `clothes`, set `look={wear:'dress'}` on a grown main dog and `look={wear:'hat'}` on a household dog 40 days old. It must load with both outfits on, and after the next save `clothes.large` holds `"dress"` and `clothes.medium` holds `"hat"`.
 - Old save with a moved piece: set `v:3` and `room={size:1,layout:{bed:[0.3,0.6]},rot:{}}`. It must load in the One-bed flat (floor 9.2) with the bed by the same walls; after the next save `room.layout.bed` is `[0.235,0.687]` and `v` is 4, and a reload does not change it again.
 
 The browser tests' three.js wrapper lives only in `tests/helpers.js` (`WRAP_3D`); it is added to `three.min.js` when the tests load the page. `index.html` and `js/` get no test hook, and copies with a shim stay out of `games/dog/`. Before committing, `grep -n "__dbg\|requestAnimationFrame=\|__dogTest" index.html js/` returns nothing.
@@ -30,7 +31,7 @@ The browser tests' three.js wrapper lives only in `tests/helpers.js` (`WRAP_3D`)
 ## The run (desktop, then 375x812)
 1. Fresh game: clear the key, play the intro, name the dog.
 2. Day 1 care: bottle, water, cuddle, brush, clean the pad (door closes and opens), kitchen window, bed and next day.
-3. Day 6+: shop buys, the frisbee, vaccine, a full walk, a neighbour visit, both mini-games, wardrobe with a tag and an outfit.
+3. Day 6+: shop buys, the frisbee, vaccine, a full walk, a neighbour visit, both mini-games, wardrobe with a tag, then buy an outfit in the dog's size at the shop (Clothes) and wear it; the other designs show 🔒.
 4. All 13 tricks on the main dog.
 5. Litter save: puppies in the nest, mother care, chip glow and hint, tap a puppy in 3D, puppy care, locked tricks with reasons, a boy puppy's text uses he/him.
 6. Birth: naming window with sexes and coats.
@@ -41,7 +42,7 @@ The browser tests' three.js wrapper lives only in `tests/helpers.js` (`WRAP_3D`)
 11. Missions tick and pay out.
 12. Zoom: wheel and pinch, limits, Reset, a modal while zoomed stays normal size.
 13. Menu: sound off and on, music off and on, full screen, save code, load code, New game.
-14. Models and sounds: every trick animates on the model (sit, beg, bow, paw, roll over, play dead, spin, jump, eat, walk, run, sleep with closed eyes), every coat paints its colours and keeps the face, collar, tag, bandana, bow and hat sit on the dog, puppies have big heads, sounds come at random times. The Menu shows the PolyOne Studio CC-BY credit line. Rename `assets/` for a moment → the coded dog, room and sounds work with zero console errors; rename it back.
-15. Old save loads, and the moved-piece old save keeps its bed by its walls.
+14. Models and sounds: every trick animates on the model (sit, beg, bow, paw, roll over, play dead, spin, jump, eat, walk, run, sleep with closed eyes), every coat paints its colours and keeps the face, collar, tag, bandana, bow and hat sit on the dog, the sweater, dress, striped shirt, star pyjamas and raincoat (with its hood) show on the model and on the coded dog, puppies have big heads, sounds come at random times. The Menu shows the PolyOne Studio CC-BY credit line. Rename `assets/` for a moment → the coded dog, room and sounds work with zero console errors; rename it back.
+15. Old save loads, the moved-piece old save keeps its bed by its walls, and the outfit old save keeps its outfits on.
 16. At 375x812: no overlaps with the ring open, an event banner, the shop and build mode.
 17. Full-window room, at desktop and at 375x812: the room touches every edge of the window with no frame or margin, the page does not scroll, and on the phone the floor sits below the plaque. Menu → "Full screen" and "Exit full screen" keep it filling the window.
