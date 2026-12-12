@@ -13,7 +13,7 @@ The shared rules for git, testing and saves are in the root `CLAUDE.md`. This fi
   - `flat-yard.js`: the farm seen from above (the flat yard for the no-WebGL view).
   - `actions.js`: care actions and the day cycle.
   - `modals.js`: pop-ups, the shop, the vet and the kit decisions.
-  - `visits-games.js`: visiting the neighbours, ball on a string (with `fixState`) and the clover mini-game.
+  - `visits-games.js`: visiting the neighbours, ball on a string (with `fixState`), the clover mini-game and bath time.
   - `render.js`: the intro and the HTML HUD.
   - `sound.js`: sound effects and music.
   - `animation.js`: rabbit animation and the game loop.
@@ -53,6 +53,7 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 | `js/visits-games.js` | visiting the neighbours | `openVisit`, `playVisit`, `finishVisit` |
 | `js/visits-games.js` | ball on a string | `catchChance`, `openString`, `stringTick`, `finishString`. Then `fixState` (save migration) |
 | `js/visits-games.js` | clover mini-game | `openClover`, `finishClover` |
+| `js/visits-games.js` | bath | The live bath `bath` (never saved), `BATH_TOOLS`, `BATH_PLANS`, `bathDone`, `bathNext`, `bathHint`, `bathHappy`, `openBath`, `bathTap`, `drawBath`, `bathFx`, `finishBath` |
 | `js/render.js` | intro / render | `renderIntro`, `render`, `toggleFull`, the Escape key handler |
 | `js/sound.js` | sound | `audio`, `tone`, `noise`, `SFX` (code-made). Then `ASSET`, `SND_FILES`, `loadSounds`, `playBuf`, `SFX_FILE` (each recorded sound wraps its `SFX` method and falls back to it), `MUSIC`, `musicTick` |
 | `js/animation.js` | rabbit animation | Agents: `mkAgent`, `anim` (main), `kitAg`, `houseAg`, `syncAgents`, step queue (`enqueueA`, `runStep`), `pickActivity`, `randomSteps`, `toySteps`, `privySteps`, `motherSteps`, `LESSONS`, `kitSteps`, `houseSteps`, `tick` (the game loop; during a 3D walk it runs only `musicTick` and `walkFrame`) |
@@ -152,6 +153,15 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
   - The yard is left alone during the walk: `tick` draws only the walk, taps go to `walkTap`, hover, wheel, pinch and drag pan do nothing, a resize changes only the walk camera (the yard camera refits when she is home), `maybeEvent` (the 90-second timer too) does not fire, and `#game.walking` hides the sign, tools, to-do, event card, needs, ring, care bubble, labels and the picture row.
   - It ends only when she is back at the gate after being more than 10 m away. There is no cancel. Then she gets the sunny-walk reward once: fun +25, trust +5, `dayBond` +1, energy -1, `track('explore')`, the 30% dandelion treat, one journal line (`forA`, so a buck reads "he") and the "Back in the yard" card. Nothing is saved before that, so a reload mid-walk lands in the yard with the save as it was.
 - Verify: play each one to the end. The result card shows, fun goes up and one energy is used. For the 3D walk: start it at 5 energy, hop up the lane past "Home: 10 m", press Head home (the way shows on the map, she stays put), turn round and tap the yard. She hops home, the card says "Fun +25, trust +5.", and one energy is gone. Repeat at 375x812: the map is small in the top corner and Head home sits at the bottom, clear of her.
+
+### Bath
+- `openBath` and the rest of the `bath` banner in `js/visits-games.js` (issue #40, ported from the dog's bath). One rabbit at a time, read from `actor()`: the main rabbit ("All activities" → "Bath time", or Bath in her care list), a kit from 1 month old (`k:kbath`, through `asKit`; younger kits see "from 1 month", greyed out) or a household rabbit (`h:bath`, through `PLAY={h:i}`). Every Bath button is greyed out at 0 energy, and "Bath time" then only shows the usual energy toast.
+- The rabbit's clean when the bath opens picks the band and plan: 70 or more "quite clean" (water, dry, towel), 40 to 69 "a bit grubby" (water, soap, dry, towel), under 40 "dirty" (water, soap, shampoo, dry, towel).
+- Six tools: Water, Soap, Shampoo, Dryer, Towel and Carry back, tapped in any order and any number of times. Water wets the fur, clears suds and unwraps. Soap and Shampoo count only on wet fur (dry fur still shows bubbles). Dryer dries and fluffs and unwraps. Towel wraps. "Dry" is done when the fur is dry after water, "Towel" when wrapped. Exactly one tool glows (`suggest`): the first unfinished step, or Carry back. `#bathHint` explains it, through `forA` (a buck reads "he/his").
+- The pop-up has no close button and Escape does not close it (`!bath` in the Escape handler). Carry back is the only way out. Nothing is saved mid-bath.
+- `finishBath`: clean +10 for water, +15 for soap, +15 for shampoo (at most +40), trust +3, `dayBond` +1 for the main rabbit only, energy -1. Coins only for a good bath (every plan step done): 10 dirty, 6 a bit grubby, 2 quite clean. Only the bathed rabbit's `clean` and `bond` change (not through `gainA`, so `litter.social` stays). One gentle journal line, then the "Bath time" card with "Clean +N, trust +3, coins +N." and "Back to the yard".
+- Art and sound: a calm wash-tub SVG with the rabbit in its own coat and outfit (`rabbitSVG`, always happy, smaller for a kit), wet and flat, white soap and pink shampoo bubbles, fluffy when dried, wrapped in a towel. Code-made sounds only: `pourWater`, `pop`, `whoosh`, `swish`, a heart with `purr` (or `kitSqueak` for a kit) every third tap, `sparkle` at the end.
+- Verify: with the test save, set her clean to 40 and open "All activities" → "Bath time". Tap Water, Soap, Dryer, Towel (the glow moves along), then Carry back. The card says "Clean +25, trust +3, coins +6." and one energy is gone. Press Escape mid-bath: it stays open. Repeat at 375x812: all six tools and the rabbit fit, no sideways scroll.
 
 ### Neighbours
 - `NEIGHBOURS`, `playVisit`. A scripted play date with hopping, a race, and sometimes harmless boxing. Each visit gives fun and 10 friendship. Passing 40 and 80 friendship brings a gift (hay or treats). "Real friends" means 40 or more.
@@ -284,6 +294,7 @@ Playwright tests in `tests/`, each run at desktop and phone size (`npx playwrigh
 - `shop.spec.js`: buying the big hay sack, treats and the wooden hutch at the feed store, the "Stacked in the feed shed." toast, and the new count in the feed shed.
 - `kits.spec.js`: birth of 4 kits from the pregnancy save (sex text, unique coats, an empty name taking its suggestion); a bottle for a kit from the picture row; the 3-month choice (sell, gift to the lowest friend, keep); a household night (needs, 2 coins upkeep each, coins stop at 0).
 - `surprises.spec.js`: the fox surprise and its to-do going to 1/3; the water to-do paying 10 coins.
+- `bath.spec.js`: bath time: a good grubby bath (glow order, Escape kept out, tools fit), a poor bath, a good dirty bath, a quite clean bath, soap on dry fur, a reload mid-bath, no energy (care list greyed, "All activities" does not open it), a kit under 1 month greyed out, a kit's bath (only that kit changes), and a household buck's bath (only him, "his" in the hint and journal).
 - `walk.spec.js`: the 3D walk: starting it changes nothing in the save, morning and night skies, the hidden yard HUD, map size and nothing covering the rabbit, a grass tap doing nothing and a lane tap moving her, Head home showing the way without moving her, coming home and the reward once, a reload mid-walk, a household buck's walk (only his needs rise, "he" in the journal), the kit-stage basket walk, and the map's shape and far-end time. To find lanes and the yard on the canvas it reads `walk3`, `WALK_MAP`, `V3` and `T` by name; it never calls game code or writes state.
 
 `helpers.js` holds the shared parts, copied from the cat's and adapted: `watchErrors`, `seed` (writes a save once), `fixRandom`, `saved`, `open` (loads the page and waits for the "Hutch (bedtime)" label; it passes requests on 4 at a time and retries reset connections, because `python3 -m http.server` resets some when the yard loads all its files at once), `openActivities` and `doActivity` (the "All activities" list), `tapHutch`, `sleep` (taps the hutch, presses "Put her to bed" and waits for the saved day to go up), `waitNight` (waits up to 45 s for that save, because her hop to the hutch slows with the frame rate on a busy machine), `adultSave` (the test save as a day-31 adult with no litter, no household and every to-do done, so rewards do not change coins) and `adultNight` (the nightly formulas).
@@ -305,6 +316,7 @@ Playwright tests in `tests/`, each run at desktop and phone size (`npx playwrigh
 - **Zoom.** Zoom moves only the camera. Pop-ups always show at normal size.
 - **No debt.** Money penalties stop at 0.
 - **3D walk (issue #38, December 2026).** "Take a walk" for a rabbit 2 months or older is a 3D hop round the farm lanes with a mini map and Head home, ported from the cat's walk. Reward as a sunny 2D walk, no weather, no cancel, nothing saved mid-walk. Left out as follow-ups: people and vehicles on the lanes, recorded outdoor sounds, neighbours on the map (and visiting them from the walk), more than one rabbit on a walk, weather and passing animals.
+- **Bath time (issue #40, December 2026).** Bath as the user asked, ported from the cat's and the dog's: six tools in any order, suggested steps by how clean the rabbit is, coins only for a good bath. Real rabbits are usually not given full baths, but the user asked for it.
 - **Nose gotcha.** The 3D nose is a unit sphere scaled to 0.026. Its twitch must multiply that base: `rig.nose.scale.x=.026*(1+...)`. Setting `scale.x` to `1+...` stretched every nose into a long pink rod. Apply the same care to any scaled `ell` part you animate.
 
 ## Known gaps and ideas
