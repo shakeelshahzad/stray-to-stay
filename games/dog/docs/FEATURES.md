@@ -87,6 +87,16 @@ Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `age
 - Needs drop each night (food −30 +28 if the kitchen has food, water −25 +16, fun −12 +6, clean −10 +5).
 - Full ring, the bowls, the door, the phone and the toy box all act on the selected household dog.
 - Check: a household dog walks about, eats and plays within a minute; tap it → full ring with 13 tricks.
+- A household dog can go to a new family from its Care ring: see "Find a new family (household dogs)".
+
+## Find a new family (household dogs)
+- `housePrice`, `openSellHouse` (in `js/modals.js`); the `sell` ring item in `ringItems` and `ringDo` (`js/hud.js`).
+- Price: `care` = the average of food, water, fun and clean. `raw = 40 + care×0.5 + 15 (spotted or collie coat) + bond×0.25 + 10 (vaccinated)`. `ageF` = 1 up to 30 days old (6 months), then `max(0.6, 1 − (age−30)×0.01)`. Price = `round(raw×ageF/5)×5`, from 25 to 140 coins (a puppy can fetch up to 160). Example: a spotted, vaccinated dog with every need at 80 and bond 40 has `raw` 115: 115 coins at 20 days, 80 at 60 days (×0.7), 70 at 100 days (×0.6).
+- Who: any household dog (`h:<i>`), at any time; "New family" is the last button of its Care tab. The main dog and puppies never get it.
+- Blocked: `ringDo('sell')` does nothing during a 3D walk (`walk3`), a bath (`bath`), Catch the treat (`laser`), any subject view (`state.__real`: walk, visit, vet, mini-game) or while a pop-up is open.
+- The pop-up: "A new family for <name>?", the dog's picture, the offer and a promise of photos (he/his for a boy), "Keep <name>" and "Sell for <price> coins". Keep, Escape or closing changes nothing.
+- Sell: the coins are added, the dog leaves `household` and the room, a story line "<name> goes to a new family. <price> coins, and a promise of photos." goes in the journal, the selection goes back to the main dog and the game saves. The other household dogs keep their records and order (ids shift down by one) and their spot in the room (`syncCrowd` matches crowd entries by `ref`). A freed slot counts again at the next 3-month choice.
+- Check: seed two household dogs, select the first chip, Tricks and care → Care → New family → the price matches the formula → Sell. Coins rise by the price, only the second dog's chip is left (as `h:0`), it stays where it stood and the card shows the main dog. Tests: `tests/sell.spec.js`.
 
 ## Wardrobe and name tags
 - `openWardrobe`, `wardrobeOwner`, `LOOK0`, `WCOLORS`, `WTAGS`, `WWEAR`, `WEAR_PRICE`, `lookOf`. Saved per dog in `look`: collar colour, tag shape (round, heart, star, bone) and colour, outfit (`wear`) and its colour. Collars, tags and all 9 colours are free.
