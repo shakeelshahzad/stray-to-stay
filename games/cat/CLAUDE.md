@@ -26,7 +26,7 @@ A cosy care game for a young child (the user designed it to be easy for a 6-year
   - `selection.js`: choosing an animal, the action ring and speech bubbles.
   - `goals-events.js`: goals, surprises and arranging the room.
   - `play.js`: playing in the room, kittens and household cats.
-  - `outings.js`: the walk, wardrobe, ball on a string and neighbours.
+  - `outings.js`: the walk, wardrobe, ball on a string, neighbours and the bath.
   - `save-file.js`: save to a file, load from a file.
   - `boot.js`: `boot`, `start` and the test hook. Loads last.
 - `../../shared/helpers.js`: the six small helpers `$`, `clamp`, `rnd`, `chance`, `esc` and `shade`, shared word for word with the other games. Loaded after `three.min.js` and before `js/state.js`.
@@ -66,6 +66,7 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 | `js/outings.js` | wardrobe | `openWardrobeList`, `openWardrobe`, `wardTarget` |
 | `js/outings.js` | ball on a string | `strChance`, `openString`, `strTick`, `finishString` |
 | `js/outings.js` | neighbours | `NEIGHBOURS`, `openNeighbours`, `startPlaydate`, `pdTick`, `finishPlaydate` |
+| `js/outings.js` | bath | `bath` (in-memory bath state), `BATH_TOOLS`, `BATH_PLANS`, `bathDone`, `bathNext`, `bathHint`, `openBath`, `bathTap`, `drawBath`, `bathFx`, `finishBath` |
 | `js/save-file.js` | save to a file | `saveBlob`, `saveToFile`, `showSaveCode`, `parseSave`, `loadFromText`, `openSaveMenu` |
 | `js/boot.js` | boot | `boot`, `start`, the `window.__stray` test hook |
 
@@ -140,7 +141,7 @@ How the layers fit:
 - Verify: select each animal and try each trick. Run, jump and ball show the hint, then act at the tapped spot.
 
 ### Activities and their room objects
-- Front door bubble: walk, neighbours. Phone and calendar bubble: vet, work. Lamp: chase the light. Toy basket: ball on a string. Wardrobe: dress-up list. Shop sign: shop. The ring's Out tab has the same outings for the selected animal.
+- Front door bubble: walk, neighbours. Phone and calendar bubble: vet, work. Lamp: chase the light. Toy basket: ball on a string. Wardrobe: dress-up list. Shop sign: shop. The ring's Out tab has the same outings for the selected animal, plus Bath (Out tab only, no room object).
 - Work: 2 energy, +25 coins.
 - Verify: tap each object. The bubble names the selected animal and opens the activity.
 
@@ -153,6 +154,13 @@ How the layers fit:
 - `openWalk`: a random place from 8 `WALK_PLACES` and random weather from 7 `WEATHER` types, with random traffic and passers-by. Lasts 6.5-10 s. Babies ride in the jacket.
 - Result: fun +25 and trust +5. Rain is fun +15 and clean -8. Snow is fun +22 and clean -5.
 - Verify: walk several times. The place and weather change, and the caption and journal entry match them.
+
+### Bath
+- Ring Out tab → 🛁 Bath (`openBath`), for the mother, kittens from 1 month (younger: greyed out, "from 1 month") and household cats. Costs 1 energy, taken at the end like the walk; greyed out with 0 energy. A locked pop-up (`#bathStage`): Escape does not close it, "Carry back" is the only way out.
+- Six tools, tap in any order, any number of times: Water (wet, counts once), Soap and Shampoo (count once each, only on wet fur), Dryer (dry, unwraps), Towel (wraps), Carry back. Each has a gentle animation and a code-made sound (`pourWater`, `pop`, `whoosh`, `swish`), and every third tap a heart and a purr. Nothing is saved but the result.
+- Bands from the clean value when the bath opens: 70+ "quite clean" (water, dry, towel), 40-69 "a bit grubby" (water, soap, dry, towel), under 40 "dirty" (water, soap, shampoo, dry, towel). The first unfinished step glows (`suggest`) and `#bathHint` explains it; when all are done, Carry back glows. Dry counts as done when the cat is dry after water; towel when wrapped.
+- Result: clean +10 water, +15 soap, +15 shampoo (each only if it counted; up to +40), trust +3 every time, coins 10 (dirty), 6 (grubby) or 2 (quite clean) for a good bath (every step done at carry-back), else 0. Journal line, then the "Bath time" pop-up with "Clean +N, trust +3, coins +N."
+- Verify: from clean 40, tap water, soap, dry, towel, carry: clean 65, trust +3, coins +6, energy -1. Water, soap, carry: clean 65, coins +0. Bathe a kitten and a household cat: only its own numbers change.
 
 ### Neighbours
 - Three `NEIGHBOURS` (Duchess, Rocket, Noodle). A playdate runs 7.6 s: race, jump the flowerpot, then a harmless tumble (55%) or a pounce game, then purring side by side.
@@ -279,6 +287,7 @@ Playwright tests in `tests/`, each run at desktop and phone size (`npx playwrigh
 - `shop.spec.js`: buying a tin, treats and the cosy bed at the shop sign; "Fill her bowl" in the kitchen.
 - `wardrobe.spec.js`: buying a Large sweater and wearing it with a colour; a Small-only outfit locked for an adult and worn by a 3-month household cat; outgrowing a Medium outfit at night; an old save without `clothes` keeping every worn outfit.
 - `kittens.spec.js`: birth with 2 and with 5 kittens, unique coats and the locked naming pop-up; the 3-month choice (sell, gift, keep); a household cats' night (decay, the health floor of 25, 3 coins upkeep each).
+- `bath.spec.js`: the Out-tab bath for each band (the glowing tool after each tap, clean, trust, coins and energy), a poor bath, soap on dry fur, Escape, the tools fitting at phone size, no energy, a kitten under and over 1 month, and a household cat.
 - `surprises.spec.js`: the mouse surprise banner; the first goal paying 10 coins. One test is marked `test.fail()`: the sign shows the old coins right after a goal pays out (see Known gaps).
 
 `helpers.js` holds the shared parts: `watchErrors`, `seed` (writes a save once), `fixRandom`, `saved`, `open` (loads the page and waits for the 3D room; it passes requests on 4 at a time and retries reset connections, because `python3 -m http.server` resets some when the room loads all its files at once), `tapItem` (projects a piece of furniture from `__stray.R3.items` to the screen and clicks it on the canvas), `openCareRing` (waits until the cat is between activities, because the ring follows her while she walks, then opens her ring on the Care tab), `adultSave` (a day-61 adult with every goal done, so rewards do not change coins) and `adultNight` (the nightly formulas).
@@ -293,7 +302,7 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 1. Fresh game: clear the save key, reload, go through the 3 intro pages, name the cat. The room shows with her name tag and 5 energy.
 2. Old save: load a day-17 save without the newer fields. It migrates and plays.
 3. Care: every room object and every Care button for the mother (see the features above).
-4. Shop, kitchen, toys, tricks, all outings, both mini-games, walk, neighbours, vet, wardrobe.
+4. Shop, kitchen, toys, tricks, all outings, both mini-games, walk, neighbours, bath, vet, wardrobe.
 5. Sleep with and without energy. The next morning's numbers follow the formulas.
 6. Pregnancy → birth → naming → kitten care, mother rounds → 3-month choice with one sell, one gift, one keep.
 7. Household cat: ring care, vet, a mini-game, windowsill visit, and a night of decay with 3 coins of upkeep.

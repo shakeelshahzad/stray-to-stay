@@ -22,7 +22,7 @@ const TRICKS=[['come','🫴','Come'],['run','💨','Run'],['jump','⤴️','Jump
 function ringItems(a,tab){
   const s=state,ap=s.ap;
   if(tab==='tricks')return TRICKS.map(t=>[t[0],t[1],t[2],'',true]);
-  if(tab==='out')return [['string','🧶','Ball on a string','1 energy',ap>=1],['laser','🔦','Chase the light','1 energy',ap>=1],['walk','🌳','Go for a walk','1 energy',ap>=1],['neighbours','🏡','Visit neighbours','1 energy',ap>=1],['vet','🩺','Visit the vet','opens the clinic',true],['dress','🎀','Wardrobe','free',true]];
+  if(tab==='out'){const young=a!==mom&&a.hid===undefined&&s.litter&&s.day-s.litter.born<DAYS_PER_MONTH;return [['string','🧶','Ball on a string','1 energy',ap>=1],['laser','🔦','Chase the light','1 energy',ap>=1],['walk','🌳','Go for a walk','1 energy',ap>=1],['neighbours','🏡','Visit neighbours','1 energy',ap>=1],['bath','🛁','Bath',young?'from 1 month':'1 energy',ap>=1&&!young],['vet','🩺','Visit the vet','opens the clinic',true],['dress','🎀','Wardrobe','free',true]];}
   if(a===mom){const st=stageOf(s);return [['pet','✋','Pet','free',true],['feed',st==='baby'?'🍼':'🍗',st==='baby'?'Bottle':'Feed',st==='baby'?s.inv.milk+' milk':s.pantry+' meals',ap>=1&&(st==='baby'?s.inv.milk>0:s.pantry>0)],['water','💧','Water','1 energy',ap>=1],['cuddle','🤗','Cuddle','1 energy',ap>=1],['brush','🪥','Brush','1 energy',ap>=1],['treat','🍬','Treat',s.inv.treats+' left',s.inv.treats>0],['feather','🪶','Feather',s.inv.toys>0?'1 energy':'buy one',s.inv.toys>0&&ap>=1]];}
   if(a.hid!==undefined)return [['pet','✋','Pet','free',true],['feed','🍗','Feed',s.pantry+' meals',ap>=1&&s.pantry>0],['water','💧','Water','free',true],['play','🪶','Play','1 energy',ap>=1],['cuddle','🤗','Cuddle','1 energy',ap>=1],['brush','🪥','Brush','1 energy',ap>=1],['treat','🍬','Treat',s.inv.treats+' left',s.inv.treats>0]];
   const L=s.litter,d=s.day-L.born,milk=kitFeedsOnMilk();
@@ -30,7 +30,7 @@ function ringItems(a,tab){
 }
 function openRing(a){
   ringFor=a;closeBubble();const r=$('#ring');
-  const items=ringItems(a,ringTab),n=items.length,R=Math.max(92,n*11.5);
+  const items=ringItems(a,ringTab),n=items.length,R=Math.max(n>6?108:92,n*11.5);
   let h='<div class="rcenter"><b>'+esc(nameOf(a))+'</b><div class="rtabs">'+[['tricks','Tricks'],['care','Care'],['out','Out']].map(t=>'<button data-tab="'+t[0]+'"'+(ringTab===t[0]?' class="on"':'')+'>'+t[1]+'</button>').join('')+'</div></div>';
   items.forEach((it,i)=>{const ang=-Math.PI/2+i*2*Math.PI/n;h+='<button class="rbtn" data-r="'+it[0]+'"'+(it[4]?'':' disabled')+' style="left:'+(Math.cos(ang)*R).toFixed(0)+'px;top:'+(Math.sin(ang)*R).toFixed(0)+'px" title="'+esc(it[2])+'"><i>'+it[1]+'</i><span>'+esc(it[2])+'</span>'+(it[3]?'<small>'+esc(it[3])+'</small>':'')+'</button>';});
   r.innerHTML=h;r.setAttribute('data-r',R);r.classList.add('open');placeRing();
@@ -127,5 +127,5 @@ $('#scene').addEventListener('pointerdown',e=>{
 });
 
 let roomEdit=false;
-function startOut(a,id){subj=a===mom?null:a;const run={string:'string',laser:'laser',walk:'walk',neighbours:'neighbours',vet:'vet'}[id];if(id==='dress'){openWardrobe(a===mom?{kind:'cat'}:a.hid!==undefined?{kind:'hh',i:a.hid}:{kind:'kit',i:a.kid});return;}if(run)act(run);}
+function startOut(a,id){subj=a===mom?null:a;const run={string:'string',laser:'laser',walk:'walk',neighbours:'neighbours',vet:'vet',bath:'bath'}[id];if(id==='dress'){openWardrobe(a===mom?{kind:'cat'}:a.hid!==undefined?{kind:'hh',i:a.hid}:{kind:'kit',i:a.kid});return;}if(run)act(run);}
 

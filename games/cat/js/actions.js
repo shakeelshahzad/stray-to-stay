@@ -25,6 +25,7 @@ const ACTIONS=[
   {id:'string',ap:1,label:'Ball on a string',sub:'Mini-game. Dangle it and she leaps for it',can:()=>true,run:()=>{openString();return 'defer';}},
   {id:'neighbours',ap:1,label:'Visit the neighbours',sub:'A playdate with their cat. Fun +20',can:()=>true,run:()=>{openNeighbours();return 'defer';}},
   {id:'walk',ap:1,label:'Take her for a walk',sub:'A short stroll outside. Fun +25, trust +5',can:()=>true,run:()=>{openWalk();return 'defer';}},
+  {id:'bath',ap:1,label:'Bath time',sub:'Wash, dry and wrap. Clean up to +40',can:()=>true,run:()=>{openBath();return 'defer';}},
   {id:'work',ap:2,label:'Work a shift',sub:'+25 coins',can:()=>true,run:s=>{s.money+=25;log('A shift at the café. '+s.name+' watches the door until you are back.');}},
   {id:'vet',ap:1,label:'Visit the vet',sub:'Check-up, vaccine, spay',can:()=>true,run:()=>{openVet();return 'defer';}},
   {id:'wardrobe',ap:0,label:'Wardrobe',sub:'Free collars and tags. Outfits from the shop',can:()=>true,run:()=>{openWardrobeList();return 'defer';}},
