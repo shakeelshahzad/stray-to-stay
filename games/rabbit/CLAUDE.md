@@ -49,7 +49,7 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 | `js/flat-yard.js` | the farm seen from above | Flat isometric yard for the no-WebGL view: `P` / `UV` (tile to SVG coords), `TOYS`, `SPOTS`, `RSPOT`, `sceneSVG`, `thoughtOf` |
 | `js/actions.js` | actions | `ACTIONS` (every care action for the main rabbit), `doAction`, `pickCarrot` |
 | `js/actions.js` | day cycle | `endDay` (overnight changes, births, illness, conception, the 3-month choice), `gameOver` |
-| `js/modals.js` | modals | `openModal` / `closeModal`, `openShop`, `openShed`, `openVet`, `NEIGHBOURS`, `birth`, `suggestNames`, `ensureKitNames`, `openKitDecision`, `kitPrice`, `giftTarget` |
+| `js/modals.js` | modals | `openModal` / `closeModal`, `openShop`, `openShed`, `openVet`, `NEIGHBOURS`, `birth`, `suggestNames`, `ensureKitNames`, `openKitDecision`, `kitPrice`, `housePrice`, `openHouseSell`, `giftTarget` |
 | `js/visits-games.js` | visiting the neighbours | `openVisit`, `playVisit`, `finishVisit` |
 | `js/visits-games.js` | ball on a string | `catchChance`, `openString`, `stringTick`, `finishString`. Then `fixState` (save migration) |
 | `js/visits-games.js` | clover mini-game | `openClover`, `finishClover` |
@@ -194,6 +194,10 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
   - Afterwards the litter ends and `cooldown` is set to 6 nights.
 - Household rabbits live in the yard (`houseSteps`), get the full ring and care list (`houseCare`), cost 2 coins a night each, and lose needs overnight.
 - Verify: use the 3-month test save and sleep. The choice card appears and Done stays disabled until every kit has a choice. Keep one, and it then hops around the yard with its own chip in the picture row.
+- New family (`housePrice`, `openHouseSell` in `js/modals.js`): the last item of a household rabbit's care list, "New family", shows its price, is always enabled and costs no energy. The main rabbit and kits have no such item.
+  - Price, with `m` its age in months (6 when `born` is missing): `clamp(round(12 + clamp(17-m,4,14) + (4 for a spotted, harlequin, silver or chocolate coat) + health*0.10 + trust*0.12 + (food+water+fun+clean)/4*0.10), 15, 60)`.
+  - The pop-up "A new family for <name>?" shows the rabbit in its coat and outfit, the price set when it opened, "Keep <name>" (changes nothing) and "Sell for <price> coins". Selling adds the coins, removes the record (the other rabbits keep theirs and move down an index), logs a 'story' journal line, and moves the selection to the main rabbit. Upkeep and the `MAX_WARREN` room follow from the shorter household.
+  - Verify: the test save without `litter`, with `household:[{name:'Bramble',fur:'lop',sex:'buck',born:1,food:70,water:70,fun:60,clean:70,bond:40,health:85}]`. Tap Bramble's chip: "New family" shows 43 coins. "Keep Bramble" leaves the save as it was. "Sell for 43 coins" adds 43 coins, Bramble's chip and tag go, and the journal's top line reads "Bramble goes to a good family from the feed store noticeboard. 43 coins, ...". Repeat at 375x812.
 
 ### Name tags and label layout
 - `overlay3D` places every name tag (`.tag3`), station label (`.lbl3`) and the needs pill with `fitTag`, so none of them overlap.
@@ -292,7 +296,7 @@ Playwright tests in `tests/`, each run at desktop and phone size (`npx playwrigh
 - `care.spec.js`: feed, water, brush and sit with her from "All activities"; the saved needs, energy, hay stock, the energy pips and the shed chip.
 - `night.spec.js`: the "Bedtime?" prompt and "Not yet"; "Put her to bed" and the next morning's needs and health against the `endDay` formulas.
 - `shop.spec.js`: buying the big hay sack, treats and the wooden hutch at the feed store, the "Stacked in the feed shed." toast, and the new count in the feed shed.
-- `kits.spec.js`: birth of 4 kits from the pregnancy save (sex text, unique coats, an empty name taking its suggestion); a bottle for a kit from the picture row; the 3-month choice (sell, gift to the lowest friend, keep); a household night (needs, 2 coins upkeep each, coins stop at 0).
+- `kits.spec.js`: birth of 4 kits from the pregnancy save (sex text, unique coats, an empty name taking its suggestion); a bottle for a kit from the picture row; the 3-month choice (sell, gift to the lowest friend, keep); a household night (needs, 2 coins upkeep each, coins stop at 0); a new family for a household rabbit (no button for the main rabbit, the price, Keep changes nothing, the sale, the other rabbit unchanged and still cared for, 2 coins upkeep after).
 - `surprises.spec.js`: the fox surprise and its to-do going to 1/3; the water to-do paying 10 coins.
 - `bath.spec.js`: bath time: a good grubby bath (glow order, Escape kept out, tools fit), a poor bath, a good dirty bath, a quite clean bath, soap on dry fur, a reload mid-bath, no energy (care list greyed, "All activities" does not open it), a kit under 1 month greyed out, a kit's bath (only that kit changes), and a household buck's bath (only him, "his" in the hint and journal).
 - `walk.spec.js`: the 3D walk: starting it changes nothing in the save, morning and night skies, the hidden yard HUD, map size and nothing covering the rabbit, a grass tap doing nothing and a lane tap moving her, Head home showing the way without moving her, coming home and the reward once, a reload mid-walk, a household buck's walk (only his needs rise, "he" in the journal), the kit-stage basket walk, and the map's shape and far-end time. To find lanes and the yard on the canvas it reads `walk3`, `WALK_MAP`, `V3` and `T` by name; it never calls game code or writes state.
