@@ -10,9 +10,9 @@ const housePrice = (h, s) => {
   return Math.round(raw * ageF / 5) * 5;
 };
 
-const rex = born => ({ name: 'Rex', fur: 'spotted', sex: 'boy', born, bond: 40, vaccinated: true,
+const rex = born => ({ name: 'Rex', fur: 'spotted', sex: 'boy', born, lifespan: 400, bond: 40, vaccinated: true,
   stats: { food: 80, water: 80, fun: 80, clean: 80, bond: 40, health: 80 } });
-const daisy = { name: 'Daisy', fur: 'cream', sex: 'girl', born: 40, bond: 65, vaccinated: false,
+const daisy = { name: 'Daisy', fur: 'cream', sex: 'girl', born: 40, lifespan: 400, bond: 65, vaccinated: false,
   look: { collar: 'pink' }, stats: { food: 55, water: 60, fun: 40, clean: 70, bond: 65, health: 90 } };
 
 async function openSell(page, id) {
