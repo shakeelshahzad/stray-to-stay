@@ -158,7 +158,7 @@ function syncCrowd(){
   const s=state,list=[];
   if(s.litter)s.litter.kittens.forEach((k,i)=>list.push({key:'p'+i,kind:'pup',i:i,ref:k}));
   s.household.forEach((h,i)=>list.push({key:'h'+i,kind:'house',i:i,ref:h}));
-  crowd=list.map(e=>{const old=crowd.find(c=>c.key===e.key&&c.ref===e.ref);if(old){old.rk='';return old;}
+  crowd=list.map(e=>{const old=crowd.find(c=>c.key===e.key&&c.ref===e.ref)||crowd.find(c=>c.ref===e.ref);if(old){old.rk='';old.key=e.key;old.i=e.i;return old;}
     const p=e.kind==='pup'?nestSlot(e.i,s.litter.kittens.length):randomFloor();
     return Object.assign(e,{x:p[0],y:p[1],dir:chance(.5)?1:-1,leg:0,hop:0,pose:e.kind==='pup'?'lie':'sit',restPose:'sit',tx:p[0],ty:p[1],speed:1,until:0,beh:'idle',rk:'',wob:false,bouncy:false});});
 }

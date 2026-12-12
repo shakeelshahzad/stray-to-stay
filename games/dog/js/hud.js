@@ -87,7 +87,7 @@ function pupThought(inf){const k=inf.k,st=k.stats,a=inf.age;
 /* ---------- per-frame: tags, needs and the ring follow the dogs ---------- */
 function hudTick(now){
   const layer=$('#tags3');if(!layer||!G3.W)return;
-  const gs=Object.values(G3.dogs),placed=[];
+  const gs=Object.values(G3.dogs),placed=[];let ndp=null;
   const items=gs.filter(g=>g.head&&!g.hidden).map(g=>{const p=proj(new THREE.Vector3(g.head.x,g.head.y+.32*Math.max(.5,g.sc),g.head.z));return {g:g,x:p.x,y:p.y,w:(g.name||'').length*6.6+14};}).sort((a,b)=>b.y-a.y);
   const keep={};
   items.forEach(it=>{let y=it.y;let moved=true;while(moved){moved=false;for(const q of placed){if(Math.abs(q.x-it.x)<(q.w+it.w)/2&&Math.abs(q.y-y)<15){y=q.y-15;moved=true;}}}placed.push({x:it.x,y:y,w:it.w});
@@ -96,11 +96,14 @@ function hudTick(now){
     if(el.textContent!==it.g.name)el.textContent=it.g.name;el.classList.toggle('on',it.g.sel===sel);
     el.style.transform='translate('+it.x.toFixed(0)+'px,'+y.toFixed(0)+'px) translate(-50%,-100%)';
     el.dataset.lead=(it.y-y>4)?'1':'';el.style.setProperty('--lead',(it.y-y).toFixed(0)+'px');
-    if(it.g.sel===sel){const nd=$('#needs'),hw=nd.offsetWidth/2+6,nx=Math.max(hw,Math.min(nd.parentNode.clientWidth-hw,it.x));nd.style.visibility=(y<90||y>G3.H-20)?'hidden':'';nd.style.transform='translate('+nx.toFixed(0)+'px,'+(y-18).toFixed(0)+'px) translate(-50%,-100%)';}
+    if(it.g.sel===sel){const nd=$('#needs'),hw=nd.offsetWidth/2+6,nx=Math.max(hw,Math.min(nd.parentNode.clientWidth-hw,it.x));ndp=[nx,y-18,y<90||y>G3.H-20];}
   });
   Array.prototype.slice.call(layer.children).forEach(el=>{if(!keep[el.id])el.remove();});
   const sg=gs.find(g=>g.sel===sel);
   const rg=$('#ring');if(rg.classList.contains('open')&&sg){const p=proj(new THREE.Vector3(sg.X,.35*sg.sc,sg.Z));rg.style.left=clamp(p.x,150,G3.W-150)+'px';rg.style.top=clamp(p.y,160,G3.H-150)+'px';}
+  /* the needs strip sits above the open ring, so no ring button covers it */
+  if(ndp){const nd=$('#needs');let ny=ndp[1];if(rg.classList.contains('open')&&sg)ny=Math.min(ny,parseFloat(rg.style.top)-(+rg.dataset.r||96)*.86-20);
+    nd.style.visibility=ndp[2]||ny<70?'hidden':'';nd.style.transform='translate('+ndp[0].toFixed(0)+'px,'+ny.toFixed(0)+'px) translate(-50%,-100%)';}
   if(!sg&&sel!=='main'){sel='main';renderHUD();}
 }
 
@@ -127,7 +130,7 @@ function ringItems(tab){
     return Object.keys(L).map(k=>T(k,L[k],ad>=TRICK_AGE[k],ageWhy(TRICK_AGE[k])+'. '+inf.name+' is still too little.'));}
   if(tab==='care'){
     const owned=TOY_KEYS.filter(k=>s.toys[k]).length;
-    if(comp){const k=inf.k,fed=k.fedDay===s.day;return [T('pet','Pet'),T('cuddle','Cuddle · 1',ap),T('brush','Brush · 1',ap),T('feed',(baby?'Bottle':'Feed')+' · 1',ap&&!fed&&(baby?s.kitchen.milk>0:s.kitchen.food>0),fed?'Full for today.':baby?'No milk in the kitchen.':'No food in the kitchen.'),T('water','Water · 1',ap),T('treat','Treat',!baby&&s.inv.treats>0,baby?'From 2 months.':'No treats left.'),T('toys','Toys',!tiny&&owned>0,tiny?'From 1 month.':'No toys yet.'),T('dress','Dress up')];}
+    if(comp){const k=inf.k,fed=k.fedDay===s.day;return [T('pet','Pet'),T('cuddle','Cuddle · 1',ap),T('brush','Brush · 1',ap),T('feed',(baby?'Bottle':'Feed')+' · 1',ap&&!fed&&(baby?s.kitchen.milk>0:s.kitchen.food>0),fed?'Full for today.':baby?'No milk in the kitchen.':'No food in the kitchen.'),T('water','Water · 1',ap),T('treat','Treat',!baby&&s.inv.treats>0,baby?'From 2 months.':'No treats left.'),T('toys','Toys',!tiny&&owned>0,tiny?'From 1 month.':'No toys yet.'),T('dress','Dress up')].concat(inf.kind==='house'?[T('sell','New family')]:[]);}
     return [T('pet','Pet'),T('cuddle','Cuddle · 1',ap),T('brush','Brush · 1',ap),T('feed',(baby?'Bottle':'Feed')+' · 1',ap),T('water','Water · 1',ap),T('treat','Treat',s.inv.treats>0,'No treats left.'),T('toys','Toys',owned>0,'No toys yet.'),T('dress','Dress up')];}
   if(tab==='toys')return TOY_KEYS.filter(k=>s.toys[k]).map(k=>T('toy:'+k,TOYS[k].name+' · 1',ap));
   /* outings */
@@ -141,7 +144,7 @@ function openRing(tab){
   items.forEach((it,i)=>{const a=-Math.PI/2+i*Math.PI*2/n,x=Math.cos(a)*R0,y=Math.sin(a)*R0*.86;
     h+='<button class="rb'+(it.ok?'':' off')+'" data-rk="'+it.k+'" title="'+esc(it.ok?it.l:it.why)+'" style="transform:translate(calc('+x.toFixed(0)+'px - 50%),calc('+y.toFixed(0)+'px - 50%))">'+esc(it.l)+(it.ok||!it.why?'':'<small>'+esc(it.why.split('.')[0])+'</small>')+'</button>';});
   if(!n)h+='<p class="rnone">Nothing here yet.</p>';
-  const rg=$('#ring');rg.innerHTML=h;rg.classList.add('open');hudTick(performance.now());
+  const rg=$('#ring');rg.innerHTML=h;rg.dataset.r=R0;rg.classList.add('open');hudTick(performance.now());
 }
 function closeRing(){const rg=$('#ring');if(rg)rg.classList.remove('open');}
 function ringDo(k){
@@ -157,6 +160,7 @@ function ringDo(k){
     if(k==='pet')petDog();else if(k.indexOf('toy:')===0)playToy(k.slice(4));
     else if(k==='visit'||k==='walk'||k==='vet'||k==='laser'||k==='string'||k==='bath'||k==='cuddle'||k==='brush'||k==='feed'||k==='water'||k==='treat')act(k);
     return;}
+  if(k==='sell'){if(inf.kind==='house'&&!walk3&&!bath&&!laser&&!state.__real&&!$('#modal').classList.contains('open'))openSellHouse(inf.i);return;}
   /* a puppy, or a dog who lives here */
   if(k==='pet'||k==='cuddle'||k==='brush'||k==='feed'||k==='treat'||k==='water'){compCare(inf,k);return;}
   if(k.indexOf('toy:')===0){compCare(inf,'toy',k.slice(4));return;}
