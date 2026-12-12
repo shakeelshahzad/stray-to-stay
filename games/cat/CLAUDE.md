@@ -50,7 +50,7 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 | `js/actions.js` | actions | `ACTIONS` (care, outings, work, vet, shop), `doAction`, `act(id)` |
 | `js/actions.js` | day cycle | `endDay` (all nightly maths), `birth`, `openNaming`, `pickNames`, `gameOver` |
 | `js/actions.js` | old age | `oldAgeNight` (kept cats past their lifespan), `openDeath` (the next unanswered death), `deathDone`, `openHeir` (the new main cat or start over), `promote` |
-| `js/modals.js` | modals | `openModal(html, handlers, {lock})`, `closeModal`, `openShop`, `openVet`, `kitPrice`, `openAdoption` |
+| `js/modals.js` | modals | `openModal(html, handlers, {lock})`, `closeModal`, `openShop`, `openVet`, `kitPrice`, `hhPrice` (a household cat's price), `openSellHH` (the New family pop-up), `openAdoption` |
 | `js/modals.js` | laser mini-game | `openLaser`, `finishLaser` |
 | `js/modals.js` | intro | `renderIntro`, `introSVG` |
 | `js/render.js` | render | `render` (HUD sign, tools, goals, events, journal), `hudChips`, `petChips`, `toggleFull` |
@@ -206,6 +206,10 @@ How the layers fit:
 - Kept kittens become household cats with their own needs and health. They walk the room, nap, eat, drink, play with toys and visit the windowsill (`hhPlan`). They get the full ring (`hhAct`: pet, feed, water, play, cuddle, brush, treat) plus tricks and outings.
 - Nightly for each: food -14, water -18, fun -12, clean -8, trust -1. Health +4 when food and water are both 40+, -5 when either is under 20, never below 25. Upkeep is 3 coins a night each.
 - Verify: load a day-15 litter save and sleep. Keep two kittens. They appear in the room, get chips on the sign, and their numbers change only through their own ring.
+- New family: a household cat's Care ring has an eighth button, 💌 New family, always enabled, showing its price. It costs no energy and opens a pop-up (`openSellHH`) with the cat's portrait, name and price, "Keep <name>" (just closes) and "Sell for <price>". Selling adds the coins, removes the cat from `household` (so upkeep stops and a place opens for a later litter), writes "<name> goes to a new family. <price> coins, and a promise of photos." to the journal, rebuilds the household actors (`mom.hh=[]`) and selects the main cat. The other cats keep everything, but their ids shift (`h1` becomes `h0`).
+- Price (`hhPrice`): `15 + 20*health/100 + 15*trust/100`, +5 under 12 months (kitten or young), +5 for a calico, tortie, silver or white coat, +5 vaccinated, +5 spayed or neutered, rounded and kept between 20 and 60. No new saved fields.
+- The main cat and kittens before the 3-month choice cannot be sold: their rings have no New family button.
+- Verify: seed two household cats (health 80, trust 40, tabby, vaccinated, spayed, adult): the button shows 47 coins. Keep closes with nothing changed; Sell adds 47 coins, leaves one chip and "🏠 1 at home", and that night costs 3 coins of upkeep.
 
 ### Old age
 - Every main cat and kept cat has a `lifespan` of 300 to 400 days (`rollLife`), saved and never re-rolled. New games get it in `newState`, kept cats in `fixHH`, old saves in `migrate`. A cat already at or past the rolled number gets age + 10 (`graceLife`). Kittens in a litter have none.
@@ -304,7 +308,7 @@ Playwright tests in `tests/`, each run at desktop and phone size (`npx playwrigh
 - `night.spec.js`: the "Bedtime?" prompt and "Just a nap"; a bed tap at 0 energy and the next morning's needs and health against the `endDay` formulas.
 - `shop.spec.js`: buying a tin, treats and the cosy bed at the shop sign; "Fill her bowl" in the kitchen.
 - `wardrobe.spec.js`: buying a Large sweater and wearing it with a colour; a Small-only outfit locked for an adult and worn by a 3-month household cat; outgrowing a Medium outfit at night; an old save without `clothes` keeping every worn outfit.
-- `kittens.spec.js`: birth with 2 and with 5 kittens, unique coats and the locked naming pop-up; the 3-month choice (sell, gift, keep); a household cats' night (decay, the health floor of 25, 3 coins upkeep each).
+- `kittens.spec.js`: birth with 2 and with 5 kittens, unique coats and the locked naming pop-up; the 3-month choice (sell, gift, keep); a household cats' night (decay, the health floor of 25, 3 coins upkeep each); a new family for a household cat (the 47-coin button, Keep, Sell, the journal line and the chips); one cat's upkeep after a sale; no New family button for the main cat, the 20 and 60 price limits, and an old record without `st` selling.
 - `old-age.spec.js`: a kept cat's death with each choice, a kept cat short of its lifespan, the main cat's death with no kept cats (ending, start over), a kept boy taking over (fields, vet "Neuter", no pregnancy), start over from the choice, no death while raising kittens, two deaths in one night, a death with the 3-month choice, a reload with an open pop-up, and old saves getting lifespans with the 10-day grace.
 - `bath.spec.js`: the Out-tab bath for each band (the glowing tool after each tap, clean, trust, coins and energy), a poor bath, soap on dry fur, Escape, the tools fitting at phone size, no energy, a kitten under and over 1 month, and a household cat.
 - `walk.spec.js`: the 3D walk from the Out tab (HUD, mini map size, save unchanged); walking away, tapping the home house and the reward given once; a reload mid-walk leaving the save as it was; a baby's 2D jacket walk; the `WALK_MAP` rules (a dirt path, 3+ junctions, 120-180 s to the far end); the night sky at 1 energy.
@@ -325,7 +329,7 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 4. Shop, kitchen, toys, tricks, all outings, both mini-games, walk, neighbours, bath, vet, wardrobe.
 5. Sleep with and without energy. The next morning's numbers follow the formulas.
 6. Pregnancy → birth → naming → kitten care, mother rounds → 3-month choice with one sell, one gift, one keep.
-7. Household cat: ring care, vet, a mini-game, windowsill visit, and a night of decay with 3 coins of upkeep.
+7. Household cat: ring care, vet, a mini-game, windowsill visit, a night of decay with 3 coins of upkeep, and selling one to a new family.
 8. Each surprise kind, build mode and room growth, missions paying out.
 9. Zoom limits, pinch, reset view, a pop-up while zoomed.
 10. Save to a file and load it back. Then mute, journal, full screen.

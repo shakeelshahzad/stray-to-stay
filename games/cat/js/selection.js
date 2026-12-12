@@ -24,7 +24,7 @@ function ringItems(a,tab){
   if(tab==='tricks')return TRICKS.map(t=>[t[0],t[1],t[2],'',true]);
   if(tab==='out'){const young=a!==mom&&a.hid===undefined&&s.litter&&s.day-s.litter.born<DAYS_PER_MONTH;return [['string','🧶','Ball on a string','1 energy',ap>=1],['laser','🔦','Chase the light','1 energy',ap>=1],['walk','🌳','Go for a walk','1 energy',ap>=1],['neighbours','🏡','Visit neighbours','1 energy',ap>=1],['bath','🛁','Bath',young?'from 1 month':'1 energy',ap>=1&&!young],['vet','🩺','Visit the vet','opens the clinic',true],['dress','🎀','Wardrobe','free',true]];}
   if(a===mom){const st=stageOf(s);return [['pet','✋','Pet','free',true],['feed',st==='baby'?'🍼':'🍗',st==='baby'?'Bottle':'Feed',st==='baby'?s.inv.milk+' milk':s.pantry+' meals',ap>=1&&(st==='baby'?s.inv.milk>0:s.pantry>0)],['water','💧','Water','1 energy',ap>=1],['cuddle','🤗','Cuddle','1 energy',ap>=1],['brush','🪥','Brush','1 energy',ap>=1],['treat','🍬','Treat',s.inv.treats+' left',s.inv.treats>0],['feather','🪶','Feather',s.inv.toys>0?'1 energy':'buy one',s.inv.toys>0&&ap>=1]];}
-  if(a.hid!==undefined)return [['pet','✋','Pet','free',true],['feed','🍗','Feed',s.pantry+' meals',ap>=1&&s.pantry>0],['water','💧','Water','free',true],['play','🪶','Play','1 energy',ap>=1],['cuddle','🤗','Cuddle','1 energy',ap>=1],['brush','🪥','Brush','1 energy',ap>=1],['treat','🍬','Treat',s.inv.treats+' left',s.inv.treats>0]];
+  if(a.hid!==undefined)return [['pet','✋','Pet','free',true],['feed','🍗','Feed',s.pantry+' meals',ap>=1&&s.pantry>0],['water','💧','Water','free',true],['play','🪶','Play','1 energy',ap>=1],['cuddle','🤗','Cuddle','1 energy',ap>=1],['brush','🪥','Brush','1 energy',ap>=1],['treat','🍬','Treat',s.inv.treats+' left',s.inv.treats>0],['sell','💌','New family',hhPrice(petRec(a))+' coins',true]];
   const L=s.litter,d=s.day-L.born,milk=kitFeedsOnMilk();
   return [['pet','✋','Pet','free',true],['feed',milk?'🍼':'🍗',milk?'Milk':'Food',milk?s.inv.milk+' milk':s.pantry+' meals',ap>=1&&(milk?s.inv.milk>0:s.pantry>0)],['water','💧','Water','free',true],['play','🪶','Play','1 energy',ap>=1],['cuddle','🤗','Cuddle','1 energy',ap>=1],['brush','🪥','Brush','1 energy',ap>=1],['treat','🍬','Treat',d<DAYS_PER_MONTH?'from 1 month':s.inv.treats+' left',s.inv.treats>0&&d>=DAYS_PER_MONTH],['all','🧺','Hold all','1 energy',ap>=1&&d>=2]];
 }
@@ -51,7 +51,7 @@ function ringDo(a,id){
   }
   if(ringTab==='out'){startOut(a,id);return;}
   if(a===mom){if(id==='pet')petCat();else act(id);return;}
-  if(a.hid!==undefined){hhAct(a.hid,id);return;}
+  if(a.hid!==undefined){if(id==='sell')openSellHH(a.hid);else hhAct(a.hid,id);return;}
   if(id==='all')act('social');else kitAct(a.kid,id);
 }
 function trick(id){

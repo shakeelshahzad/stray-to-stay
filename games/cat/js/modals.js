@@ -60,6 +60,22 @@ function openVet(){
   openModal(html,h);
 }
 function kitPrice(L,k){return Math.round(20+40*(clamp(L.health)/100*.5+clamp(L.social)/100*.5)+(k&&k.st?k.st.bond/10:0));}
+/* A household cat's price: like a kitten's, from health, trust, age, coat, vaccine and spay/neuter, 20 to 60 coins. */
+function hhPrice(c){return clamp(Math.round(15+20*clamp(c.st.health)/100+15*clamp(c.st.bond)/100+(hhStage(c)!=='adult'?5:0)+(['calico','tortie','silver','white'].includes(c.fur)?5:0)+(c.vaccinated?5:0)+(c.spayed?5:0)),20,60);}
+/* "New family" from a household cat's ring: a confirm pop-up, then the sale. */
+function openSellHH(i){
+  const s=state,c=s.household[i];if(!c||s.phase!=='home')return;fixHH(c,i);
+  const price=hhPrice(c),n=esc(c.name);
+  let html='<h2>A new family for '+n+'?</h2><div class="kitten-card"><svg viewBox="-90 -110 180 160">'+catSVG(c.fur,'happy')+'</svg><div><div class="kname">'+n+'</div>';
+  html+='<p>A kind family would love to give '+n+' a home. They offer <b>'+price+'</b> coins.</p></div></div>';
+  html+='<div class="row"><button class="btn primary" data-do="close">Keep '+n+'</button><button class="btn" data-do="sell">Sell for '+price+'</button></div>';
+  openModal(html,{sell:()=>{
+    if(s.phase!=='home'||s.household[i]!==c)return;
+    s.money+=price;s.household.splice(i,1);log(c.name+' goes to a new family. '+price+' coins, and a promise of photos.','story');
+    mom.hh=[];selectActor(mom);closeRing();if(pend){pend=null;setHint('');}
+    closeModal();render();save();
+  }});
+}
 function openAdoption(){
   const s=state,L=s.litter;
   L.kittens.forEach((k,i)=>{fixKitten(k,i);k.decision=k.decision||'';});
