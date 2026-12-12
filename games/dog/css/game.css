@@ -332,9 +332,9 @@ body.flat .stage .scenewrap,body.flat #scene{position:relative}
 /* the 3D walk: the room HUD hides, the mini map sits in a top corner and "Head home" at the bottom */
 #game.walking #hud,#game.walking #dogMenu,#game.walking #veil{display:none!important}
 #walkHud{position:absolute;inset:0;z-index:5;pointer-events:none}
-#walkHud .wcard{position:absolute;right:12px;top:12px;width:180px;pointer-events:auto;background:rgba(250,244,230,.95);border:2px solid #80603f;border-radius:12px;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#walkHud .wcard{position:absolute;right:12px;top:12px;width:180px;pointer-events:auto;background:var(--room);border:1px solid var(--line);border-radius:12px;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #walkMap svg{display:block;width:100%;height:auto;border-radius:8px}
-#walkDist{margin:4px 0 0;text-align:center;font:700 13px var(--font-body);color:#2b2548;font-variant-numeric:tabular-nums}
+#walkDist{margin:4px 0 0;text-align:center;font:700 13px var(--font-body);color:var(--ink);font-variant-numeric:tabular-nums}
 #walkHomeBtn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);pointer-events:auto;white-space:nowrap}
 body.is3d:has(#game.walking) .toast{bottom:74px}
 #walkHomeBtn.on{box-shadow:0 0 0 3px rgba(243,179,84,.45)}

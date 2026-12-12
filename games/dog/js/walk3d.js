@@ -174,7 +174,7 @@ function walkFrame(now){
   /* the way home: an arrow by the dog pointing to the next corner, and the route on the map */
   const way=walkHomeWay(w);let nx=null;for(const q of way)if(Math.hypot(q[0]-w.x,q[1]-w.z)>.3){nx=q;break;}
   const A=w.arrow;A.visible=w.homeOn&&!!nx;
-  if(A.visible){const ax=nx[0]-w.x,az=nx[1]-w.z,al=Math.hypot(ax,az),f=1.5+Math.sin(t*4)*.15;A.position.set(w.x+ax/al*f,.12,w.z+az/al*f);A.rotation.y=Math.atan2(-az,ax);}
+  if(A.visible){const ax=nx[0]-w.x,az=nx[1]-w.z,al=Math.hypot(ax,az),f=1.1+Math.sin(t*4)*.1;A.position.set(w.x+ax/al*f,.12,w.z+az/al*f);A.rotation.y=Math.atan2(-az,ax);}
   const md=$('#wmDog');if(md){md.setAttribute('cx',w.x.toFixed(1));md.setAttribute('cy',w.z.toFixed(1));}
   const rt=$('#wmRoute');if(rt)rt.setAttribute('points',w.homeOn?[[w.x,w.z]].concat(way).map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' '):'');
   const txt='Home: '+Math.round(hd/10)*10+' m',el=$('#walkDist');if(el&&el.textContent!==txt)el.textContent=txt;
