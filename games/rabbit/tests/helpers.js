@@ -134,6 +134,26 @@ async function sleep(page) {
   await waitNight(page, day + 1);
 }
 
+// At 0 energy a hutch tap starts the night at once, with no "Bedtime?" card.
+// It taps the next point under the label until the screen darkens or the
+// night is saved, then waits for that night.
+async function sleepNow(page, day) {
+  const night = async () => (await page.locator('#veil').evaluate(v => v.classList.contains('on'))) || (await saved(page)).day === day;
+  for (let round = 0; round < 3; round++) {
+    let pts = [];
+    await expect.poll(async () => (pts = await hutchPoints(page)).length, { message: 'find the hutch on screen' }).toBeGreaterThan(0);
+    for (const p of pts) {
+      await page.mouse.click(p.x, p.y);
+      try {
+        await expect.poll(night, { timeout: 8000 }).toBe(true);
+        await waitNight(page, day);
+        return;
+      } catch (e) { /* missed: a rabbit or the grass was hit, try the next point */ }
+    }
+  }
+  await waitNight(page, day);
+}
+
 // Waits for endDay to save the next day. She hops to the hutch first, and her
 // steps are tied to the frame rate, so a busy machine drawing in software can
 // take well over the usual 4 to 6 seconds. The test gets extra time for it.
@@ -187,5 +207,5 @@ const clampN = v => Math.max(0, Math.min(100, v));
 
 module.exports = {
   KEY, URL, MISSION_IDS, watchErrors, seed, fixRandom, saved, open, openActivities, doActivity,
-  tapHutch, sleep, waitNight, adultSave, adultNight,
+  tapHutch, sleep, sleepNow, waitNight, adultSave, adultNight,
 };
