@@ -25,6 +25,7 @@ const ACTIONS=[
   {id:'walk',ap:1,label:'Take her for a walk',sub:'A proper walk outside. Fun +25, trust +5',can:()=>true,run:s=>{if(stageOf(s)==='baby'){openWalk();return 'defer';}openWalk3();return 'walk3';}},
   {id:'visit',ap:1,label:'Visit the neighbours',sub:s=>stageOf(s)==='baby'?'From 2 months old':'Their dogs want to play. Fun +25',can:s=>stageOf(s)!=='baby',why:()=>'She is too small to play with big dogs yet. Wait until she is 2 months old.',run:()=>{openVisit();return 'defer';}},
   {id:'work',ap:2,label:'Work a shift',sub:'+25 coins',can:()=>true,run:s=>{s.money+=25;log('A shift at the café. '+s.name+' waits by the door until you are back.');}},
+  {id:'bath',ap:1,label:'Bath time',sub:'Wash, dry and wrap. Clean up to +40',can:()=>true,run:()=>{openBath();return 'defer';}},
   {id:'vet',ap:1,label:'Visit the vet',sub:'Check-up, vaccine, spay',can:()=>true,run:()=>{openVet();return 'defer';}},
   {id:'shop',ap:0,label:'Corner shop',sub:'Bulk food, treats, toys, upgrades',can:()=>true,run:()=>{openShop();return 'defer';}}
 ];

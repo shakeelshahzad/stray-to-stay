@@ -132,7 +132,7 @@ function ringItems(tab){
   if(tab==='toys')return TOY_KEYS.filter(k=>s.toys[k]).map(k=>T('toy:'+k,TOYS[k].name+' · 1',ap));
   /* outings */
   const sm=comp&&baby;
-  return [T('walk','Walk · 1',ap&&!sm,sm?'From 2 months.':''),T('visit','Neighbours · 1',ap&&!baby,'From 2 months.'),T('vet','Vet · 1',ap),T('laser','Catch the treat · 1',ap&&!tiny,'From 1 month.'),T('string','Ball on a string · 1',ap&&!tiny,'From 1 month.')];
+  return [T('walk','Walk · 1',ap&&!sm,sm?'From 2 months.':''),T('visit','Neighbours · 1',ap&&!baby,'From 2 months.'),T('vet','Vet · 1',ap),T('laser','Catch the treat · 1',ap&&!tiny,'From 1 month.'),T('string','Ball on a string · 1',ap&&!tiny,'From 1 month.'),T('bath','Bath · 1',ap&&!tiny,'From 1 month.')];
 }
 function openRing(tab){
   const inf=selInfo();if(!inf||!G3.on)return;ringTab=tab||(ringTab==='toys'?'care':ringTab);
@@ -155,12 +155,12 @@ function ringDo(k){
   if(TRICKS.indexOf(k)>=0){if(inf.kind==='main')mainTrick(k);else compTrick(inf,k);if(typeof missionEvent==='function')missionEvent('trick',k);return;}
   if(inf.kind==='main'){
     if(k==='pet')petDog();else if(k.indexOf('toy:')===0)playToy(k.slice(4));
-    else if(k==='visit'||k==='walk'||k==='vet'||k==='laser'||k==='string'||k==='cuddle'||k==='brush'||k==='feed'||k==='water'||k==='treat')act(k);
+    else if(k==='visit'||k==='walk'||k==='vet'||k==='laser'||k==='string'||k==='bath'||k==='cuddle'||k==='brush'||k==='feed'||k==='water'||k==='treat')act(k);
     return;}
   /* a puppy, or a dog who lives here */
   if(k==='pet'||k==='cuddle'||k==='brush'||k==='feed'||k==='treat'||k==='water'){compCare(inf,k);return;}
   if(k.indexOf('toy:')===0){compCare(inf,'toy',k.slice(4));return;}
-  if(['walk','visit','vet','laser','string'].indexOf(k)>=0){beginSubject();act(k);if(!$('#modal').classList.contains('open'))endSubject();return;}
+  if(['walk','visit','vet','laser','string','bath'].indexOf(k)>=0){beginSubject();act(k);if(!$('#modal').classList.contains('open'))endSubject();return;}
 }
 
 /* ---------- tricks for the main dog: small animation steps ---------- */
