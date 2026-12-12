@@ -54,7 +54,7 @@ function showMenu(items,x,y){
 }
 function openDogMenu(){
   const s=state,owned=TOY_KEYS.filter(k=>s.toys[k]);
-  showMenu([['pet','Pet','free',true],['cuddle','Cuddle','1 energy',s.ap>=1],['brush','Brush','1 energy',s.ap>=1],['treat','Treat',s.inv.treats+' left',s.inv.treats>0],['toys','Play',owned.length?owned.length+(owned.length===1?' toy':' toys'):'no toys yet',owned.length>0],['wardrobe','Dress up','free',true]],anim.x,anim.y-90*dogScale());
+  showMenu([['pet','Pet','free',true],['cuddle','Cuddle','1 energy',s.ap>=1],['brush','Brush','1 energy',s.ap>=1],['treat','Treat',s.inv.treats+' left',s.inv.treats>0],['toys','Play',owned.length?owned.length+(owned.length===1?' toy':' toys'):'no toys yet',owned.length>0],['wardrobe','Dress up','wardrobe',true]],anim.x,anim.y-90*dogScale());
 }
 function openToyMenu(x,y){
   const s=state,owned=TOY_KEYS.filter(k=>s.toys[k]);
@@ -68,24 +68,28 @@ function openWardrobe(who){
   const name=who==='main'?s.name:o.name,fur=who==='main'?s.fur:o.fur;
   function sw(field,cur){return '<div class="wsw">'+Object.keys(WCOLORS).map(c=>'<button class="swatch'+(c===cur?' on':'')+'" style="background:'+WCOLORS[c]+'" data-do="w|'+field+'|'+c+'" aria-label="'+c+'" title="'+c+'"></button>').join('')+'</div>';}
   function chips(field,map,cur){return '<div class="wchips">'+Object.keys(map).map(k=>'<button class="chip'+(k===cur?' on':'')+'" data-do="w|'+field+'|'+k+'">'+map[k]+'</button>').join('')+'</div>';}
+  /* outfits: "Nothing" and the designs owned in this dog's size can be worn; the rest are locked */
+  const size=dogSize(s,o),owns=k=>k==='none'||R().clothes[size].indexOf(k)>-1;
+  function wearChips(cur){return '<div class="wchips">'+Object.keys(WWEAR).map(k=>owns(k)?'<button class="chip'+(k===cur?' on':'')+'" data-do="w|wear|'+k+'">'+WWEAR[k]+'</button>':'<button class="chip" disabled aria-label="'+WWEAR[k]+', not bought in '+SIZE_LABEL[size]+'">🔒 '+WWEAR[k]+'</button>').join('')+'</div>';}
   function draw(){
     const l=lookOf(o);
-    let html='<h2>Wardrobe: '+esc(name)+'</h2><p>Everything here is free. Pick what '+esc(name)+' wears in the room.</p>';
+    let html='<h2>Wardrobe: '+esc(name)+'</h2><p>Collars and tags are free. Outfits come from the corner shop. Pick what '+esc(name)+' wears in the room.</p>';
     html+='<div class="wgrid"><svg viewBox="-110 -125 200 175" class="wprev">'+dogSVG(fur,'happy',{look:l})+'</svg><div>';
     html+='<h3>Collar</h3>'+sw('collar',l.collar);
     html+='<h3>Neck tag</h3>'+chips('tag',WTAGS,l.tag)+(l.tag!=='none'?sw('tagColor',l.tagColor):'');
-    html+='<h3>Outfit</h3>'+chips('wear',WWEAR,l.wear)+(l.wear!=='none'?sw('wearColor',l.wearColor):'');
+    html+='<h3>Outfit</h3>'+wearChips(l.wear)+(l.wear!=='none'?sw('wearColor',l.wearColor):'');
+    if(Object.keys(WWEAR).some(k=>!owns(k)))html+='<p class="small">Locked outfits are sold at the corner shop. '+esc(name)+' wears '+SIZE_LABEL[size]+'.</p>';
     if(l.wear==='bandana'&&l.tag!=='none')html+='<p class="small">The bandana covers the neck tag.</p>';
     html+='</div></div><div class="row"><button class="btn primary" data-do="close">Done</button></div>';
     const h={close:()=>{closeModal();render();save();}};
-    html.replace(/data-do="(w\|[^"]+)"/g,(m,k)=>{h[k]=()=>{const p=k.split('|');o.look=Object.assign(lookOf(o),{[p[1]]:p[2]});missionEvent('dress');save();draw();};return m;});
+    html.replace(/data-do="(w\|[^"]+)"/g,(m,k)=>{h[k]=()=>{const p=k.split('|');if(p[1]==='wear'&&!owns(p[2]))return;o.look=Object.assign(lookOf(o),{[p[1]]:p[2]});missionEvent('dress');save();draw();};return m;});
     openModal(html,h);
   }
   draw();
 }
 function openHouseMenu(e){
   const h=state.household[e.i];if(!h)return;
-  showMenu([['',h.name+' · '+(h.sex==='girl'?'♀':'♂')],['house:'+e.i+':pet','Pet','free',true],['house:'+e.i+':wardrobe','Dress up','free',true]],e.x,e.y-80*entScale(e)-8);
+  showMenu([['',h.name+' · '+(h.sex==='girl'?'♀':'♂')],['house:'+e.i+':pet','Pet','free',true],['house:'+e.i+':wardrobe','Dress up','wardrobe',true]],e.x,e.y-80*entScale(e)-8);
 }
 function openPupMenu(e){
   const s=state,L=s.litter,k=L.kittens[e.i];if(!k)return;
@@ -96,7 +100,7 @@ function openPupMenu(e){
     ['pup:'+e.i+':feed',baby?'Bottle':'Feed',feedSub,ap&&!fed&&(baby?s.kitchen.milk>0:s.kitchen.food>0)]];
   if(!baby)items.push(['pup:'+e.i+':treat','Treat',s.inv.treats+' left',s.inv.treats>0]);
   if(age>=5)items.push(['pup:'+e.i+':toys','Play',owned.length?owned.length+(owned.length===1?' toy':' toys'):'no toys yet',ap&&owned.length>0]);
-  items.push(['pup:'+e.i+':wardrobe','Dress up','free',true]);
+  items.push(['pup:'+e.i+':wardrobe','Dress up','wardrobe',true]);
   showMenu(items,e.x,e.y-80*entScale(e)-8);
 }
 function pupCare(i,what,toy){const inf=selInfo('p:'+i);if(inf)compCare(inf,what,toy);}

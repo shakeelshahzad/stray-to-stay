@@ -200,6 +200,14 @@ textarea.code{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min
 .nb svg{width:80px;height:66px}
 .hearts{color:var(--rose);letter-spacing:2px}
 .shophead{font-family:var(--font-display);font-weight:600;color:var(--lamp);margin:16px 0 0;font-size:17px}
+.item.clothes{flex-wrap:wrap}
+.item.clothes>div:first-child{flex:1}
+.item.clothes .swrow{flex-basis:100%;margin-top:0}
+.swrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btn.sw{padding:6px 10px;font-size:13px;min-height:40px}
+.btn.sw.on{border-color:var(--lamp);color:var(--lamp)}
+.btn.sw.on:disabled{opacity:1;cursor:default}
+.chip:disabled{opacity:.5;cursor:not-allowed}
 body.focus .journal{display:none}
 body.focus .wrap{padding:8px 12px}
 body.focus header.top{margin-bottom:8px}

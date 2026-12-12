@@ -96,6 +96,7 @@ function makeDogGLB(fk,look,preg){
     for(let i=0;i<3;i++){const t=mesh(new THREE.TorusGeometry(.17,.014,6,24),shade(wc,.8));t.rotation.y=Math.PI/2;t.position.set(-.08+i*.08,.02,0);t.scale.set(1,1,1.08);bd.add(t);}
     if(l.wear==='dress'){const sk2=mesh(new THREE.CylinderGeometry(.17,.24,.18,24,1,true),shade(wc,.85));sk2.material.side=THREE.DoubleSide;sk2.rotation.z=Math.PI/2;sk2.position.set(-.18,-.01,0);bd.add(sk2);
       [[.08,.18,.08],[.08,.18,-.08],[-.02,.19,0]].forEach(p=>bd.add(at(sph(.022,'#f4efe6'),p[0],p[1],p[2])));}}
+  coatWear3D(bd,l,wc,.03,.02,.25,.165,.18);
   /* a little pink tongue for panting, just under the nose */
   const tongue=sph(.5,'#e58a98');tongue.scale.set(9,3,7);tongue.position.set(c.nose.x,c.nose.y-10,c.nose.z-4);m.add(tongue);tongue.updateMatrixWorld(true);B.Head.attach(tongue);tongue.visible=false;
   root.traverse(o=>{if(o.isMesh&&o!==sk)o.castShadow=true;});

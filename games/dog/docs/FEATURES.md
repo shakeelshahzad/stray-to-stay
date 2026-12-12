@@ -30,9 +30,11 @@ Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `age
 ## Kitchen and corner shop
 - `openKitchen`, `openShop`, `priceOf`, `discount`. Caps: `KITCHEN_CAP` 40 meals, `MILK_CAP` 12 bottles.
 - Prices: milk 1 = 5, milk 6 = 24, food 5 = 15, food 15 = 39, food 30 = 70, treats ×5 = 9. Toys: see Toys. Home: bed 40 then 90 (`s.bed` 0–2); dog flap 35 then garden run 120 (`s.litterLvl` 0–2); chew bone 30 (`s.post`); puppy nest basket 45 (`s.kittenBed`).
+- Clothes (after Toys): `WEAR_PRICE`, one row per outfit design with Small, Medium and Large buttons (`data-do="cl_<design>_<size>"`). Bandana 10, bow 10, party hat 12, sweater 18, striped shirt 16, dress 20, star pyjamas 22, raincoat 25, before the friend discount. Each design is bought once per size into `s.clothes{small,medium,large}`; an owned size shows ✓ and is disabled, and so is any size you cannot afford. The handler re-checks both. Rows wrap to fit a 375 px screen (`.item.clothes`, `.swrow`); owned sizes keep full contrast with the ✓, unaffordable ones are dimmed.
 - Friend discount: 5% per 20 friendship, max 25%.
 - Every night each household dog eats 1 meal; if short, you pay 4 coins per missing meal. From litter day 7, puppies eat `ceil(n/2)` meals a night.
 - Check: open the shop → buy a 5-meal bag → coins −15, kitchen +5; items over the cap are disabled ("No room").
+- Check (clothes): a grown dog with 200 coins → Clothes → Sweater "Large" → "You have 182 coins", `clothes.large` holds `"sweater"`, the Large button shows ✓ and Small is still enabled. With `friendship:20` the raincoat costs 24.
 
 ## Toilet booth and door
 - `pottySteps`, `padDoor`, `anim.doorShut`; the 3D door swings in `render3D` (`G3.doorA` 0 shut, −1.5 open).
@@ -87,9 +89,14 @@ Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `age
 - Check: a household dog walks about, eats and plays within a minute; tap it → full ring with 13 tricks.
 
 ## Wardrobe and name tags
-- `openWardrobe`, `wardrobeOwner`, `LOOK0`, `WCOLORS`, `WTAGS`, `WWEAR`, `lookOf`. Free. Saved per dog in `look`: collar colour, tag shape (round, heart, star, bone) and colour, outfit (bandana, bow, party hat, sweater, dress) and colour.
+- `openWardrobe`, `wardrobeOwner`, `LOOK0`, `WCOLORS`, `WTAGS`, `WWEAR`, `WEAR_PRICE`, `lookOf`. Saved per dog in `look`: collar colour, tag shape (round, heart, star, bone) and colour, outfit (`wear`) and its colour. Collars, tags and all 9 colours are free.
+- Outfits: 8 code-made designs: bandana, bow, party hat, sweater, dress, striped shirt (`stripes`), star pyjamas (`pyjamas`) and raincoat (hood in 3D, collar flaps in 2D, buttons). They are bought at the corner shop once per size and shared by every dog of that size: `s.clothes{small,medium,large}`, arrays of design keys.
+- Sizes (`SIZE_KEYS`, `SIZE_LABEL`, `sizeOf(stage)`, `dogSize(st,dog)`): Small for baby and puppy stages, Medium for young dogs, Large for grown dogs. The main dog's stage comes from `s.day`; puppies and household dogs from their age in days (`__pupAge`). `dogSize` always reads the real state, so it works in `migrate` and in a subject view.
+- In the wardrobe, "Nothing" and the designs owned in the dog's size can be worn; the others show 🔒, are disabled, and a line says "Locked outfits are sold at the corner shop. <name> wears <size>." The click handler also refuses a locked design. Every allowed change still counts for "Dress-up day".
+- Growing: in `endDay`, after the day goes up, a dog (main, puppy or household) wearing a design not owned in its new size has it taken off (`wear:'none'`) with a journal line such as "Pip has outgrown her sweater. It is folded away for a smaller dog." (his for boys). Nothing else changes, and the smaller size stays owned.
+- Old saves: `migrate` adds `clothes` and counts every outfit a dog wears as owned in its current size, so nothing is taken off on load (also for a pasted save code or file).
 - Floating name tags over each dog: `tagTick` / `hudTick` (`.ntag3`).
-- Check: wardrobe → a star tag and a hat → the 3D dog shows them and they survive a reload.
+- Check: wardrobe → a star tag and a hat → the 3D dog shows them and they survive a reload. With `clothes:{small:['bow'],medium:[],large:[]}` the grown dog's Bow is locked; a household dog 20 days old can wear it. A day-55 dog in a Medium-only sweater wakes on day 56 with it off and an "outgrown" journal line. Tests: `tests/wardrobe.spec.js`.
 
 ## Mini-games
 - Catch the treat: `openLaser`, `finishLaser`. 10 s; fun `12+4×catches` (max 45), trust +3; stopping early gives less.
@@ -136,7 +143,7 @@ Ages are in **puppy-clock days**: 5 game days = 1 month (`DAYS_PER_MONTH`). `age
 ## Models
 - The dog is "Cartoon Dog" by PolyOne Studio (CC-BY 4.0, from the Sketchfab "Free Pack - Cartoon Dog, Cat"), `assets/models/dog.glb`, about 520 KB with a 1024 texture. It is loaded by `loadDogModel` with the r128 `GLTFLoader.js` and `SkeletonUtils.js` next to `index.html`. The credit line shows at the bottom of the Menu.
 - Coats: `coatTex(fur, closed)` repaints the texture for each coat (dark ears, base, cream belly by brightness; spots, patches and brindle stripes painted at body points) and keeps the eyes, nose, mouth and blush. `closed` paints sleepy closed eyes, swapped in while she sleeps. Textures are cached per coat in `DOGM.tex`.
-- `makeDogGLB` adds the wardrobe (head frame for hats and bows, neck frame for collar, tag and bandana, body frame for sweater and dress), the tongue and the pregnancy belly. `poseGLB` codes every pose by turning bones: walk, run (a bound), jump, eat, sit, lie, sleep, sad, and every trick. Head turns use the `Neck` bone. Puppies are the same model scaled down with a bigger head (`ex.headK` scales `Neck`).
+- `makeDogGLB` adds the wardrobe (head frame for hats and bows, neck frame for collar, tag and bandana, body frame for sweater, dress, striped shirt, star pyjamas and raincoat via `coatWear3D`; the raincoat hood is on the head frame), the tongue and the pregnancy belly. `poseGLB` codes every pose by turning bones: walk, run (a bound), jump, eat, sit, lie, sleep, sad, and every trick. Head turns use the `Neck` bone. Puppies are the same model scaled down with a bigger head (`ex.headK` scales `Neck`).
 - Room props (`PROPS`, `loadProps`, `prop`): Kenney lamp, wardrobe, shop crate, window plant, bowls, food bags, milk cartons, tins and treat jar, a holiday parcel and a Quaternius chew bone. Credits: `assets/CREDITS.md`.
 - Fallback: while files load, or if one fails, the code-made dog (`makeDog`) and shapes in `build3D` show instead. The room rebuilds once the files arrive.
 - Check: every trick animates on the model; puppies look smaller with big heads; rename `assets/` → the game still plays with the coded dog, room and sounds, with no console errors.

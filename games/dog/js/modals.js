@@ -38,7 +38,15 @@ function openShop(){
   let html='<h2>Corner shop</h2><p>You have <b>'+s.money+'</b> coins. Kitchen stock: '+kf+' of '+KITCHEN_CAP+' meals, '+km+' of '+MILK_CAP+' milk.'+(dc?' Your friends get you a '+Math.round(dc*100)+'% discount.':'')+'</p>';
   sections.forEach(sec=>{html+='<h3 class="shophead">'+sec[0]+'</h3>';sec[1].forEach(it=>{const p=priceOf(s,it.price);
     html+='<div class="item"><div>'+it.name+'<small>'+it.sub+'</small></div><div class="row" style="margin:0"><span class="price">'+(it.off?it.full:p)+'</span><button class="btn" data-do="'+it.k+'"'+(it.off||s.money<p?' disabled':'')+'>Buy</button></div></div>';
-    h[it.k]=()=>{if(s.money<p||it.off)return;s.money-=p;it.fx();save();const sc=$('#modalBox').scrollTop;openShop();$('#modalBox').scrollTop=sc;SFX.jingle();};});});
+    h[it.k]=()=>{if(s.money<p||it.off)return;s.money-=p;it.fx();save();const sc=$('#modalBox').scrollTop;openShop();$('#modalBox').scrollTop=sc;SFX.jingle();};});
+    if(sec[0]!=='Toys')return;
+    /* clothes: each design is bought once per size, and every dog of that size can wear it */
+    html+='<h3 class="shophead">Clothes</h3><p class="small">Small: under 6 months. Medium: 6 to 11 months. Large: a year and up.</p>';
+    Object.keys(WEAR_PRICE).forEach(k=>{const p=priceOf(s,WEAR_PRICE[k]);
+      html+='<div class="item clothes"><div>'+WWEAR[k]+'</div><span class="price">'+p+'</span><div class="swrow">'+SIZE_KEYS.map(z=>{const has=s.clothes[z].indexOf(k)>-1;
+        return '<button class="btn sw'+(has?' on':'')+'" data-do="cl_'+k+'_'+z+'"'+(has||s.money<p?' disabled':'')+'>'+(has?'✓ ':'')+SIZE_LABEL[z]+'</button>';}).join('')+'</div></div>';
+      SIZE_KEYS.forEach(z=>{h['cl_'+k+'_'+z]=()=>{const a=s.clothes[z];if(a.indexOf(k)>-1||s.money<p)return;s.money-=p;a.push(k);
+        log('A '+SIZE_LABEL[z].toLowerCase()+' '+WWEAR[k].toLowerCase()+' from the corner shop. It is folded in the wardrobe, ready to wear.','good');save();const sc=$('#modalBox').scrollTop;openShop();$('#modalBox').scrollTop=sc;SFX.jingle();};});});});
   html+='<div class="row"><button class="btn primary" data-do="close">Back home</button></div>';
   openModal(html,h);
 }
