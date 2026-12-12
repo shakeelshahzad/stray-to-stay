@@ -156,7 +156,7 @@ function finishExplore(){
   if(found)s.inv.treats++;
   const text=forA((st==='kit'?n+' rode in your basket round '+pl.name+' in '+wx.label+', nose twitching at everything.':rnd(bits[w.place])+' That was '+pl.name+' in '+wx.label+'.')+note+(found?' You picked a handful of dandelions on the way back: one treat.':''),A);
   gainA('fun',fun);gainA('bond',5);if(clean)gainA('clean',clean);s.dayBond++;s.ap=Math.max(0,s.ap-1);endPlay();track('explore');
-  log(text,'good');SFX.honk();
+  log(text,'good',true);SFX.honk();
   openModal('<h2>Back in the yard</h2><p>'+esc(text)+'</p><p>Fun +'+fun+', trust +5'+(clean?', clean '+clean:'')+'.</p><div class="row"><button class="btn primary" data-do="close">Back to the hutch</button></div>');
   render();save();
 }

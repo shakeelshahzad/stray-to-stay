@@ -216,7 +216,7 @@ function finishWalk3(){
   if(found)s.inv.treats++;
   const text=forA(n+' hopped all round the farm '+WALK_WORDS[w.tod]+', sniffing every gate and hedge, and she came home with her ears up.'+(found?' You picked a handful of dandelions on the way back: one treat.':''),A);
   gainA('fun',25);gainA('bond',5);s.dayBond++;s.ap=Math.max(0,s.ap-1);endPlay();track('explore');
-  log(text,'good');SFX.honk();
+  log(text,'good',true);SFX.honk();
   openModal('<h2>Back in the yard</h2><p>'+esc(text)+'</p><p>Fun +25, trust +5.'+(found?' Treats +1.':'')+'</p><div class="row"><button class="btn primary" data-do="close">Back to the hutch</button></div>');
   render();save();
 }

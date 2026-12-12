@@ -98,9 +98,10 @@ function endDay(){
     h.health=clamp(h.health+(h.food>=50&&h.water>=50&&h.clean>=40?4:0)-(h.food<25?8:0)-(h.water<25?8:0)-(h.sniffle?5:0));});
   {const hungry=s.household.filter(h=>h.food<25);if(hungry.length)log(hungry.map(h=>h.name).join(', ')+(hungry.length===1?' is':' are')+' hungry. Tap '+(hungry.length===1?'them':'each one')+' and give some hay.','bad');}
   s.day++;s.ap=s.apMax;s.dayBond=0;s.dayPlay=0;
+  oldAgeNight();
   if(s.cooldown>0)s.cooldown--;
   const newSt=stageOf(s);
-  if(newSt!==st&&STAGE_TEXT[newSt])log(STAGE_TEXT[newSt](n),'story');
+  if(newSt!==st&&STAGE_TEXT[newSt]&&s.bornDay==null)log(STAGE_TEXT[newSt](n),'story');
   if(notes.length)log(n+' '+notes.join(', ')+'.','bad');
   if((s.teeth||0)>=60&&(s.teeth||0)<66)log(n+'\'s front teeth are getting long. More hay and chewing wear them down, or the vet can trim them.','bad');
   if(!s.vaccinated&&newSt!=='kit'&&!s.sick&&chance(.08)){s.sick=true;log(n+' has runny eyes and has stopped eating. Without her vaccine she has caught something. Call the vet.','bad');}
@@ -114,16 +115,64 @@ function endDay(){
   if(s.pregnant&&s.day-s.pregnant.since>=GESTATION){birth();}
   else if(s.pregnant){const left=GESTATION-(s.day-s.pregnant.since);if(left===3||left===1)log(n+' is carrying hay about in her mouth and pulling fur from her chest. '+(left===1?'About a day':'A couple of weeks')+' to go.','story');}
   if(s.litter&&s.day-s.litter.born>=KIT_DECIDE){track('raised');s.health<=0?gameOver():openKitDecision();render();save();return;}
-  if(!s.pregnant&&!s.litter&&!s.spayed&&newSt==='adult'&&s.cooldown<=0&&s.stats.bond>=40&&chance(.3)){
+  if(!s.pregnant&&!s.litter&&!s.spayed&&s.bornDay==null&&mainAge(s)<s.lifespan&&newSt==='adult'&&s.cooldown<=0&&s.stats.bond>=40&&chance(.3)){
     s.pregnant={since:s.day,count:3+Math.floor(Math.random()*4),nest:0,scanned:false};
     log('Mr. Abara\'s big handsome buck has been squeezing under the fence, and '+n+' has been waiting for him. The signs are clear: kits are on the way, in about a month. She will want nesting hay.','story');
   }
   const pool=EVENTS.filter(e=>!e.stage||e.stage===newSt);
   if(chance(.5)){const tot=pool.reduce((a,e)=>a+e.w,0);let r=Math.random()*tot;for(const e of pool){r-=e.w;if(r<=0){e.fx(s);log(e.text(n));break;}}}
   if(s.health<=0){gameOver();return;}
+  if(mainAge(s)>=s.lifespan&&!s.pregnant&&!s.litter){s.deaths.push({name:s.name,age:ageText(s),main:true});render();save();openDeath();return;}
   if(s.health<30)log(n+' looks thin and dull-eyed. She needs real care today.','bad');
-  render();save();setTimeout(()=>maybeEvent('morning'),2600);
+  render();save();openDeath();setTimeout(()=>maybeEvent('morning'),2600);
   enqueue([{t:'wait',ms:900,pose:'sleep'},{t:'fn',fn:()=>{anim.hidden=false;}},{t:'wait',ms:1400,pose:'stand',on:()=>{SFX.rooster();cap('Morning. Day '+s.day+' on the farm.');}},{t:'jump',h:50,ms:480,twist:1,quiet:true}],{interrupt:true});
+}
+/* ---------- old age ---------- */
+/* After s.day++: household rabbits at or past their lifespan leave the yard tonight; the pop-ups show in the morning. */
+function oldAgeNight(){
+  const s=state,gone=s.household.filter(h=>s.day-h.born>=h.lifespan);if(!gone.length)return;
+  gone.forEach(h=>s.deaths.push({name:h.name,age:monthsText(Math.floor((s.day-h.born)/DAYS_PER_MONTH)),main:false}));
+  s.household=s.household.filter(h=>gone.indexOf(h)<0);
+  if(sel&&sel.h!==undefined)sel=anim;
+  houseAg=[];
+}
+/* Shows the oldest unanswered death, unless another pop-up (naming, the 3-month choice) is open; that one calls back here when it closes. */
+function openDeath(){
+  const s=state,d=s.deaths&&s.deaths[0];if(!d||s.phase!=='home'||$('#modal').classList.contains('open'))return;
+  if(d.heir){openHeir();return;}
+  const n=esc(d.name);
+  openModal('<h2>Goodbye, '+n+'</h2><p>'+n+' had a long and happy life with you on the farm. Last night, curled up warm in the hay, '+n+' passed away peacefully in their sleep, of old age. '+n+' was very loved.</p><p>How would you like to say goodbye?</p><div class="row"><button class="btn primary" data-do="grave">Dig a grave</button><button class="btn" data-do="away">Throw it away</button></div>',
+    {grave:()=>{log('You dug a little grave in a sunny corner of the meadow for '+d.name+'. '+d.name+' was '+d.age+' old.','story',true);deathDone(d);},
+     away:()=>{log('You said a quiet goodbye to '+d.name+'.','',true);deathDone(d);}});
+}
+function deathDone(d){
+  const s=state;closeModal();
+  if(!d.main){s.deaths.shift();render();save();openDeath();return;}
+  if(s.household.length){d.heir=true;save();openHeir();return;}
+  s.deaths=[];s.phase='over';save();
+  openModal('<h2>Thank you</h2><p>Thank you for giving '+esc(d.name)+' such a warm and loving home on the farm, all the way to the very end.</p><div class="row"><button class="btn primary" data-do="restart">Start over</button></div>',{restart:startOver});
+}
+function startOver(){state=newState();sel=anim;houseAg=[];kitAg=[];PLAY=null;anim.hidden=false;closeModal();render();save();}
+/* After the main rabbit dies: a household rabbit becomes the main rabbit, or the player starts over. */
+function openHeir(){
+  const s=state;
+  let html='<h2>Who will be the rabbit of the farm?</h2><p>The yard feels quiet. Choose one of your rabbits to take the lead, or start a new story.</p><div class="row">';
+  s.household.forEach((h,i)=>{html+='<button class="btn primary" data-do="heir'+i+'">'+esc(h.name)+'</button>';});
+  html+='<button class="btn" data-do="restart">Start over</button></div>';
+  const hd={restart:startOver};
+  s.household.forEach((h,i)=>{hd['heir'+i]=()=>promote(i);});
+  openModal(html,hd);
+}
+/* A promoted rabbit never has babies (bornDay marks it). Coins, yard, journal and the day stay as they are. */
+function promote(i){
+  const s=state,h=houseRec(i);
+  s.name=h.name;s.fur=h.fur;s.sex=h.sex==='buck'?'buck':'doe';s.outfit=h.outfit;
+  s.stats={food:h.food,water:h.water,fun:h.fun,clean:h.clean,bond:h.bond};s.health=h.health;s.lifespan=h.lifespan;s.bornDay=h.born;
+  s.sick=!!h.sniffle;s.vaccinated=true;s.teeth=10;s.pregnant=null;s.litter=null;s.litters=0;s.cooldown=0;
+  s.household.splice(i,1);s.deaths=[];
+  PLAY=null;houseAg=[];sel=anim;anim.hidden=false;
+  log(h.name+' is the rabbit of the farm now.','story',true);
+  closeModal();render();save();
 }
 function gameOver(){
   const s=state;s.phase='over';save();

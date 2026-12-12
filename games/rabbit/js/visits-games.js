@@ -151,7 +151,7 @@ function finishString(){
   gainA('fun',fun);gainA('bond',2+Math.min(3,c));s.dayBond++;s.ap=Math.max(0,s.ap-1);track('catch',c);
   s.stringExp=(s.stringExp||0)+p;
   const text=forA(!p?n+' watched the ball swing and did not see the point today.':c===0?n+' pounced '+p+' times and missed every one. She is not discouraged.':n+' pounced '+p+' times and caught the ball '+c+(c===1?' time':' times')+'. She carried it off proudly each time.');
-  log(text,c?'good':'');
+  log(text,c?'good':'',true);
   openModal('<h2>'+(c>=4?'A champion pouncer':c>0?'Got it!':'So close')+'</h2><p>'+esc(text)+'</p><p>Fun +'+fun+'. Practice: '+s.stringExp+' pounces so far. Catch chance is now about '+Math.round(catchChance(s)*100)+'%.</p><div class="row"><button class="btn primary" data-do="close">Back to the yard</button></div>');
   endPlay();render();save();
 }
@@ -168,6 +168,10 @@ function fixState(s){
   if(typeof s.yardLvl!=='number')s.yardLvl=0;
   if(!s.mis||typeof s.mis!=='object')s.mis={c:{},done:{}};
   if(s.event&&typeof s.event!=='object')s.event=null;
+  /* old age (issue #44): an old save gets a fresh lifespan, or 10 more days when it is already past one */
+  if(!s.sex)s.sex='doe';if(s.bornDay===undefined)s.bornDay=null;if(!Array.isArray(s.deaths))s.deaths=[];
+  if(typeof s.lifespan!=='number')s.lifespan=graceLife(mainAge(s));
+  s.household.forEach(h=>{if(typeof h.lifespan!=='number')h.lifespan=graceLife(s.day-h.born);});
   return s;
 }
 /* ---------- clover mini-game ---------- */
@@ -270,7 +274,7 @@ function finishBath(){
     :!b.done.water?n+' sat in the empty tub looking puzzled, then hopped out for a nose rub instead.'
     :b.wet?n+' was carried back still damp'+(b.soap||b.shampoo?' and bubbly':'')+', gave a little shake and dried off in the sun.'
     :n+' had a quick splash and a rub, then sat in the sun washing her ears until her coat was fluffy.',A);
-  log(text,'good');SFX.sparkle();endPlay();
+  log(text,'good',true);SFX.sparkle();endPlay();
   render();save();
   openModal('<h2>Bath time</h2><p>'+esc(text)+'</p><p>Clean +'+clean+', trust +3, coins +'+coins+'.</p><div class="row"><button class="btn primary" data-do="close">Back to the yard</button></div>');
 }

@@ -65,17 +65,24 @@ function newState(){
     health:55,money:60,inv:{milk:2,food:0,toys:0,treats:0},
     vaccinated:false,sick:false,pregnant:null,litter:null,household:[],
     spayed:false,litters:0,cooldown:0,dayBond:0,teeth:10,picked:0,log:[],
-    toys:{},friends:{},stringExp:0,music:true
+    toys:{},friends:{},stringExp:0,music:true,
+    sex:'doe',lifespan:rollLife(),bornDay:null,deaths:[]
   };
 }
-function ageMonths(s){return 1+Math.floor((s.day-1)/DAYS_PER_MONTH);}
+/* old age: every grown rabbit lives 300 to 400 days. A rabbit already past a fresh roll gets 10 more days. */
+function rollLife(){return 300+Math.floor(Math.random()*101);}
+function graceLife(age){const l=rollLife();return l<=age?age+10:l;}
+/* the main rabbit's age in days for old age: from day 1, or from her own birth day once a household rabbit took over */
+function mainAge(s){return s.bornDay!=null?s.day-s.bornDay:s.day;}
+function ageMonths(s){return s.bornDay!=null?Math.floor((s.day-s.bornDay)/DAYS_PER_MONTH):1+Math.floor((s.day-1)/DAYS_PER_MONTH);}
 function stageOf(s){const m=ageMonths(s);return m<2?'kit':m<4?'junior':m<6?'young':'adult';}
-function ageText(s){
-  const m=ageMonths(s);
+function ageText(s){return monthsText(ageMonths(s));}
+function monthsText(m){
   if(m<12)return m+(m===1?' month':' months');
   const y=Math.floor(m/12),r=m%12;
   return y+(y===1?' year':' years')+(r?' '+r+' mo':'');
 }
+function stageLabel(s){const l=STAGES[stageOf(s)].label;return s.sex==='buck'?l.replace('doe','buck'):l;}
 function chapterOf(s){
   if(s.litter)return 'Chapter 6 · A nest full of kits';
   if(s.pregnant)return 'Chapter 5 · Pulling fur';
@@ -83,7 +90,8 @@ function chapterOf(s){
   const st=stageOf(s);
   return {kit:'Chapter 1 · After the storm',junior:'Chapter 2 · First binkies',young:'Chapter 3 · Queen of the yard',adult:'Chapter 4 · Farm rabbit'}[st];
 }
-function log(text,kind){state.log.unshift({day:state.day,text:text,kind:kind||''});if(state.log.length>120)state.log.length=120;}
+/* own: the text already has the right pronouns for the rabbit it is about, so a buck main rabbit's he/his leaves it alone */
+function log(text,kind,own){if(!own&&state.sex==='buck')text=forMain(text);state.log.unshift({day:state.day,text:text,kind:kind||''});if(state.log.length>120)state.log.length=120;}
 function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch(e){}}
 function load(){try{const r=localStorage.getItem(SAVE_KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
 let toastT=null;

@@ -5,9 +5,10 @@
 let PLAY=null;
 function actor(){const s=state,L=s.litter;if(PLAY&&L&&L.kittens[PLAY.i]){const k=L.kittens[PLAY.i];return {kit:true,k:k,i:PLAY.i,name:k.name,fur:k.fur,outfit:k.outfit,she:k.sex==='doe'?'she':'he',stage:kAge()>=WEANING?'junior':'kit',bond:k.bond};}
   if(PLAY&&PLAY.h!==undefined&&s.household[PLAY.h]){const h=houseRec(PLAY.h);return {kit:true,house:true,k:h,i:-1,name:h.name,fur:h.fur,outfit:h.outfit,she:h.sex==='buck'?'he':'she',stage:houseStage(h),bond:h.bond};}
-  return {kit:false,name:s.name,fur:s.fur,outfit:s.outfit,she:'she',stage:stageOf(s),bond:s.stats.bond};}
-/* texts are written for a doe: turn them round for a buck kit */
-function forA(t,A){A=A||actor();if(A.she!=='he')return t;return t.replace(/\bShe\b/g,'He').replace(/\bshe\b/g,'he').replace(/\bherself\b/g,'himself').replace(/\b(take|at) her\b/g,'$1 him').replace(/\bher\b/g,'his');}
+  return {kit:false,name:s.name,fur:s.fur,outfit:s.outfit,she:s.sex==='buck'?'he':'she',stage:stageOf(s),bond:s.stats.bond};}
+/* texts are written for a doe: turn them round for a buck kit, or a buck main rabbit (object "her" becomes "him" only for the main rabbit) */
+function forA(t,A){A=A||actor();if(A.she!=='he')return t;if(!A.kit)t=t.replace(/\bher\b(?=$|[.,!?;:)]| (?:to|below|up|down|on|in|out|back|a|an|the|some|and|from|into|over|home|go|again|alone|so)\b)/g,'him');return t.replace(/\bShe\b/g,'He').replace(/\bshe\b/g,'he').replace(/\bherself\b/g,'himself').replace(/\b(take|at) her\b/g,'$1 him').replace(/\bher\b/g,'his');}
+function forMain(t){return forA(t,{kit:false,she:state.sex==='buck'?'he':'she'});}
 function gainA(stat,n){const A=actor();if(A.kit){if(stat in A.k||stat==='water'){A.k[stat]=clamp((A.k[stat]||50)+n);}if((stat==='fun'||stat==='bond')&&!A.house&&state.litter)state.litter.social=clamp(state.litter.social+2);}else{if(stat==='health')state.health=clamp(state.health+n);else state.stats[stat]=clamp(state.stats[stat]+n);}}
 function asKit(i,fn){PLAY={i:i};fn();}
 function endPlay(){PLAY=null;}
@@ -52,7 +53,7 @@ function renderHUD(){
   const s=state,st=stageOf(s);
   $('#hTitle').textContent=s.name;$('#hChapter').textContent=chapterOf(s);
   const kits=s.litter?s.litter.kittens.length:0;
-  $('#hStats').innerHTML='<span class="st" title="Day">'+ICON.day+'Day <b>'+s.day+'</b></span><span class="st" title="Age">'+STAGES[st].label+', <b>'+ageText(s)+'</b></span><span class="st" title="Coins">'+ICON.coin+'<b>'+s.money+'</b></span>'
+  $('#hStats').innerHTML='<span class="st" title="Day">'+ICON.day+'Day <b>'+s.day+'</b></span><span class="st" title="Age">'+stageLabel(s)+', <b>'+ageText(s)+'</b></span><span class="st" title="Coins">'+ICON.coin+'<b>'+s.money+'</b></span>'
     +'<span class="st" title="Neighbour friends">'+ICON.friends+'<b>'+friendsCount(s)+'</b>/3</span><span class="st" title="Rabbits on the farm">'+ICON.warren+'<b>'+(1+s.household.length+kits)+'</b></span>';
   let pips='';for(let i=0;i<Math.max(s.apMax,s.ap);i++)pips+='<i class="'+(i<s.ap?'':'off')+'"></i>';
   $('#energy').innerHTML=ICON.energy+'<span class="pips">'+pips+'</span><span class="elbl">'+s.ap+' energy</span>';
@@ -65,8 +66,8 @@ function renderHUD(){
   if(s.litter){const L=s.litter,age=s.day-L.born;chips.push(['rose',L.kittens.length+' kits, '+kitAgeText(age)]);if(age<WEANING&&L.runtStr<80)chips.push([L.runtStr<35?'bad':'','Smallest kit needs top-ups']);chips.push(['',(KIT_DECIDE-age)+' days to decide homes']);}
   if(s.spayed)chips.push(['good','Spayed']);
   $('#chips').innerHTML=chips.map(c=>'<span class="chip '+c[0]+'">'+esc(c[1])+'</span>').join('');
-  $('#thought').textContent=thoughtOf(s);
-  const hint=$('#hint');hint.textContent=s.ap===0?'Out of energy. Tap the hutch to put her to bed; a new day starts on its own.':'Tap a rabbit for commands and care. Tap the grass to send the selected rabbit there.';hint.classList.toggle('tired',s.ap===0);
+  $('#thought').textContent=forMain(thoughtOf(s));
+  const hint=$('#hint');hint.textContent=s.ap===0?forMain('Out of energy. Tap the hutch to put her to bed; a new day starts on its own.'):'Tap a rabbit for commands and care. Tap the grass to send the selected rabbit there.';hint.classList.toggle('tired',s.ap===0);
   $('#journal').innerHTML=s.log.slice(0,60).map(e=>'<li class="'+e.kind+'"><span>Day '+e.day+'</span><p>'+esc(e.text)+'</p></li>').join('');
   $('#soundBtn').classList.toggle('off',s.sound===false);$('#soundBtn').setAttribute('aria-label',s.sound===false?'Sound off':'Sound on');
   $('#musicBtn').classList.toggle('off',s.music===false||s.sound===false);$('#musicBtn').setAttribute('aria-label',s.music===false?'Music off':'Music on');
@@ -89,7 +90,7 @@ function tapAgent(a){
 }
 function careItems(a){
   const s=state,e=s.ap>=1;
-  if(a.main){const st=stageOf(s);return [['pet','Stroke','free',true],['feed',st==='kit'?'Bottle':'Feed','1 energy',e&&(st==='kit'?s.inv.milk:s.inv.food)>0],['water','Water','1 energy',e],['brush','Brush','1 energy',e],['bath','Bath','1 energy',e],['cuddle','Sit with her','1 energy',e],['treat','Treat',s.inv.treats+' left',s.inv.treats>0],
+  if(a.main){const st=stageOf(s);return [['pet','Stroke','free',true],['feed',st==='kit'?'Bottle':'Feed','1 energy',e&&(st==='kit'?s.inv.milk:s.inv.food)>0],['water','Water','1 energy',e],['brush','Brush','1 energy',e],['bath','Bath','1 energy',e],['cuddle',forMain('Sit with her'),'1 energy',e],['treat','Treat',s.inv.treats+' left',s.inv.treats>0],
     ['toss','Willow ball',s.inv.toys>0?'1 energy':'buy one first',s.inv.toys>0&&e],['string','Ball on a string','1 energy',e],['clover','Clover hunt','1 energy',e],['explore','Walk','1 energy',e],['vet','Vet','1 energy',e],['ward','Wardrobe','free',true]];}
   const k=kitOf(a);if(k){const age=kAge(),can=age>=2,wean=age>=WEANING,big=age>=6;
     const en=can?'1 energy':'from 2 days';
@@ -101,7 +102,7 @@ function careItems(a){
   return [];
 }
 function careHead(a){const s=state;
-  if(a.main)return '<b>'+esc(s.name)+'</b>, '+STAGES[stageOf(s)].label.toLowerCase()+'<small>'+(sleeping?'Asleep':'Tap a command in the ring, or care for her below')+'</small>';
+  if(a.main)return '<b>'+esc(s.name)+'</b>, '+stageLabel(s).toLowerCase()+'<small>'+(sleeping?'Asleep':forMain('Tap a command in the ring, or care for her below'))+'</small>';
   const k=kitOf(a);if(k){const age=kAge(),L=s.litter;return '<b>'+esc(k.name)+'</b> '+(k.sex==='doe'?'♀':'♂')+', '+kitAgeShort(age)+(a.kit===L.runt?', the smallest':'')+(isBean(a)?'<small>Too small for commands. Eyes open in a few days.</small>':'<small>Selected: commands and care go to '+esc(k.name)+'</small>');}
   const h=s.household[a.h];return h?'<b>'+esc(h.name)+'</b>'+(h.sex?' '+(h.sex==='doe'?'♀':'♂'):'')+', '+houseAgeText(h)+'<small>Selected: commands and care go to '+esc(h.name)+'</small>':'';}
 function openCare(a,p,off){
@@ -183,7 +184,7 @@ function stationAction(k){const s=state,ki=selKit(),hi=selHouse();
 /* the kit's own vet visit */
 function openKitVet(i){
   const s=state,L=s.litter,k=L&&L.kittens[i];if(!k)return;const age=kAge();
-  const sv=[{k:'kcheck',name:'Check-up for '+esc(k.name),sub:k.sniffle?'Clears the sniffle. Health +30.':'Weight, eyes, ears, teeth. Health +30.',price:15,ok:true,fx:()=>{k.health=clamp((k.health||60)+30);k.sniffle=false;log('Dr. Adeyemi checks '+k.name+' on the kitchen scale, peers into each ear and pronounces '+(k.sex==='doe'?'her':'him')+' perfect. 15 coins.','good');}},
+  const sv=[{k:'kcheck',name:'Check-up for '+esc(k.name),sub:k.sniffle?'Clears the sniffle. Health +30.':'Weight, eyes, ears, teeth. Health +30.',price:15,ok:true,fx:()=>{k.health=clamp((k.health||60)+30);k.sniffle=false;log('Dr. Adeyemi checks '+k.name+' on the kitchen scale, peers into each ear and pronounces '+(k.sex==='doe'?'her':'him')+' perfect. 15 coins.','good',true);}},
     {k:'kits',name:'Kit health check, whole litter',sub:L.checked?'Done.':age<3?'From 3 days old.':'Weighs every kit. Litter health +25.',price:25,ok:!L.checked&&age>=3,fx:()=>{L.checked=true;L.health=clamp(L.health+25);L.runtStr=clamp(L.runtStr+15);L.kittens.forEach(x=>x.health=clamp((x.health||60)+10));log('Dr. Adeyemi weighs each kit and checks eyes, ears and bellies. All healthy. 25 coins.','good');}}];
   const h={};let html='<h2>Dr. Adeyemi, for '+esc(k.name)+'</h2><p>You have <b>'+s.money+'</b> coins. A visit costs one energy.</p>';
   sv.forEach(x=>{html+='<div class="item"><div>'+x.name+'<small>'+x.sub+'</small></div><div class="row" style="margin:0"><span class="price">'+x.price+'</span><button class="btn" data-do="'+x.k+'"'+(!x.ok||s.money<x.price||s.ap<1?' disabled':'')+'>Book</button></div></div>';
@@ -194,7 +195,7 @@ function openKitVet(i){
 function openActivities(){
   const s=state;const list=ACTIONS.filter(a=>!a.show||a.show(s));
   const h={};let html='<h2>Things to do</h2><p class="stagenote">Everything here is also in the yard: tap the bowls, shed, privy, hutch, gate, phone, wardrobe, string pole and clover patch.</p><div class="actions">';
-  list.forEach(a=>{const ok=a.can(s)&&s.ap>=a.ap;html+='<button class="act'+(a.baby?' baby':'')+'" data-do="a_'+a.id+'"'+(ok?'':' style="opacity:.5"')+'><span class="l"><span>'+(typeof a.label==='function'?a.label(s):a.label)+'</span><em>'+(a.ap?a.ap+' energy':'free')+'</em></span><small>'+(typeof a.sub==='function'?a.sub(s):a.sub)+'</small></button>';h['a_'+a.id]=()=>{closeModal();doAction(a);};});
+  list.forEach(a=>{const ok=a.can(s)&&s.ap>=a.ap;html+='<button class="act'+(a.baby?' baby':'')+'" data-do="a_'+a.id+'"'+(ok?'':' style="opacity:.5"')+'><span class="l"><span>'+forMain(typeof a.label==='function'?a.label(s):a.label)+'</span><em>'+(a.ap?a.ap+' energy':'free')+'</em></span><small>'+forMain(typeof a.sub==='function'?a.sub(s):a.sub)+'</small></button>';h['a_'+a.id]=()=>{closeModal();doAction(a);};});
   html+='<button class="act" data-do="a_ward"><span class="l"><span>Wardrobe</span><em>free</em></span><small>Collars, tags and outfits</small></button></div><div class="row"><button class="btn primary" data-do="close">Back to the yard</button></div>';
   h.a_ward=()=>{closeModal();openWardrobe({kind:'main'});};openModal(html,h);
 }
