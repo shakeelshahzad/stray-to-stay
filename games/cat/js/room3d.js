@@ -385,7 +385,7 @@ function r3Init(){
 }
 function r3Resize(){
   if(!R3.ok)return;const el=$('#scene'),w=Math.max(200,el.clientWidth),h=Math.max(200,el.clientHeight);
-  if(w===R3.w&&h===R3.h)return;R3.w=w;R3.h=h;R3.rd.setSize(w,h,false);R3.rd.domElement.style.width=w+'px';R3.rd.domElement.style.height=h+'px';R3.cam.aspect=w/h;fitCam();
+  if(w===R3.w&&h===R3.h)return;R3.w=w;R3.h=h;R3.rd.setSize(w,h,false);R3.rd.domElement.style.width=w+'px';R3.rd.domElement.style.height=h+'px';R3.cam.aspect=w/h;fitCam();walkResize(w,h);
 }
 /* Frame the whole room: find a distance and aim so every corner sits inside the box, leaving room at the top for the signs. */
 function fitCam(){

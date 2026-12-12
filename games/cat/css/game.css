@@ -155,6 +155,18 @@ input[type=text]{font:inherit;background:var(--room-2);border:1px solid var(--li
 .snowfall{animation:snowfall 4s linear infinite}
 @keyframes snowfall{from{transform:translate(0,-170px)}50%{transform:translate(14px,-85px)}to{transform:translate(0,0)}}
 .walkcap{font-family:var(--font-display);font-size:17px;color:var(--lamp);margin:8px 0 0}
+#bathStage svg{width:100%;height:auto;display:block;border-radius:12px}
+.bathtools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.bathtools .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:14px;font-weight:600}
+.bathtools .btn i{font-style:normal;font-size:22px;line-height:1}
+.btn.suggest{border-color:var(--lamp);animation:bglow 1.3s ease-in-out infinite}
+@keyframes bglow{0%,100%{box-shadow:0 0 0 2px var(--lamp)}50%{box-shadow:0 0 0 3px var(--lamp),0 0 16px rgba(243,179,84,.8)}}
+.bfall{animation:bfall .9s ease-in forwards;opacity:0}
+@keyframes bfall{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(80px)}}
+.brise{animation:brise 1.4s ease-out forwards;opacity:0}
+@keyframes brise{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(-50px)}}
+.bwind{animation:bwind 1s ease-out forwards;opacity:0}
+@keyframes bwind{0%{opacity:0;transform:translateX(0)}30%{opacity:.9}100%{opacity:0;transform:translateX(-90px)}}
 textarea.code{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;width:100%;min-height:120px;background:var(--room-2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px;resize:vertical}
 .filebtn{position:relative;overflow:hidden}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
@@ -307,3 +319,13 @@ body.editing #thought{display:none}
 .fx3.flea{color:#2b1d08;font-size:14px;text-shadow:0 0 2px #fff}
 @media (max-width:640px){#hudGoals{top:auto;bottom:54px;left:8px;right:auto;width:min(250px,70%)}#eventBanner{top:auto;bottom:100px;flex-wrap:wrap;gap:4px 8px;padding:6px 10px;width:calc(100% - 24px)}#eventBanner>div{flex:1;min-width:0}#eventBanner i{font-size:22px}#eventBanner b{font-size:15px}#eventBanner span{font-size:12px;line-height:1.3}#eventBanner .btn{flex-basis:100%;white-space:normal;padding:6px 10px}}
 @media (max-width:640px){#hudStatus{top:50px;left:8px;max-width:calc(100% - 16px);font-size:12px}#hudStatus h1{font-size:18px}#hudStatus .chapter{display:none}#hudTools{top:8px;right:8px;max-width:none;flex-wrap:nowrap;gap:5px}#hudTools .iconbtn{width:34px;height:34px;font-size:15px}#thought{font-size:13px}.ring3 .rbtn{width:58px;height:58px}.nd{padding:1px 4px;font-size:11px;gap:2px}#needs3{gap:3px}}
+/* the 3D walk: the room HUD hides, the mini map sits in a top corner and "Head home" at the bottom */
+#game.walking #hudStatus,#game.walking #hudTools,#game.walking #hudGoals,#game.walking #eventBanner,#game.walking #tags3,#game.walking #fx3,#game.walking #needs3,#game.walking #thought,#game.walking #editBar,#game.walking #ring,#game.walking #bubble,#game.walking #hint.coach{display:none!important}
+#game.walking #hint{white-space:normal;text-align:center;bottom:74px;width:max-content;max-width:min(420px,calc(100% - 24px))}
+#walkHud{position:absolute;inset:0;z-index:5;pointer-events:none}
+#walkHud .wcard{position:absolute;right:12px;top:12px;width:180px;pointer-events:auto;background:rgba(250,244,230,.95);border:2px solid #80603f;border-radius:12px;padding:5px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#walkMap svg{display:block;width:100%;height:auto;border-radius:8px}
+#walkDist{margin:4px 0 0;text-align:center;font:700 13px var(--font-body);color:#2b2548;font-variant-numeric:tabular-nums}
+#walkHomeBtn{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);pointer-events:auto;white-space:nowrap}
+#walkHomeBtn.on{box-shadow:0 0 0 3px rgba(243,179,84,.45)}
+@media (max-width:640px){#walkHud .wcard{width:120px;right:8px;top:8px;padding:4px}#walkDist{font-size:11.5px}}

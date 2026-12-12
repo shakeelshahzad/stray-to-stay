@@ -26,7 +26,8 @@ A cosy care game for a young child (the user designed it to be easy for a 6-year
   - `selection.js`: choosing an animal, the action ring and speech bubbles.
   - `goals-events.js`: goals, surprises and arranging the room.
   - `play.js`: playing in the room, kittens and household cats.
-  - `outings.js`: the walk, wardrobe, ball on a string and neighbours.
+  - `outings.js`: the baby's 2D walk, wardrobe, ball on a string, neighbours and the bath.
+  - `walk3d.js`: the 3D walk round the neighbourhood, with its mini map.
   - `save-file.js`: save to a file, load from a file.
   - `boot.js`: `boot`, `start` and the test hook. Loads last.
 - `../../shared/helpers.js`: the six small helpers `$`, `clamp`, `rnd`, `chance`, `esc` and `shade`, shared word for word with the other games. Loaded after `three.min.js` and before `js/state.js`.
@@ -63,10 +64,12 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 | `js/goals-events.js` | surprises | `EVENTS3`, `maybeEvent`, `resolveEvent`, `eventNight`, `renderEvent`, `eventFrame` |
 | `js/goals-events.js` | arranging the room | `setRoomEdit`, `renderEditBar`, `editPointer`, `editMark` |
 | `js/play.js` | playing in the room | `playBonus`, `petCat`, `sceneCommand`, `itemTap`, `bedTap`, `goToSleep`, `morning`, `openKitchen`, `pottySteps`, `toySteps`, `syncKits`, `updateKits`, `momRound`, `momCare`, `kitAct`, `kitFeedsOnMilk`, `syncHH`, `hhPlan`, `updateHH`, `hhAct`, `cueKit`, `cueFor` |
-| `js/outings.js` | walk | `WEATHER`, `WALK_PLACES`, `openWalk`, `walkTick`, `finishWalk` |
+| `js/outings.js` | walk (babies, 2D) | `WEATHER`, `WALK_PLACES`, `openWalk`, `walkTick`, `finishWalk` |
 | `js/outings.js` | wardrobe | `openWardrobeList`, `openWardrobe`, `wardTarget` |
 | `js/outings.js` | ball on a string | `strChance`, `openString`, `strTick`, `finishString` |
 | `js/outings.js` | neighbours | `NEIGHBOURS`, `openNeighbours`, `startPlaydate`, `pdTick`, `finishPlaydate` |
+| `js/outings.js` | bath | `bath` (in-memory bath state), `BATH_TOOLS`, `BATH_PLANS`, `bathDone`, `bathNext`, `bathHint`, `openBath`, `bathTap`, `drawBath`, `bathFx`, `finishBath` |
+| `js/walk3d.js` | 3D walk | `WALK_MAP` (nodes, edges, home, park), `WALK_SPEED`, `WALK_HOME_R`, `WALK_SNAP`, `WALK_CAT`, `WALK_TOD`, `walk3` (the live walk, never saved), `walkGraph`, `walkDij`, `walkSnap`, `walkRoute`, `walkHomeDist`, `walkHomeWay`, `walkScene`, `walkCat`, `walkMapSVG`, `openWalk3`, `walkTap`, `walkFrame`, `walkResize`, `finishWalk3` |
 | `js/save-file.js` | save to a file | `saveBlob`, `saveToFile`, `showSaveCode`, `parseSave`, `loadFromText`, `openSaveMenu` |
 | `js/boot.js` | boot | `boot`, `start`, the `window.__stray` test hook |
 
@@ -74,7 +77,7 @@ How the layers fit:
 
 - Game logic works in old iso floor coordinates `(x, y)`. `toUV` turns them into floor units `(U, V)`, and `WX(x, y, h)` turns them into a 3D point at `U/100, h/100, V/100` (`S3 = 100`). Keep new logic in `(x, y)` and let `WX` place it.
 - Saved state is only `state`. Actors (`mom`, `mom.kits`, `mom.hh`) and everything in `R3` are visual and never saved.
-- `tick` runs every frame: the mother's step queue, `updateKits`, `updateHH`, then `r3Frame` (draws, then moves name tags, needs bubble and ring).
+- `tick` runs every frame: the mother's step queue, `updateKits`, `updateHH`, then `r3Frame` (draws, then moves name tags, needs bubble and ring). While a 3D walk is on (`walk3`), it runs only `musicTick` and `walkFrame`, which draws the walk scene with the same renderer `R3.rd`.
 - `render` rebuilds the HTML HUD and calls `r3Sync`, which rebuilds the 3D room only when `roomKey` changes. Set `R3.key=''` to force a rebuild.
 - Actors: `mom` (kid -1, id `mom`), kittens `mom.kits[i]` (kid i, id `k<i>`), household cats `mom.hh[i]` (hid i, kid 100+i, id `h<i>`). `actorList`, `actorId`, `actorById`, `actorScale`, `petRec(a)` (the saved record behind an actor) handle all three.
 - Steps: an actor's `queue` holds `walk`, `wait`, `jump`, `chase`, `catch` and `fn` steps. `withActor(a, fn)` points `anim` at another actor so `enqueue`, `trick` and `sceneCommand` act on it.
@@ -142,7 +145,7 @@ How the layers fit:
 - Verify: select each animal and try each trick. Run, jump and ball show the hint, then act at the tapped spot.
 
 ### Activities and their room objects
-- Front door bubble: walk, neighbours. Phone and calendar bubble: vet, work. Lamp: chase the light. Toy basket: ball on a string. Wardrobe: dress-up list. Shop sign: shop. The ring's Out tab has the same outings for the selected animal.
+- Front door bubble: walk, neighbours. Phone and calendar bubble: vet, work. Lamp: chase the light. Toy basket: ball on a string. Wardrobe: dress-up list. Shop sign: shop. The ring's Out tab has the same outings for the selected animal, plus Bath (Out tab only, no room object).
 - Work: 2 energy, +25 coins.
 - Verify: tap each object. The bubble names the selected animal and opens the activity.
 
@@ -152,9 +155,21 @@ How the layers fit:
 - Verify: play both to the end and once with stop early. The result pop-up shows catches and fun, and energy drops by 1.
 
 ### Walk
-- `openWalk`: a random place from 8 `WALK_PLACES` and random weather from 7 `WEATHER` types, with random traffic and passers-by. Lasts 6.5-10 s. Babies ride in the jacket.
-- Result: fun +25 and trust +5. Rain is fun +15 and clean -8. Snow is fun +22 and clean -5.
-- Verify: walk several times. The place and weather change, and the caption and journal entry match them.
+- The `walk` action picks the walk from `stageOf(subView())`. Babies (under 2 months) keep the 2D pop-up `openWalk`: a random place from 8 `WALK_PLACES` and random weather from 7 `WEATHER` types, with random traffic and passers-by, 6.5-10 s, riding in the jacket. Result: fun +25 and trust +5. Rain is fun +15 and clean -8. Snow is fun +22 and clean -5. It counts toward "Go for 3 walks" at the start, as before.
+- Everyone else (the mother, kittens 2 months or older, household cats) gets the 3D walk (`openWalk3`, `js/walk3d.js`), from the front door bubble or the ring's Out tab. It has its own scene and camera, drawn with `R3.rd`. `#game.walking` hides the room HUD; room taps, wheel and pinch do nothing to the room; a resize updates the walk camera. The room camera is untouched, so the zoom and pan come back as they were.
+- The neighbourhood is the coded `WALK_MAP` (metres; x east, z south): roads with footpaths, dirt paths through the park, houses, trees, street lamps and the home house behind the `home` node, a dead end. 8 junctions of 3 or more edges. The farthest corner is 245 m from home; `WALK_SPEED` is 1.6 m/s, so about 2.5 minutes each way.
+- Steering: a tap picks the nearest point on any road or path within `WALK_SNAP` (5.5 m), or home when it hits the home house; anything else does nothing. She walks there along the shortest route over the edges (`walkRoute`), trotting while she moves, and `SFX.patter()` plays. A new tap replaces the target. The camera follows from behind and above (a wider view on tall screens).
+- HUD `#walkHud`: the mini map `#walkMap` (SVG, dirt paths dashed brown, a house mark for home, an orange dot for the cat; 180 px wide, 120 px at 640 px or less) in the top-right corner, `#walkDist` ("Home: N m", along the roads, rounded to 10), and `#walkHomeBtn` at the bottom. "Head home" turns on, until the walk ends, the route home on the map and a yellow arrow by the cat pointing at the next corner on that route. It never moves her.
+- Time of day, fixed at the start from `t = ap/apMax`: morning over .9, noon over .66, evening over .33, else night (5 energy morning, 4 noon, 3 or 2 evening, 1 night). Each has its own sky, light and lamps (`WALK_TOD`), stored as `walk3.tod`.
+- Nothing changes in `state` until she is home: no energy, no goal count, no journal (`doAction` skips `bump` when the run returns `'walk3'`). The walk ends only when she reaches home after being more than `WALK_HOME_R` (10 m) away. Then `finishWalk3`: fun +25, trust +5, `dayBond++`, energy -1, one gentle journal line naming the cat and the time of day, `SFX.chirp()`, `bump('walk')`, and the "Home again" pop-up. There is no cancel button; a reload lands in the room with the save as it was before the walk.
+- Verify: with an adult save, start a walk from the Out tab and from the front door. The HUD swaps, the save is unchanged. Tap the road ahead: she walks there and the distance rises. Tap the grass far from a road: nothing. Press Head home: the map route and arrow show. Walk back and tap the home house: "Home again", energy -1, fun +25, trust +5, one journal line. Back inside, the room has the same zoom. Start at 5, 4, 3 and 1 energy for the four skies. Check at 375x812. With a baby save, the 2D jacket walk opens.
+
+### Bath
+- Ring Out tab → 🛁 Bath (`openBath`), for the mother, kittens from 1 month (younger: greyed out, "from 1 month") and household cats. Costs 1 energy, taken at the end like the walk; greyed out with 0 energy. A locked pop-up (`#bathStage`): Escape does not close it, "Carry back" is the only way out.
+- Six tools, tap in any order, any number of times: Water (wet, counts once), Soap and Shampoo (count once each, only on wet fur), Dryer (dry, unwraps), Towel (wraps), Carry back. Each has a gentle animation and a code-made sound (`pourWater`, `pop`, `whoosh`, `swish`), and every third tap a heart and a purr. Nothing is saved but the result.
+- Bands from the clean value when the bath opens: 70+ "quite clean" (water, dry, towel), 40-69 "a bit grubby" (water, soap, dry, towel), under 40 "dirty" (water, soap, shampoo, dry, towel). The first unfinished step glows (`suggest`) and `#bathHint` explains it; when all are done, Carry back glows. Dry counts as done when the cat is dry after water; towel when wrapped.
+- Result: clean +10 water, +15 soap, +15 shampoo (each only if it counted; up to +40), trust +3 every time, coins 10 (dirty), 6 (grubby) or 2 (quite clean) for a good bath (every step done at carry-back), else 0. Journal line, then the "Bath time" pop-up with "Clean +N, trust +3, coins +N."
+- Verify: from clean 40, tap water, soap, dry, towel, carry: clean 65, trust +3, coins +6, energy -1. Water, soap, carry: clean 65, coins +0. Bathe a kitten and a household cat: only its own numbers change.
 
 ### Neighbours
 - Three `NEIGHBOURS` (Duchess, Rocket, Noodle). A playdate runs 7.6 s: race, jump the flowerpot, then a harmless tumble (55%) or a pounce game, then purring side by side.
@@ -264,7 +279,7 @@ How the layers fit:
 
 ## Test saves and the `__stray` hook
 
-On localhost only, `start()` exposes `window.__stray` (state getter, `R3`, `mom`, `withActor`, `trick`, `openRing`, `actorList`, `selectActor`, `fitCam`, `render`, `kick`, `GLB`, `BUF`, `MUS`, `SFX`). It is gated by hostname, so it stays in the committed file. Keep any other test code out of commits.
+On localhost only, `start()` exposes `window.__stray` (state getter, `R3`, `mom`, `withActor`, `trick`, `openRing`, `actorList`, `selectActor`, `fitCam`, `render`, `kick`, `GLB`, `BUF`, `MUS`, `SFX`, `walk3` (a getter for the live 3D walk or null), `WALK_MAP`, `WALK_SPEED`). It is gated by hostname, so it stays in the committed file. Keep any other test code out of commits.
 
 Make a test save from the console:
 
@@ -291,6 +306,8 @@ Playwright tests in `tests/`, each run at desktop and phone size (`npx playwrigh
 - `wardrobe.spec.js`: buying a Large sweater and wearing it with a colour; a Small-only outfit locked for an adult and worn by a 3-month household cat; outgrowing a Medium outfit at night; an old save without `clothes` keeping every worn outfit.
 - `kittens.spec.js`: birth with 2 and with 5 kittens, unique coats and the locked naming pop-up; the 3-month choice (sell, gift, keep); a household cats' night (decay, the health floor of 25, 3 coins upkeep each).
 - `old-age.spec.js`: a kept cat's death with each choice, a kept cat short of its lifespan, the main cat's death with no kept cats (ending, start over), a kept boy taking over (fields, vet "Neuter", no pregnancy), start over from the choice, no death while raising kittens, two deaths in one night, a death with the 3-month choice, a reload with an open pop-up, and old saves getting lifespans with the 10-day grace.
+- `bath.spec.js`: the Out-tab bath for each band (the glowing tool after each tap, clean, trust, coins and energy), a poor bath, soap on dry fur, Escape, the tools fitting at phone size, no energy, a kitten under and over 1 month, and a household cat.
+- `walk.spec.js`: the 3D walk from the Out tab (HUD, mini map size, save unchanged); walking away, tapping the home house and the reward given once; a reload mid-walk leaving the save as it was; a baby's 2D jacket walk; the `WALK_MAP` rules (a dirt path, 3+ junctions, 120-180 s to the far end); the night sky at 1 energy.
 - `surprises.spec.js`: the mouse surprise banner; the first goal paying 10 coins. One test is marked `test.fail()`: the sign shows the old coins right after a goal pays out (see Known gaps).
 
 `helpers.js` holds the shared parts: `watchErrors`, `seed` (writes a save once), `fixRandom`, `saved`, `open` (loads the page and waits for the 3D room; it passes requests on 4 at a time and retries reset connections, because `python3 -m http.server` resets some when the room loads all its files at once), `tapItem` (projects a piece of furniture from `__stray.R3.items` to the screen and clicks it on the canvas), `openCareRing` (waits until the cat is between activities, because the ring follows her while she walks, then opens her ring on the Care tab), `adultSave` (a day-61 adult with every goal done, so rewards do not change coins) and `adultNight` (the nightly formulas).
@@ -305,7 +322,7 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 1. Fresh game: clear the save key, reload, go through the 3 intro pages, name the cat. The room shows with her name tag and 5 energy.
 2. Old save: load a day-17 save without the newer fields. It migrates and plays.
 3. Care: every room object and every Care button for the mother (see the features above).
-4. Shop, kitchen, toys, tricks, all outings, both mini-games, walk, neighbours, vet, wardrobe.
+4. Shop, kitchen, toys, tricks, all outings, both mini-games, walk, neighbours, bath, vet, wardrobe.
 5. Sleep with and without energy. The next morning's numbers follow the formulas.
 6. Pregnancy → birth → naming → kitten care, mother rounds → 3-month choice with one sell, one gift, one keep.
 7. Household cat: ring care, vet, a mini-game, windowsill visit, and a night of decay with 3 coins of upkeep.
@@ -331,6 +348,7 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 - Old saves must always load: same key, additive fields only.
 - Every cat dies of old age at 300 to 400 days, in a gentle pop-up. The player picks "Dig a grave" or "Throw it away" (the author's wording, kept); the grave is a journal entry only, nothing in the room (issue #18).
 - When the main cat dies, the player picks a kept cat as the new main cat or starts over. With no kept cats, the game ends with "Start over".
+- Walks are a 3D stroll round a small coded neighbourhood with a mini map and a "Head home" marker, for cats 2 months or older; babies keep the 2D jacket walk. The sky follows the energy left. The reward comes only once she is home, and nothing is saved mid-walk (issue #21, December 2026).
 - The room was made bigger (Cosy 460 up to Grand 720) and fills the whole window, with the name and chapter on the status sign (issue #7, December 2026).
 
 ## Known gaps and ideas
@@ -341,3 +359,4 @@ Serve the repo root with the `stray-to-stay` entry in `.claude/launch.json` (por
 - Kittens have no own health; they share `litter.health`.
 - The 2D drawing section holds dead code from the 2.5D version (`sceneSVG`, `drawToy`, the `hh:` branch in `itemTap`). Remove it only with a full test pass.
 - The needs bubble can still overlap another animal's name tag in a crowded room.
+- 3D walk, left for follow-up issues: traffic and people on the streets, recorded street sounds, neighbours on the map and visits to them, per-neighbour friendship, taking more than one cat, and weather or other places on the 3D walk.
