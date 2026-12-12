@@ -106,18 +106,19 @@ function pick(e){
   return null;
 }
 const touches=new Map();let pinch0=0;
-$('#scene').addEventListener('wheel',e=>{e.preventDefault();if(!state||state.phase!=='home')return;zoomAt(Math.exp(e.deltaY*(e.ctrlKey?.012:.0011)),e.clientX,e.clientY);},{passive:false});
+$('#scene').addEventListener('wheel',e=>{e.preventDefault();if(!state||state.phase!=='home'||walk3)return;zoomAt(Math.exp(e.deltaY*(e.ctrlKey?.012:.0011)),e.clientX,e.clientY);},{passive:false});
 $('#scene').addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2){const [a,b]=[...touches.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);closeRing();closeBubble();}},true);
-$('#scene').addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2&&pinch0>0){const [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>0){zoomAt(pinch0/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch0=d;}}});
+$('#scene').addEventListener('pointermove',e=>{if(!touches.has(e.pointerId))return;touches.set(e.pointerId,{x:e.clientX,y:e.clientY});if(touches.size===2&&pinch0>0&&!walk3){const [a,b]=[...touches.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(d>0){zoomAt(pinch0/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch0=d;}}});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>$('#scene').addEventListener(n,e=>{touches.delete(e.pointerId);if(touches.size<2)pinch0=0;}));
 document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
 ['gesturestart','gesturechange','gestureend'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
 let hovT=0;
-$('#scene').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!R3.ok||!state||state.phase!=='home')return;const now=performance.now();if(now-hovT<70)return;hovT=now;
+$('#scene').addEventListener('pointermove',e=>{if(e.pointerType==='touch'||!R3.ok||!state||state.phase!=='home'||walk3)return;const now=performance.now();if(now-hovT<70)return;hovT=now;
   const hit=pick(e),id=hit&&hit.actor?hit.actor:null;R3.hov=id;$('#scene').classList.toggle('hovering',!!(hit&&(hit.actor||hit.item)));});
 $('#scene').addEventListener('pointerleave',()=>{R3.hov=null;$('#scene').classList.remove('hovering');});
 $('#scene').addEventListener('pointerdown',e=>{
   if(!state||state.phase!=='home'||sleeping||!R3.ok||$('#modal').classList.contains('open')||touches.size>1)return;
+  if(walk3){walkTap(e);return;}
   if(roomEdit){editPointer(e);return;}
   const hit=pick(e);const prevRing=ringFor;closeRing();closeBubble();
   if(!hit)return;

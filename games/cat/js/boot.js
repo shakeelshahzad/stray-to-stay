@@ -20,6 +20,6 @@ function start(hot){
   }
   if(!window.THREE&&!start.tried){start.tried=true;const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';sc.onload=sc.onerror=()=>start(hot);document.head.appendChild(sc);return;}
   T3=window.THREE;boot(hot);
-  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__stray={R3:R3,mom:mom,get state(){return state;},withActor:withActor,trick:trick,openRing:openRing,actorList:actorList,selectActor:selectActor,fitCam:fitCam,makeCat:makeCat,poseCat:poseCat,GLB:GLB,BUF:BUF,MUS:MUS,SFX:SFX,T3:T3,kick:()=>requestAnimationFrame(tick),render:()=>render()};
+  if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))window.__stray={R3:R3,mom:mom,get state(){return state;},withActor:withActor,trick:trick,openRing:openRing,actorList:actorList,selectActor:selectActor,fitCam:fitCam,makeCat:makeCat,poseCat:poseCat,GLB:GLB,BUF:BUF,MUS:MUS,SFX:SFX,T3:T3,kick:()=>requestAnimationFrame(tick),render:()=>render(),get walk3(){return walk3;},WALK_MAP:WALK_MAP,WALK_SPEED:WALK_SPEED};
 }
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);else start((window.claude&&window.claude.hot&&window.claude.hot.data)||{});

@@ -24,7 +24,7 @@ const ACTIONS=[
    run:s=>{s.litter.social=clamp(s.litter.social+18);log('You hold each kitten for a minute. They squeak, then settle, then fall asleep in your palm.');}},
   {id:'string',ap:1,label:'Ball on a string',sub:'Mini-game. Dangle it and she leaps for it',can:()=>true,run:()=>{openString();return 'defer';}},
   {id:'neighbours',ap:1,label:'Visit the neighbours',sub:'A playdate with their cat. Fun +20',can:()=>true,run:()=>{openNeighbours();return 'defer';}},
-  {id:'walk',ap:1,label:'Take her for a walk',sub:'A short stroll outside. Fun +25, trust +5',can:()=>true,run:()=>{openWalk();return 'defer';}},
+  {id:'walk',ap:1,label:'Take her for a walk',sub:'A short stroll outside. Fun +25, trust +5',can:()=>true,run:()=>{if(stageOf(subView())==='baby'){openWalk();return 'defer';}openWalk3();return 'walk3';}},
   {id:'bath',ap:1,label:'Bath time',sub:'Wash, dry and wrap. Clean up to +40',can:()=>true,run:()=>{openBath();return 'defer';}},
   {id:'work',ap:2,label:'Work a shift',sub:'+25 coins',can:()=>true,run:s=>{s.money+=25;log('A shift at the café. '+s.name+' watches the door until you are back.');}},
   {id:'vet',ap:1,label:'Visit the vet',sub:'Check-up, vaccine, spay',can:()=>true,run:()=>{openVet();return 'defer';}},
@@ -35,7 +35,8 @@ function doAction(a){
   const s=state;if(s.phase!=='home')return;
   if(a.can&&!a.can(s)){toast(a.why?a.why(s):'Not possible right now.');return;}
   if(s.ap<a.ap){toast('Not enough energy left today. Time for sleep.');return;}
-  const r=a.run(s);bump(a.id);
+  const r=a.run(s);if(r==='walk3')return;/* the 3D walk counts and pays only once she is home */
+  bump(a.id);
   if(r!=='defer'){s.ap-=a.ap;render();save();cueFor(a.id);return;}
   render();save();
 }
