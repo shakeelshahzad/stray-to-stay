@@ -23,10 +23,17 @@ const FURS={
   tan:{label:'black and tan',base:'#2e2e3a',stripe:null,belly:'#c98a4b'}
 };
 const PUP_FURS=Object.keys(FURS);
-/* wardrobe: everything is free, choices are saved on each dog */
+/* wardrobe: collars, tags and colours are free; outfits are bought at the shop once per size. Choices are saved on each dog */
 const WCOLORS={red:'#d9534f',pink:'#ec8f9f',orange:'#ef8a3c',gold:'#f3b354',green:'#5fae6e',blue:'#5b8def',purple:'#9b6cd1',black:'#2e2e3a',white:'#f4efe6'};
 const WTAGS={none:'No tag',round:'Round',heart:'Heart',star:'Star',bone:'Bone'};
-const WWEAR={none:'Nothing',bandana:'Bandana',bow:'Bow',hat:'Party hat',sweater:'Sweater',dress:'Dress'};
+const WWEAR={none:'Nothing',bandana:'Bandana',bow:'Bow',hat:'Party hat',sweater:'Sweater',dress:'Dress',stripes:'Striped shirt',pyjamas:'Star pyjamas',raincoat:'Raincoat'};
+const WEAR_PRICE={bandana:10,bow:10,hat:12,sweater:18,dress:20,stripes:16,pyjamas:22,raincoat:25};
+/* outfit sizes follow the age stage: Small for babies and puppies, Medium for young dogs, Large for grown dogs */
+const SIZE_KEYS=['small','medium','large'],SIZE_LABEL={small:'Small',medium:'Medium',large:'Large'};
+function sizeOf(stage){return stage==='adult'?'large':stage==='young'?'medium':'small';}
+/* the size of the main dog, a puppy or a household dog, from the real state (also inside migrate and subject views) */
+function dogSize(st,o){const r=st.__real||st;if(o&&o.__rec)o=o.__rec;if(o===r)return sizeOf(stageOf(r));return sizeOf(stageOf({__pupAge:r.day-(typeof o.born==='number'?o.born:r.litter.born)}));}
+function allDogs(st){return [st].concat(st.litter?st.litter.kittens||[]:[],st.household||[]);}
 const LOOK0={collar:'red',tag:'round',tagColor:'gold',wear:'none',wearColor:'blue'};
 function lookOf(o){const l=Object.assign({},LOOK0,(o&&o.look)||{});if(!WCOLORS[l.collar])l.collar='red';if(!WTAGS[l.tag])l.tag='round';if(!WCOLORS[l.tagColor])l.tagColor='gold';if(!WWEAR[l.wear])l.wear='none';if(!WCOLORS[l.wearColor])l.wearColor='blue';return l;}
 function lookKey(o){const l=lookOf(o);return l.collar+l.tag+l.tagColor+l.wear+l.wearColor;}
@@ -107,7 +114,8 @@ function newState(){
     health:55,money:60,inv:{treats:0},kitchen:{food:0,milk:2},toys:{},
     vaccinated:false,sick:false,pregnant:null,litter:null,household:[],
     spayed:false,litters:0,cooldown:0,dayBond:0,log:[],
-    neighbours:{},friendship:0,stringXP:0,room:{size:0,layout:{},rot:{}},missions:{},event:null
+    neighbours:{},friendship:0,stringXP:0,room:{size:0,layout:{},rot:{}},missions:{},event:null,
+    clothes:{small:[],medium:[],large:[]}
   };
 }
 /* Older saves kept food, milk and the tug rope in inv. Move them to the kitchen and the toy box. */
@@ -125,6 +133,10 @@ function migrate(st){
   if(typeof st.friendship!=='number')st.friendship=0;
   if(typeof st.stringXP!=='number')st.stringXP=0;
   roomOf(st);msOf(st);if(st.event===undefined)st.event=null;
+  /* outfits: owned per size; an outfit a dog already wears counts as owned in its size, so old saves keep it */
+  if(!st.clothes||typeof st.clothes!=='object')st.clothes={};
+  SIZE_KEYS.forEach(z=>{if(!Array.isArray(st.clothes[z]))st.clothes[z]=[];});
+  allDogs(st).forEach(d=>{const w=d.look&&d.look.wear,a=w&&w!=='none'&&WWEAR[w]&&st.clothes[dogSize(st,d)];if(a&&a.indexOf(w)<0)a.push(w);});
   if(st.litter)(st.litter.kittens||[]).forEach(k=>ensurePupStats(k));
   /* v4: the flats got bigger (Studio 6 to 8 units). Moved pieces keep their place by their walls, like "Make bigger". */
   if(!(st.v>=4)){const rm=st.room,So=[6,7.2,8.4,9.8][rm.size]||6,Sn=ROOM_SIZES[rm.size].s,f=So/Sn;

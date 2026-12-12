@@ -40,6 +40,7 @@ function starPts(cx,cy,R,r){const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+
 function neckSVG(l){
   const wc=WCOLORS[l.wearColor],tc=WCOLORS[l.tagColor];let s='';
   if(l.wear==='bandana')s+='<path d="M-60 -22 Q -34 -6 -8 -22 L-34 6 Z" fill="'+wc+'"/><circle cx="-40" cy="-12" r="2" fill="#fff" opacity=".7"/><circle cx="-28" cy="-12" r="2" fill="#fff" opacity=".7"/><circle cx="-34" cy="-3" r="2" fill="#fff" opacity=".7"/>';
+  if(l.wear==='raincoat')s+='<path d="M-62 -24 L-34 -14 L-48 2 Z M-6 -24 L-34 -14 L-20 2 Z" fill="'+wc+'" stroke="'+shade(wc,.7)+'" stroke-width="1.5"/>';
   s+='<path d="M-60 -22 q 26 18 52 0" fill="none" stroke="'+WCOLORS[l.collar]+'" stroke-width="6" stroke-linecap="round"/>';
   if(l.wear!=='bandana'){
     if(l.tag==='round')s+='<circle cx="-34" cy="-8" r="4.5" fill="'+tc+'"/>';
@@ -51,9 +52,9 @@ function neckSVG(l){
   if(l.wear==='hat')s+='<path d="M-50 -68 L-22 -70 L-40 -108 Z" fill="'+wc+'"/><path d="M-46 -78 L-26 -79 M-43 -90 L-31 -90" stroke="#fff" stroke-width="3" opacity=".75"/><circle cx="-40" cy="-108" r="5" fill="#fff"/><path d="M-50 -68 Q -36 -60 -22 -70" fill="none" stroke="#fff" stroke-width="1.5" opacity=".6"/>';
   return s;
 }
-/* sweater or dress over the body, one shape per pose */
+/* sweater, dress, striped shirt, star pyjamas or raincoat over the body, one shape per pose */
 function bodyWear(l,pose){
-  if(l.wear!=='sweater'&&l.wear!=='dress')return '';
+  if(l.wear!=='sweater'&&l.wear!=='dress')return coatWear(l,pose);
   const c=WCOLORS[l.wearColor],d=shade(c,.78);let s='';
   if(pose==='walk'){
     if(l.wear==='dress')s+='<path d="M-38 6 L36 6 L48 26 Q 36 20 24 26 Q 12 20 0 26 Q -12 20 -24 26 Q -36 20 -50 26 Z" fill="'+d+'"/>';
@@ -66,6 +67,22 @@ function bodyWear(l,pose){
     s+='<path d="M-46 -14 Q 0 -46 46 -14 L44 12 Q 0 22 -44 12 Z" fill="'+c+'"/><path d="M-24 -30 v40 M0 -36 v50 M24 -30 v40" stroke="'+d+'" stroke-width="3" opacity=".6"/>';
   }
   if(l.wear==='dress')s+='<circle cx="'+(pose==='sit'||!pose?0:-6)+'" cy="'+(pose==='walk'?-2:pose==='lie'||pose==='sleep'?12:-6)+'" r="3.5" fill="#fff" opacity=".8"/>';
+  return s;
+}
+/* the newer body outfits: the same cover as the sweater, then stripes, stars or raincoat buttons */
+function coatWear(l,pose){
+  const w=l.wear;if(w!=='stripes'&&w!=='pyjamas'&&w!=='raincoat')return '';
+  const c=WCOLORS[l.wearColor],d=shade(c,.7),lie=pose==='sleep'||pose==='lie';
+  /* centre and radii of the cover, per pose */
+  const e=pose==='walk'?[-6,-4,46,25]:lie?[2,12,46,22]:[0,-6,44,20];let s;
+  if(pose==='walk'||lie)s='<ellipse cx="'+e[0]+'" cy="'+e[1]+'" rx="'+e[2]+'" ry="'+e[3]+'" fill="'+c+'"/>';
+  else s='<path d="M-46 -14 Q 0 -46 46 -14 L44 12 Q 0 22 -44 12 Z" fill="'+c+'"/>';
+  const P=(fx,fy)=>[e[0]+fx*e[2],e[1]+fy*e[3]];
+  if(w==='stripes')[-.55,-.05,.45].forEach(fy=>{const y=e[1]+fy*e[3],hw=e[2]*Math.sqrt(1-fy*fy)*.9;s+='<path d="M'+(e[0]-hw).toFixed(1)+' '+y.toFixed(1)+' H'+(e[0]+hw).toFixed(1)+'" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/>';});
+  else if(w==='pyjamas')[[-.5,-.3],[-.05,.4],[.3,-.45],[.62,.2],[.12,-.02],[-.38,.38]].forEach(q=>{const p=P(q[0],q[1]);s+='<polygon points="'+starPts(p[0],p[1],5.5,2.3)+'" fill="#fff" opacity=".9"/>';});
+  else{const a=P(.05,-.8),b=P(.05,.75);s+='<path d="M'+a[0]+' '+a[1]+' L'+b[0]+' '+b[1]+'" stroke="'+d+'" stroke-width="2.5"/>';
+    [-.3,0,.3].forEach(fy=>{const p=P(.17,fy);s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.2" fill="#f6efe2" stroke="'+d+'" stroke-width="1.2"/>';});
+    const g=P(.55,-.4);s+='<ellipse cx="'+g[0]+'" cy="'+g[1]+'" rx="'+(e[2]*.3)+'" ry="'+(e[3]*.16)+'" fill="#fff" opacity=".3"/>';}
   return s;
 }
 function spots(f,list){if(!f.patches)return '';return list.map(p=>'<ellipse cx="'+p[0]+'" cy="'+p[1]+'" rx="'+p[2]+'" ry="'+p[3]+'" fill="'+f.patches[p[4]||0]+'"/>').join('');}

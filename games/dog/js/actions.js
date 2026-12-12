@@ -79,6 +79,9 @@ function endDay(){
   }
   if(s.household.length){const need=s.household.length;if(s.kitchen.food>=need)s.kitchen.food-=need;else{const short=need-s.kitchen.food;s.kitchen.food=0;s.money=Math.max(0,s.money-4*short);log('The kitchen ran out, so you bought tins at the late shop for the other dogs. '+(4*short)+' coins.','bad');}}
   s.day++;s.ap=s.apMax;s.dayBond=0;s.dayPlay=0;
+  /* a dog that grows into the next size takes off an outfit not owned in that size; the old size stays owned */
+  allDogs(s).forEach(d=>{const w=d.look&&d.look.wear;if(!w||w==='none'||s.clothes[dogSize(s,d)].indexOf(w)>-1)return;d.look=Object.assign({},d.look,{wear:'none'});
+    log((d===s?n:d.name)+' has outgrown '+(d!==s&&d.sex==='boy'?'his':'her')+' '+(WWEAR[w]||w).toLowerCase()+'. It is folded away for a smaller dog.');});
   if(s.cooldown>0)s.cooldown--;
   const newSt=stageOf(s);
   if(newSt!==st&&STAGE_TEXT[newSt])log(STAGE_TEXT[newSt](n),'story');

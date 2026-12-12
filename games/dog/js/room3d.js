@@ -231,6 +231,7 @@ function makeDog(furKey,look,preg){
     for(let i=0;i<3;i++){const t=mesh(new THREE.TorusGeometry(.3,.018,6,24),shade(wc,.8));t.rotation.y=Math.PI/2;t.position.set(-.12+i*.14,.01,0);t.scale.set(1,1.05,1.05);body.add(t);}
     if(l.wear==='dress'){const sk=mesh(new THREE.CylinderGeometry(.3,.42,.34,24,1,true),shade(wc,.85));sk.material.side=THREE.DoubleSide;sk.rotation.z=Math.PI/2;sk.position.set(-.22,-.04,0);body.add(sk);
       [[.1,.2,.2],[.1,.2,-.2],[-.05,.27,0]].forEach(p=>body.add(at(sph(.03,'#f4efe6'),p[0],p[1],p[2])));}}
+  coatWear3D(body,l,wc,.1,.01,.37,.325,.315);
   const legs=[];
   [[.3,.17],[.3,-.17],[-.3,.17],[-.3,-.17]].forEach(p=>{const pv=grp();pv.position.set(p[0],-.12,p[1]);const lg=cyl(.075,.068,.42,f.base,10);lg.position.y=-.21;pv.add(lg);
     const paw=sph(.08,f.tux?f.belly:f.base);paw.scale.set(1.25,.6,1);paw.position.set(.02,-.42,0);pv.add(paw);body.add(pv);legs.push(pv);});
@@ -251,6 +252,19 @@ function makeDog(furKey,look,preg){
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.45,24),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.22}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.008;shadow.scale.set(1.2,.7,1);root.add(shadow);
   return {root:root,tilt:tilt,body:body,torso:torso,legs:legs,tail:tail,head:head,eyes:eyes,ears:ears,tongue:tongue,shadow:shadow};
 }
+/* striped shirt, star pyjamas and raincoat, in the body's frame; x,y and rx,ry,rz: centre and radii of the shell.
+   Shared by both dog models. The stripes and stars are a cloth pattern in the outfit colour, made once per colour. */
+const WEAR_MATS={};
+function wearMat(kind,wc){const k=kind+wc;if(WEAR_MATS[k])return WEAR_MATS[k];
+  const cv=document.createElement('canvas');cv.width=256;cv.height=128;const cx=cv.getContext('2d');cx.fillStyle=wc;cx.fillRect(0,0,256,128);cx.fillStyle='#f4efe6';
+  if(kind==='stripes')for(let y=6;y<128;y+=22)cx.fillRect(0,y,256,10);
+  else for(let r=0;r<4;r++)for(let i=0;i<8;i++){const x=i*32+(r%2?16:0)+8,y=r*28+24;cx.beginPath();for(let j=0;j<10;j++){const a=-Math.PI/2+j*Math.PI/5,q=j%2?4:9;cx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}cx.fill();}
+  return WEAR_MATS[k]=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(cv),roughness:.82,metalness:0});}
+function coatWear3D(bd,l,wc,x,y,rx,ry,rz){
+  const w=l.wear;if(w!=='stripes'&&w!=='pyjamas'&&w!=='raincoat')return;
+  const sh=mesh(new THREE.SphereGeometry(.5,24,16),w==='raincoat'?M(wc,{roughness:.25}):wearMat(w,wc));sh.scale.set(rx*2,ry*2,rz*2);sh.position.set(x,y,0);bd.add(sh);
+  if(w==='raincoat')[-.35,.05,.45].forEach(a=>bd.add(at(sph(rx*.08,'#f4efe6'),x+rx*Math.cos(a)*.98,y+ry*Math.sin(a)*.98,0)));
+}
 /* collar, tag and head-worn things, in the head's frame (x forward, y up); shared by both dog models.
    neck: an optional frame for the collar, tag and bandana */
 function headWear(head,l,wc,neck){
@@ -265,6 +279,7 @@ function headWear(head,l,wc,neck){
     head.add(tg);}
   head=hh;
   if(l.wear==='bow'){const bw=grp();bw.position.set(.0,.38,.12);const c1=mesh(new THREE.ConeGeometry(.07,.12,8),wc),c2=mesh(new THREE.ConeGeometry(.07,.12,8),wc);c1.rotation.z=Math.PI/2;c1.position.x=.06;c2.rotation.z=-Math.PI/2;c2.position.x=-.06;bw.add(c1,c2,sph(.035,shade(wc,.8)));head.add(bw);}
+  if(l.wear==='raincoat'){const hood=mesh(new THREE.SphereGeometry(.32,20,14,-Math.PI/2,Math.PI),wc,{roughness:.25,side:THREE.DoubleSide});hood.position.set(.02,.12,0);head.add(hood);}
   if(l.wear==='hat'){const h=mesh(new THREE.ConeGeometry(.12,.3,16),wc);h.position.set(.02,.5,0);h.rotation.z=-.15;head.add(h,at(sph(.045,'#f4efe6'),.0,.66,0));}
 }
 /* pose a dog model: pose, walking leg phase, mood, an optional trick with progress p (0..1) */
