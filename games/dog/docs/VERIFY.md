@@ -31,7 +31,7 @@ The browser tests' three.js wrapper lives only in `tests/helpers.js` (`WRAP_3D`)
 ## The run (desktop, then 375x812)
 1. Fresh game: clear the key, play the intro, name the dog.
 2. Day 1 care: bottle, water, cuddle, brush, clean the pad (door closes and opens), kitchen window, bed and next day.
-3. Day 6+: shop buys, the frisbee, vaccine, a full 3D walk (out more than 10 m, Head home, back to the home house; also with a household dog), a neighbour visit, both mini-games, wardrobe with a tag, then buy an outfit in the dog's size at the shop (Clothes) and wear it; the other designs show 🔒.
+3. Day 6+: shop buys, the frisbee, vaccine, a full 3D walk (out more than 10 m, Head home, back to the home house; also with a household dog), a neighbour visit, both mini-games, a bath (Out tab, every tool, Carry back), wardrobe with a tag, then buy an outfit in the dog's size at the shop (Clothes) and wear it; the other designs show 🔒.
 4. All 13 tricks on the main dog.
 5. Litter save: puppies in the nest, mother care, chip glow and hint, tap a puppy in 3D, puppy care, locked tricks with reasons, a boy puppy's text uses he/him.
 6. Birth: naming window with sexes and coats.
