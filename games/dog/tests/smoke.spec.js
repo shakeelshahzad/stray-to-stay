@@ -77,7 +77,7 @@ test('split files load and an old save and a pasted code still load', async ({ p
   await expect(page.getByText('Splitty').filter({ visible: true }).first()).toBeVisible();
   // No inline code is left apart from the two three.js loader lines, and the CSS is a linked file.
   expect(await page.locator('style').count()).toBe(0);
-  expect(await page.locator('script[src^="js/"]').count()).toBe(16);
+  expect(await page.locator('script[src^="js/"]').count()).toBe(17);
   // The six small helpers come from the one shared file at the repo root.
   expect(await page.locator('script[src="../../shared/helpers.js"]').count()).toBe(1);
   expect(await page.locator('link[href="css/game.css"]').count()).toBe(1);
