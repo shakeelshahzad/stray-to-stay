@@ -127,7 +127,7 @@ function ringItems(tab){
     return Object.keys(L).map(k=>T(k,L[k],ad>=TRICK_AGE[k],ageWhy(TRICK_AGE[k])+'. '+inf.name+' is still too little.'));}
   if(tab==='care'){
     const owned=TOY_KEYS.filter(k=>s.toys[k]).length;
-    if(comp){const k=inf.k,fed=k.fedDay===s.day;return [T('pet','Pet'),T('cuddle','Cuddle · 1',ap),T('brush','Brush · 1',ap),T('feed',(baby?'Bottle':'Feed')+' · 1',ap&&!fed&&(baby?s.kitchen.milk>0:s.kitchen.food>0),fed?'Full for today.':baby?'No milk in the kitchen.':'No food in the kitchen.'),T('water','Water · 1',ap),T('treat','Treat',!baby&&s.inv.treats>0,baby?'From 2 months.':'No treats left.'),T('toys','Toys',!tiny&&owned>0,tiny?'From 1 month.':'No toys yet.'),T('dress','Dress up')];}
+    if(comp){const k=inf.k,fed=k.fedDay===s.day;return [T('pet','Pet'),T('cuddle','Cuddle · 1',ap),T('brush','Brush · 1',ap),T('feed',(baby?'Bottle':'Feed')+' · 1',ap&&!fed&&(baby?s.kitchen.milk>0:s.kitchen.food>0),fed?'Full for today.':baby?'No milk in the kitchen.':'No food in the kitchen.'),T('water','Water · 1',ap),T('treat','Treat',!baby&&s.inv.treats>0,baby?'From 2 months.':'No treats left.'),T('toys','Toys',!tiny&&owned>0,tiny?'From 1 month.':'No toys yet.'),T('dress','Dress up')].concat(inf.kind==='house'?[T('sell','New family')]:[]);}
     return [T('pet','Pet'),T('cuddle','Cuddle · 1',ap),T('brush','Brush · 1',ap),T('feed',(baby?'Bottle':'Feed')+' · 1',ap),T('water','Water · 1',ap),T('treat','Treat',s.inv.treats>0,'No treats left.'),T('toys','Toys',owned>0,'No toys yet.'),T('dress','Dress up')];}
   if(tab==='toys')return TOY_KEYS.filter(k=>s.toys[k]).map(k=>T('toy:'+k,TOYS[k].name+' · 1',ap));
   /* outings */
@@ -157,6 +157,7 @@ function ringDo(k){
     if(k==='pet')petDog();else if(k.indexOf('toy:')===0)playToy(k.slice(4));
     else if(k==='visit'||k==='walk'||k==='vet'||k==='laser'||k==='string'||k==='bath'||k==='cuddle'||k==='brush'||k==='feed'||k==='water'||k==='treat')act(k);
     return;}
+  if(k==='sell'){if(inf.kind==='house'&&!walk3&&!bath&&!laser&&!state.__real&&!$('#modal').classList.contains('open'))openSellHouse(inf.i);return;}
   /* a puppy, or a dog who lives here */
   if(k==='pet'||k==='cuddle'||k==='brush'||k==='feed'||k==='treat'||k==='water'){compCare(inf,k);return;}
   if(k.indexOf('toy:')===0){compCare(inf,'toy',k.slice(4));return;}

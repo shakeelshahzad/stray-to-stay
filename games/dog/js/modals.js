@@ -71,6 +71,21 @@ function openVet(){
 }
 /* base price from the litter's care, plus up to 25 coins for this puppy's own bond with you */
 function pupPrice(k,L){return Math.round((40+L.social*.5+L.health*.3+(k.fur==='spotted'||k.fur==='collie'?15:0)+(k.bond||0)*.25)/5)*5;}
+/* a household dog's price: coat, care, bond and vaccine, easing with age from 6 months to a 0.6 floor */
+function housePrice(h,s){const st=ensurePupStats(h),care=(st.food+st.water+st.fun+st.clean)/4,raw=40+care*.5+(h.fur==='spotted'||h.fur==='collie'?15:0)+st.bond*.25+(h.vaccinated?10:0),age=s.day-h.born,ageF=age<=30?1:Math.max(.6,1-(age-30)*.01);return Math.round(raw*ageF/5)*5;}
+/* "New family" from a household dog's Care ring: a confirm pop-up, then the sale. */
+function openSellHouse(i){
+  const s=R(),h=s.household[i];if(!h||s.phase!=='home')return;
+  const price=housePrice(h,s),n=esc(h.name);
+  let html='<h2>A new family for '+n+'?</h2><div class="pup-card"><svg viewBox="-90 -110 180 160">'+dogSVG(h.fur,'happy',{look:h.look})+'</svg><div><b>'+n+'</b>';
+  html+='<p>A kind family would love to give '+n+' a home. They offer <b>'+price+'</b> coins, and '+forSex('promise to send photos of her new garden.',h.sex)+'</p></div></div>';
+  html+='<div class="row"><button class="btn primary" data-do="close">Keep '+n+'</button><button class="btn" data-do="sell">Sell for '+price+' coins</button></div>';
+  openModal(html,{sell:()=>{
+    if(s.phase!=='home'||s.household[i]!==h)return;
+    s.money+=price;s.household.splice(i,1);log(h.name+' goes to a new family. '+price+' coins, and a promise of photos.','story');
+    sel='main';closeModal();render();save();
+  }});
+}
 function giftBonus(k){return (k.bond||0)>=50?5:0;}
 function openDecision(){
   const s=state,L=s.litter;
