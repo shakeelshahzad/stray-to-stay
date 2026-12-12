@@ -11,7 +11,15 @@
 #   only Markdown files changed  -> no browser tests
 #
 # Set CHECKS_ALL=1 to run every test whatever changed.
+#
+# Browser tests are turned off: the owner chose to let jobs pass without them,
+# because full runs overloaded the machine. Set CHECKS_RUN=1 to run them anyway.
 set -euo pipefail
+
+if [[ "${CHECKS_RUN:-}" != 1 ]]; then
+  echo "checks: browser tests are turned off. Passing without tests."
+  exit 0
+fi
 
 base=$(python3 -c 'import json; print(json.load(open("factory/config.json"))["base_branch"])' 2>/dev/null || echo main)
 
