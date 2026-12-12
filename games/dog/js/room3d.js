@@ -60,7 +60,7 @@ function init3D(){
     return true;
   }catch(e){G3.failed='webgl';return false;}
 }
-function size3D(){const host=$('#scene');if(!G3.r||!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;G3.W=w;G3.H=h;G3.r.setSize(w,h,false);G3.cam.aspect=w/h;fitCam();}
+function size3D(){const host=$('#scene');if(!G3.r||!host)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;G3.W=w;G3.H=h;G3.r.setSize(w,h,false);G3.cam.aspect=w/h;fitCam();walkResize(w,h);}
 /* camera high on the front corner, looking down at the room; distance and aim found so the whole room fits.
    On a narrow screen the room fits in the band below the plaque, so the floor is never under it. */
 function fitCam(){
@@ -85,7 +85,7 @@ const ZMIN=1,ZMAX=2.2;
 function clampView(){const S=G3.S||ROOM_SIZES[0].s,z=G3.zoom,lim=S*.5*(1-1/z);G3.pan.x=Math.max(-lim,Math.min(lim,G3.pan.x));G3.pan.z=Math.max(-lim,Math.min(lim,G3.pan.z));G3.pan.y=0;}
 function placeCam(){const b=G3.base,c=G3.cam;if(!b)return;const tg=b.tgt.clone().add(G3.pan);c.position.copy(tg).addScaledVector(b.dirv,b.d/G3.zoom);c.lookAt(tg);c.updateProjectionMatrix();const rb=$('#resetView');if(rb)rb.hidden=G3.zoom<=1.001;}
 function floorAt(cx,cy){rayAt(cx,cy);const p=new THREE.Vector3();return G3.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)?p:null;}
-function zoomBy(f,cx,cy){if(!G3.base)return;const z0=G3.zoom,z1=Math.max(ZMIN,Math.min(ZMAX,z0*f));if(z1===z0)return;
+function zoomBy(f,cx,cy){if(!G3.base||walk3)return;const z0=G3.zoom,z1=Math.max(ZMIN,Math.min(ZMAX,z0*f));if(z1===z0)return;
   const P=cx!=null?floorAt(cx,cy):null,tg=G3.base.tgt.clone().add(G3.pan);
   G3.zoom=z1;if(P){P.y=tg.y;const nt=P.clone().add(tg.clone().sub(P).multiplyScalar(z0/z1));G3.pan.copy(nt.sub(G3.base.tgt));}
   clampView();placeCam();}
