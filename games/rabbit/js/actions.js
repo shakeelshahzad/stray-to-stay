@@ -28,6 +28,7 @@ const ACTIONS=[
   {id:'treat',inScene:true,ap:0,label:'Give a treat',sub:s=>s.inv.treats+' treats. Food +8, trust +5',can:s=>s.inv.treats>0,why:()=>'No treats left. Pick a carrot from the patch, or buy some at the feed store.',
    run:s=>{s.inv.treats--;s.stats.food=clamp(s.stats.food+8);s.stats.bond=clamp(s.stats.bond+5);s.dayBond++;log('A treat. '+s.name+' stands up on her back legs for it, then runs off to eat it in private.');}},
   {id:'brush',inScene:true,ap:1,label:'Brush her coat',sub:'Clean +25, trust +2',can:()=>true,run:s=>{s.stats.clean=clamp(s.stats.clean+25);s.stats.bond=clamp(s.stats.bond+2);s.dayBond++;log('Brushing. Enough loose fluff comes off to make a second, smaller rabbit.');}},
+  {id:'bath',ap:1,label:'Bath time',sub:'A warm wash-tub, soap and a towel. Clean up to +40',can:()=>true,run:()=>{openBath();return 'defer';}},
   {id:'litterbox',inScene:true,ap:1,label:'Clean the privy',sub:'Clean +30',can:()=>true,run:s=>{s.stats.clean=clamp(s.stats.clean+30);log('You rake out the privy and put down fresh straw. '+s.name+' goes straight in to try it, and the door swings shut behind her.');}},
   {id:'explore',ap:1,label:'Explore the farm',sub:'A wander together. Fun +25, trust +5',can:()=>true,run:()=>{openExplore();return 'defer';}},
   {id:'work',ap:2,label:'Farm chores',sub:'Eggs and veg to market. +25 coins',can:()=>true,run:s=>{s.money+=25;log('You collect the eggs, box the vegetables and sell them at the gate. '+s.name+' watches from the hutch until you are back.');}},

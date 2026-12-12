@@ -96,7 +96,7 @@ function houseCare(i,what){
   const n=h.name,boy=h.sex==='buck';
   if(what==='ward'){openWardrobe({kind:'house',i:i});return;}
   if(what==='vet'){openHouseVet(i);return;}
-  const game={walk:openExplore,visit:openVisit,string:openString,clover:openClover}[what];
+  const game={walk:openExplore,visit:openVisit,string:openString,clover:openClover,bath:openBath}[what];
   if(game){if(s.ap<1){toast('Not enough energy left today.');return;}PLAY={h:i};game();return;}
   const cost=what==='pet'||what==='treat'?0:1;if(s.ap<cost){toast('Not enough energy left today. Tap the hutch to go to bed.');return;}
   switch(what){
@@ -167,6 +167,7 @@ function kitCare(i,what){
   if(what==='kvet'){openKitVet(i);return;}
   if(what==='kwalk'){if(!wean){toast(n+' can go for walks after weaning, at 2 months.');return;}if(s.ap<1){toast('Not enough energy left today.');return;}asKit(i,openExplore);return;}
   if(what==='kvisit'){if(!wean){toast(n+' can visit neighbours after weaning, at 2 months.');return;}if(s.ap<1){toast('Not enough energy left today.');return;}asKit(i,openVisit);return;}
+  if(what==='kbath'){if(age<DAYS_PER_MONTH){toast(n+' is too small for a bath. From 1 month old.');return;}if(s.ap<1){toast('Not enough energy left today.');return;}asKit(i,openBath);return;}
   if(what==='kstring'||what==='kclover'){if(age<6){toast(n+' is still too wobbly for games. From 6 days old.');return;}if(s.ap<1){toast('Not enough energy left today.');return;}asKit(i,what==='kstring'?openString:openClover);return;}
   if(s.ap<cost){toast('Not enough energy left today. Tap the hutch to put her to bed.');return;}
   switch(what){

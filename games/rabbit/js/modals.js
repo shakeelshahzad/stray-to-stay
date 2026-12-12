@@ -2,7 +2,7 @@
 /* Pop-up windows: the shop, the vet and the kit decisions. */
 /* ---------- modals ---------- */
 let modalHandlers={};
-function openModal(html,handlers){modalHandlers=handlers||{};$('#modalBox').classList.toggle('wide',/id="(walkStage|playStage|stringStage)"/.test(html));$('#modalBox').innerHTML=html;$('#modal').classList.add('open');const b=$('#modalBox button');if(b)b.focus();}
+function openModal(html,handlers){modalHandlers=handlers||{};$('#modalBox').classList.toggle('wide',/id="(walkStage|playStage|stringStage|bathStage)"/.test(html));$('#modalBox').innerHTML=html;$('#modal').classList.add('open');const b=$('#modalBox button');if(b)b.focus();}
 function closeModal(){$('#modal').classList.remove('open');$('#modalBox').innerHTML='';modalHandlers={};}
 $('#modalBox').addEventListener('click',e=>{
   const el=e.target.closest('[data-do]');if(!el)return;
