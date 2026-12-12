@@ -187,3 +187,84 @@ test('household rabbits: upkeep stops at 0 coins', async ({ page }) => {
   await page.waitForTimeout(500);
   expect(errors).toEqual([]);
 });
+
+// housePrice in js/modals.js, written out: age, a rarer coat, then care.
+const housePrice = (h, day) => {
+  const m = Math.floor((day - h.born) / 5);
+  const age = Math.max(4, Math.min(14, 17 - m));
+  const coat = ['spotted', 'harlequin', 'silver', 'chocolate'].includes(h.fur) ? 4 : 0;
+  const care = h.health * 0.10 + h.bond * 0.12 + (h.food + h.water + h.fun + h.clean) / 4 * 0.10;
+  return Math.max(15, Math.min(60, Math.round(12 + age + coat + care)));
+};
+
+test('household rabbits: a new family for one, the other stays the same', async ({ page }) => {
+  const errors = watchErrors(page);
+  const st = { food: 70, water: 70, fun: 60, clean: 70, bond: 40, health: 85 };
+  const st2 = { food: 50, water: 60, fun: 40, clean: 55, bond: 30, health: 75 };
+  const before = adultSave({ household: [bunny('Bramble', st), { ...bunny('Clover', st2), fur: 'silver', sex: 'doe', born: 6 }] });
+  const clover = before.household[1];
+  const price = housePrice(before.household[0], before.day);
+  expect(price).toBe(43);
+  await fixRandom(page);
+  await seed(page, before);
+  await open(page);
+
+  const menu = page.locator('#petMenu');
+  const chip = name => page.locator(`#roster .pchip[aria-label="Select ${name}"]`);
+  // The main rabbit's care list has no New family button.
+  await expect(chip('Tester')).toBeVisible();
+  await chip('Tester').click({ force: true });
+  await expect(menu).toHaveClass(/open/);
+  await expect(menu.locator('button[data-pet="pet"]')).toBeVisible();
+  await expect(menu.locator('button[data-pet="h:sell"]')).toHaveCount(0);
+  await expect(menu).not.toContainText('New family');
+
+  await chip('Bramble').click({ force: true });
+  await expect(menu.locator('.kmhead')).toContainText('Bramble');
+  const sell = menu.locator('button[data-pet="h:sell"]');
+  await expect(sell).toContainText('New family');
+  await expect(sell).toContainText(price + ' coins');
+  await sell.click();
+  const box = page.locator('#modalBox');
+  await expect(box.locator('h2')).toHaveText('A new family for Bramble?');
+  await expect(box).toContainText(`They offer ${price} coins.`);
+  await expect(box.locator('svg')).toHaveCount(1);
+  const keep = box.locator('[data-do="close"]');
+  await expect(keep).toHaveText('Keep Bramble');
+  await expect(box.locator('[data-do="sell"]')).toHaveText(`Sell for ${price} coins`);
+  const kept = await saved(page);
+  await keep.click();
+  await expect(page.locator('#modal')).not.toHaveClass(/open/);
+  expect(await saved(page)).toEqual(kept);
+
+  await chip('Bramble').click({ force: true });
+  await expect(menu.locator('.kmhead')).toContainText('Bramble');
+  await sell.click();
+  await box.locator('[data-do="sell"]').click();
+  await expect(page.locator('#modal')).not.toHaveClass(/open/);
+  await expect.poll(async () => (await saved(page)).household.length).toBe(1);
+  let s = await saved(page);
+  expect(s.money).toBe(before.money + price);
+  expect(s.ap).toBe(before.ap);
+  expect(s.inv).toEqual(before.inv);
+  expect(s.household[0]).toMatchObject(clover);
+  expect(s.log[0]).toMatchObject({ kind: 'story', text: `Bramble goes to a good family from the feed store noticeboard. ${price} coins, and a photo of Bramble asleep in a child's lap.` });
+  await expect(page.locator('#hStats')).toContainText(String(before.money + price));
+  await expect(chip('Bramble')).toHaveCount(0);
+  await expect(chip('Clover')).toBeVisible();
+
+  // Clover, now at index 0, still gets her own care.
+  await chip('Clover').click({ force: true });
+  await expect(menu.locator('.kmhead')).toContainText('Clover');
+  await menu.locator('button[data-pet="h:feed"]').click();
+  await expect.poll(async () => (await saved(page)).household[0].food).toBe(clover.food + 40);
+
+  // One rabbit left, so the night costs 2 coins, not 4.
+  await sleep(page);
+  s = await saved(page);
+  expect(s.money).toBe(before.money + price - 2);
+  expect(s.household).toHaveLength(1);
+  expect(s.household[0].name).toBe('Clover');
+  await page.waitForTimeout(500);
+  expect(errors).toEqual([]);
+});
