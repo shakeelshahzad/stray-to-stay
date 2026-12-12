@@ -18,9 +18,10 @@ The shared rules for git, testing and saves are in the root `CLAUDE.md`. This fi
   - `sound.js`: sound effects and music.
   - `animation.js`: rabbit animation and the game loop.
   - `play.js`: playing in the yard.
-  - `walk.js`: exploring the farm.
+  - `walk.js`: exploring the farm (the 2D walk).
   - `farm3d.js`: the farm in 3D, the rabbits and the real 3D models.
   - `yard3d.js`: the 3D yard: layout, building, starting the view, each frame, taps, tags and needs.
+  - `walk3d.js`: the 3D walk round the farm lanes, with its mini map.
   - `hud.js`: who is selected, the in-scene HUD, tapping animals, the stations and all activities.
   - `missions-events.js`: missions, random farm events and building the yard.
   - `save-file.js`: save to a file, load from a file, paste code, drag and drop.
@@ -54,9 +55,9 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 | `js/visits-games.js` | clover mini-game | `openClover`, `finishClover` |
 | `js/render.js` | intro / render | `renderIntro`, `render`, `toggleFull`, the Escape key handler |
 | `js/sound.js` | sound | `audio`, `tone`, `noise`, `SFX` (code-made). Then `ASSET`, `SND_FILES`, `loadSounds`, `playBuf`, `SFX_FILE` (each recorded sound wraps its `SFX` method and falls back to it), `MUSIC`, `musicTick` |
-| `js/animation.js` | rabbit animation | Agents: `mkAgent`, `anim` (main), `kitAg`, `houseAg`, `syncAgents`, step queue (`enqueueA`, `runStep`), `pickActivity`, `randomSteps`, `toySteps`, `privySteps`, `motherSteps`, `LESSONS`, `kitSteps`, `houseSteps`, `tick` (the game loop) |
+| `js/animation.js` | rabbit animation | Agents: `mkAgent`, `anim` (main), `kitAg`, `houseAg`, `syncAgents`, step queue (`enqueueA`, `runStep`), `pickActivity`, `randomSteps`, `toySteps`, `privySteps`, `motherSteps`, `LESSONS`, `kitSteps`, `houseSteps`, `tick` (the game loop; during a 3D walk it runs only `musicTick` and `walkFrame`) |
 | `js/play.js` | playing in the yard | `playBonus`, `sceneCommand`, `goToBed`, `itemTap`, `HOUSE_DEF`, `houseRec`, `houseCare`, `openHouseVet`, `openWardrobe`, `kitCare`, `kitCue`, `cueFor` |
-| `js/walk.js` | exploring the farm | The walk: `WEATHER`, `FARM_PLACES`, `MOVER`, `openExplore`, `exploreTick`, `finishExplore` |
+| `js/walk.js` | exploring the farm | The walk: `WEATHER`, `FARM_PLACES`, `MOVER`, `openExplore` (opens the 3D walk when it can, else the 2D pop-up), `exploreTick`, `finishExplore` |
 | `js/farm3d.js` | the farm in 3D | `THREE_URL`, `T`, `V3`, `sel`, mesh helpers (`ell`, `bx`, `cyl`, ...) |
 | `js/farm3d.js` | rabbits | `makeRabbit` (uses the model when loaded), `makeBean`, `POSES`, `poseRabbit`, `dressRabbit` |
 | `js/farm3d.js` | real 3D models | `MODEL_FILES`, `MODELS`, `loadModels`, `loadModel`, `modelReady`, `modelOr` (a model or the code-made fallback), `playClip`, the rabbit rig: `prepRabbit`, `furMat`, `boneMount`, `paintTorso`, `kitHead`, `makeRabbitGLB`, `boneTurn`, `poseGLB`. Also `openCredits` (in modals) |
@@ -64,7 +65,8 @@ The `js/` files are classic scripts (not modules) that share one global scope, s
 | `js/yard3d.js` | building the 3D yard | `buildGround`, the `*Mesh` makers, `buildItems`, `syncWorld` |
 | `js/yard3d.js` | starting the 3D view | `webglOK`, `start3D`, `no3D`, `note3d`, `init3D`, `fitCamera`, `setZoom` |
 | `js/yard3d.js` | rabbits in 3D / each frame | `ag3Scale`, `updateAgent3`, `agObj`, `frame3D`, `lights3D` |
-| `js/yard3d.js` | tapping the 3D yard | `tap3D`, `agentAt`, `hover3D` |
+| `js/yard3d.js` | tapping the 3D yard | `tap3D` (hands taps to `walkTap` during a 3D walk), `agentAt`, `hover3D` |
+| `js/walk3d.js` | 3D walk round the farm | `WALK_MAP` (nodes and edges in metres, kinds `lane`, `dirt`, `foot`), `WALK_SPEED`, `WALK_HOME_R`, `WALK_SNAP`, `WALK_RAB`, `WALK_WAYS`, `WALK_TOD`, `WALK_WORDS`, the live walk `walk3` (never saved), `walkGraph`, `walkDij`, `walkSnap`, `walkRoute`, `walkHomeDist`, `walkHomeWay`, `walkHomeEdge`, `walkScene` (with `walkHome`, `walkBarn`, `walkCottage`, `walkLamp`, `walkHay`), `walkRabbit`, `walkArrow`, `walkMapSVG`, `openWalk3`, `walkCamera`, `walkTap`, `walkFrame`, `walkFov`, `walkResize`, `finishWalk3` |
 | `js/yard3d.js` | labels, name tags, needs | `overlay3D`, `fitTag`, `buildLabelEls`, `tagEl`, `fx3`, `overlaySvg`, `prop3D` |
 | `js/hud.js` | who is selected | `PLAY`, `actor`, `asKit`, `endPlay`, `forA`, `gainA` |
 | `js/hud.js` | the in-scene HUD | `renderHUD`, `renderNeeds`, `renderRoster`, `renderCoach` |
@@ -139,8 +141,17 @@ Each entry gives where the code lives, the rules, and a check. In the checks, "t
 ### Mini-games
 - **Clover hunt** (replaces "chase the light"): 10 seconds of tapping a jumping clover; the jumps get faster as the rabbit ages. Fun gain is 12 + 4 per hit, up to 45. `openClover`.
 - **Ball on a string**: drag the ball; she crouches, wiggles and pounces 8 times within 45 seconds. `catchChance` = 20% + up to 40% from trust + up to 20% from practice (`stringExp`), capped at 85%.
-- **Walk** (`openExplore`): a random farm corner and random weather, with animals passing. Rain and snow make her muddy. 30% chance of bringing home a dandelion treat. A kit-stage main rabbit rides in the basket.
-- Verify: play each one to the end. The result card shows, fun goes up and one energy is used.
+- **Walk** (`openExplore`). Which walk opens:
+  - In 3D, a main rabbit 2 months or older, a weaned kit and a household rabbit get the **3D walk** (`js/walk3d.js`, issue #38). All three ways in lead there: "All activities" → "Explore the farm", the lane gate's "Take a walk", and Walk in a kit's or household rabbit's care list.
+  - A kit-stage main rabbit (under 2 months) rides in the basket on the **2D walk**, and so does everyone in the flat no-WebGL view: a random farm corner and random weather, with animals passing. Rain and snow make her muddy. 30% chance of bringing home a dandelion treat. Unweaned kits cannot walk at all.
+- **3D walk rules.**
+  - The farm is `WALK_MAP`: gravel farm lanes with hedges, a dirt path through the orchard and past the duck pond, and footpaths along the field edges, with barns, a cottage, a coop and hay bales beside them. Home is a dead end at the yard gate, with the fenced yard, hutch and barn just behind it. The farthest corner is about 2 minutes 15 from home at `WALK_SPEED` (1.6 m/s).
+  - A tap or click picks the nearest point on a lane or path within `WALK_SNAP` (5 m), or home when it lands on the home yard. She hops there along the shortest way and never leaves the ways. Any other tap does nothing. A hint, "Tap a lane or path to hop there.", shows until the first good tap.
+  - `#walkHud`: the mini map `#walkMap` (ways, a house for home, a dot for her) and `#walkDist` ("Home: N m" along the ways, rounded to 10). "Head home" (`#walkHomeBtn`) draws the way home on the map and a yellow marker beside her pointing to the next corner, until the walk ends. It never moves her.
+  - Time of day is fixed at the start from energy: morning at 5, noon at 4, evening at 3 or 2, night at 1 (lamps lit, cottage windows glow).
+  - The yard is left alone during the walk: `tick` draws only the walk, taps go to `walkTap`, hover, wheel, pinch and drag pan do nothing, a resize changes only the walk camera (the yard camera refits when she is home), `maybeEvent` (the 90-second timer too) does not fire, and `#game.walking` hides the sign, tools, to-do, event card, needs, ring, care bubble, labels and the picture row.
+  - It ends only when she is back at the gate after being more than 10 m away. There is no cancel. Then she gets the sunny-walk reward once: fun +25, trust +5, `dayBond` +1, energy -1, `track('explore')`, the 30% dandelion treat, one journal line (`forA`, so a buck reads "he") and the "Back in the yard" card. Nothing is saved before that, so a reload mid-walk lands in the yard with the save as it was.
+- Verify: play each one to the end. The result card shows, fun goes up and one energy is used. For the 3D walk: start it at 5 energy, hop up the lane past "Home: 10 m", press Head home (the way shows on the map, she stays put), turn round and tap the yard. She hops home, the card says "Fun +25, trust +5.", and one energy is gone. Repeat at 375x812: the map is small in the top corner and Head home sits at the bottom, clear of her.
 
 ### Neighbours
 - `NEIGHBOURS`, `playVisit`. A scripted play date with hopping, a race, and sometimes harmless boxing. Each visit gives fun and 10 friendship. Passing 40 and 80 friendship brings a gift (hay or treats). "Real friends" means 40 or more.
@@ -273,6 +284,7 @@ Playwright tests in `tests/`, each run at desktop and phone size (`npx playwrigh
 - `shop.spec.js`: buying the big hay sack, treats and the wooden hutch at the feed store, the "Stacked in the feed shed." toast, and the new count in the feed shed.
 - `kits.spec.js`: birth of 4 kits from the pregnancy save (sex text, unique coats, an empty name taking its suggestion); a bottle for a kit from the picture row; the 3-month choice (sell, gift to the lowest friend, keep); a household night (needs, 2 coins upkeep each, coins stop at 0).
 - `surprises.spec.js`: the fox surprise and its to-do going to 1/3; the water to-do paying 10 coins.
+- `walk.spec.js`: the 3D walk: starting it changes nothing in the save, morning and night skies, the hidden yard HUD, map size and nothing covering the rabbit, a grass tap doing nothing and a lane tap moving her, Head home showing the way without moving her, coming home and the reward once, a reload mid-walk, a household buck's walk (only his needs rise, "he" in the journal), the kit-stage basket walk, and the map's shape and far-end time. To find lanes and the yard on the canvas it reads `walk3`, `WALK_MAP`, `V3` and `T` by name; it never calls game code or writes state.
 
 `helpers.js` holds the shared parts, copied from the cat's and adapted: `watchErrors`, `seed` (writes a save once), `fixRandom`, `saved`, `open` (loads the page and waits for the "Hutch (bedtime)" label; it passes requests on 4 at a time and retries reset connections, because `python3 -m http.server` resets some when the yard loads all its files at once), `openActivities` and `doActivity` (the "All activities" list), `tapHutch`, `sleep` (taps the hutch, presses "Put her to bed" and waits for the saved day to go up), `waitNight` (waits up to 45 s for that save, because her hop to the hutch slows with the frame rate on a busy machine), `adultSave` (the test save as a day-31 adult with no litter, no household and every to-do done, so rewards do not change coins) and `adultNight` (the nightly formulas).
 
@@ -292,12 +304,13 @@ Playwright tests in `tests/`, each run at desktop and phone size (`npx playwrigh
 - **Babies.** Kits have their own needs, which drop overnight. Every kit and household rabbit can do every action that suits its age.
 - **Zoom.** Zoom moves only the camera. Pop-ups always show at normal size.
 - **No debt.** Money penalties stop at 0.
+- **3D walk (issue #38, December 2026).** "Take a walk" for a rabbit 2 months or older is a 3D hop round the farm lanes with a mini map and Head home, ported from the cat's walk. Reward as a sunny 2D walk, no weather, no cancel, nothing saved mid-walk. Left out as follow-ups: people and vehicles on the lanes, recorded outdoor sounds, neighbours on the map (and visiting them from the walk), more than one rabbit on a walk, weather and passing animals.
 - **Nose gotcha.** The 3D nose is a unit sphere scaled to 0.026. Its twitch must multiply that base: `rig.nose.scale.x=.026*(1+...)`. Setting `scale.x` to `1+...` stretched every nose into a long pink rod. Apply the same care to any scaled `ell` part you animate.
 
 ## Known gaps and ideas
 
 - **Not tested:** real phones and touch, and multi-day missions over many real days.
-- **No browser tests yet:** the walk, neighbours and visits, vet, wardrobe, clover hunt, ball on a string, toys, commands, privy door, build mode and yard sizes, name tag layout and the overlap check, zoom, sounds and music, 3D models, save to a file, the flat no-WebGL view, game over, and pregnancy itself (conception, nesting hay, the scan).
+- **No browser tests yet:** the 2D walk's end, neighbours and visits, vet, wardrobe, clover hunt, ball on a string, toys, commands, privy door, build mode and yard sizes, name tag layout and the overlap check, zoom, sounds and music, 3D models, save to a file, the flat no-WebGL view, game over, and pregnancy itself (conception, nesting hay, the scan).
 - **Clover end:** `finishClover` takes energy with `s.ap-=1` without flooring it at 0, unlike the other mini-games. It also never calls `track`. It saves when its result card closes.
 - **Decision night:** on the night the 3-month choice opens, `endDay` returns early, so that night has no overnight news, conception check or morning animation.
 - **Dead code:** `openPetMenu`, `openKitMenu` and `openHouseMenu` hand off to `tapAgent` at once. The old bodies after the `return` are dead code.
