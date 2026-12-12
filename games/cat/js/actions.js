@@ -139,9 +139,9 @@ function openDeath(){
   const s=state,d=s.deaths&&s.deaths[0];if(!d||s.phase!=='home'||$('#modal').classList.contains('open'))return;
   if(d.heir){openHeir();return;}
   const n=esc(d.name);
-  openModal('<h2>Goodbye, '+n+'</h2><p>'+n+' had a long and happy life with you. Last night, curled up warm in bed, '+n+' died peacefully in their sleep, of old age.</p><p>What would you like to do?</p><div class="row"><button class="btn primary" data-do="grave">Dig a grave</button><button class="btn" data-do="away">Throw it away</button></div>',
-    {grave:()=>{log('You dug a little grave in the garden for '+d.name+'. '+d.name+' was '+d.age+' old.','story',true);deathDone(d);},
-     away:()=>{log('You said goodbye to '+d.name+'.','',true);deathDone(d);}},{lock:true});
+  openModal('<h2>Goodbye, '+n+'</h2><p>'+n+' had a long and happy life with you. Last night, curled up warm in bed, '+n+' passed away peacefully in their sleep, of old age. '+n+' was very loved.</p><p>How would you like to say goodbye?</p><div class="row"><button class="btn primary" data-do="grave">Dig a grave</button><button class="btn" data-do="away">Throw it away</button></div>',
+    {grave:()=>{log('You dug a little grave in a sunny spot in the garden for '+d.name+'. '+d.name+' was '+d.age+' old.','story',true);deathDone(d);},
+     away:()=>{log('You said a quiet goodbye to '+d.name+'.','',true);deathDone(d);}},{lock:true});
 }
 function deathDone(d){
   const s=state;closeModal();
