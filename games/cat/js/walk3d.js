@@ -141,7 +141,7 @@ function openWalk3(){
 }
 function walkCamera(w,k){
   const hx=Math.cos(w.camYaw),hz=-Math.sin(w.camYaw),cam=w.cam,want=new T3.Vector3(w.x-hx*5.5,4.2,w.z-hz*5.5);
-  if(k>=1)cam.position.copy(want);else cam.position.lerp(want,k);cam.lookAt(w.x+hx*1.6,.4,w.z+hz*1.6);
+  if(k>=1)cam.position.copy(want);else cam.position.lerp(want,k);cam.lookAt(w.x+hx*1.6,.4,w.z+hz*1.6);cam.updateMatrixWorld();
 }
 function walkTap(e){
   const w=walk3;if(!w)return;const r=R3.rd.domElement.getBoundingClientRect();
