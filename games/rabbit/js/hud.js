@@ -97,7 +97,7 @@ function careItems(a){
       ['k:kplay','Play',age>=4?'1 energy':'from 4 days',can&&e&&age>=4],['k:kstring','Ball on a string',big?'1 energy':'from 6 days',big&&e],['k:kclover','Clover hunt',big?'1 energy':'from 6 days',big&&e],['k:kwalk','Walk',wean?'1 energy':'after weaning',wean&&e],['k:kvet','Vet',en,can&&e],['k:kward','Wardrobe','free',true]];}
   const hh=a.h!==undefined&&houseRec(a.h);if(hh){const pr=hh.sex==='buck'?'him':'her';
     return [['h:pet','Stroke','free',true],['h:feed','Feed hay',s.inv.food+' in shed',e&&s.inv.food>0],['h:water','Water','1 energy',e],['h:brush','Brush','1 energy',e],['h:bath','Bath','1 energy',e],['h:cuddle','Sit with '+pr,'1 energy',e],['h:treat','Treat',s.inv.treats+' left',s.inv.treats>0],
-      ['h:play','Play','1 energy',e],['h:string','Ball on a string','1 energy',e],['h:clover','Clover hunt','1 energy',e],['h:walk','Walk','1 energy',e],['h:visit','Visit a neighbour','1 energy',e],['h:vet','Vet','1 energy',e],['h:ward','Wardrobe','free',true]];}
+      ['h:play','Play','1 energy',e],['h:string','Ball on a string','1 energy',e],['h:clover','Clover hunt','1 energy',e],['h:walk','Walk','1 energy',e],['h:visit','Visit a neighbour','1 energy',e],['h:vet','Vet','1 energy',e],['h:ward','Wardrobe','free',true],['h:sell','New family',housePrice(hh)+' coins',true]];}
   return [];
 }
 function careHead(a){const s=state;

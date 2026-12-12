@@ -109,6 +109,22 @@ function birth(){
   SFX.kitSqueak();
 }
 function kitPrice(L,i){return Math.round(18+L.health*.14+L.social*.18+(L.kittens[i].bond||0)*.12+(i===L.runt?(L.runtStr>=70?2:-6):0));}
+/* "New family" from a household rabbit's care list: price, then a confirm pop-up */
+function housePrice(h){const m=h.born===undefined?6:Math.floor((state.day-h.born)/DAYS_PER_MONTH);
+  return clamp(Math.round(12+clamp(17-m,4,14)+(['spotted','harlequin','silver','chocolate'].includes(h.fur)?4:0)+h.health*.10+h.bond*.12+(h.food+h.water+h.fun+h.clean)/4*.10),15,60);}
+function openHouseSell(i){
+  const s=state;if(s.phase!=='home'||!s.household[i])return;const h=houseRec(i),price=housePrice(h),n=esc(h.name);
+  let html='<h2>A new family for '+n+'?</h2><div class="pup-card"><svg viewBox="-90 -150 180 200" aria-hidden="true">'+rabbitSVG(h.fur,'happy',{outfit:h.outfit})+'</svg><div><b>'+n+'</b> '+sexBadge(h.sex);
+  html+='<p>A kind family from the feed store noticeboard would love to give '+n+' a home. They offer <b>'+price+'</b> coins.</p></div></div>';
+  html+='<div class="row"><button class="btn primary" data-do="close">Keep '+n+'</button><button class="btn" data-do="sell">Sell for '+price+' coins</button></div>';
+  openModal(html,{sell:()=>{
+    if(s.household[i]!==h)return;
+    s.money+=price;s.household.splice(i,1);
+    log(h.name+' goes to a good family from the feed store noticeboard. '+price+' coins, and a photo of '+h.name+' asleep in a child\'s lap.','story');
+    SFX.jingle();houseAg=[];sel=anim;PLAY=null;closeAllBubbles();
+    closeModal();render();save();
+  }});
+}
 function giftTarget(){const s=state;return Object.keys(NEIGHBOURS).sort((a,b)=>(s.friends[a]||0)-(s.friends[b]||0))[0];}
 /* three months: sell, give to a neighbour as a gift, or keep */
 function openKitDecision(){
