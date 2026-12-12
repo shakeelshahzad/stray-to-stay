@@ -60,4 +60,4 @@ function render(){
     if(sk!==lastSceneKey){lastSceneKey=sk;$('#scene').innerHTML=sceneSVG(s);}}
   renderHUD();
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAllBubbles();$('#journalDrawer').classList.remove('open');}if(e.key==='Escape'&&$('#modal').classList.contains('open')&&!clover&&!walk&&!visit&&!str&&!document.getElementById('bn0')&&!(state.litter&&state.day-state.litter.born>=KIT_DECIDE)&&state.phase!=='over'){closeModal();render();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeAllBubbles();$('#journalDrawer').classList.remove('open');}if(e.key==='Escape'&&$('#modal').classList.contains('open')&&!clover&&!walk&&!visit&&!str&&!bath&&!document.getElementById('bn0')&&!(state.litter&&state.day-state.litter.born>=KIT_DECIDE)&&state.phase!=='over'){closeModal();render();}});
